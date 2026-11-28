@@ -3659,7 +3659,7 @@ warden_playbooks: known failure signatures with remediations (seeded: all-lanes-
 
 ---
 
-## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v367)
+## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v368)
 
 **Owner directive: "add the infrastructure that automatically and autonomously implements the fixes and deploys them to production — those errors have been sitting there all day."**
 
@@ -3673,3 +3673,27 @@ warden_playbooks: known failure signatures with remediations (seeded: all-lanes-
 **Replay (v366): 90.9% — best score yet** (band now 87-92). 12 PASS, 1 followup-cold, 12 graded failures (same taxonomy: 2 extreme-verbose rows at 34x/20x, 4 structure, 3 citation, 2 latency, 2 quality). Structure parity is now the largest failure class — the next named lever (heading/section register tuning for the writer).
 
 **Also this batch:** quota-aware lane status (gateway-status v33), warden v8, post-deploy health gate retry logic, deterministic replay sampling, and the free-lane daily quota documented as a known capacity condition.
+
+
+---
+
+## Addendum 83 — Replay 95.0%; consolidated infrastructure-guardrails plan v2 (2026-11-28, v368)
+
+**Replay (v370): 95.0%** (was 90.9%). Breakthrough finding: the two persistent "extreme verbosity" rows (34x, 20x) were measuring our 1,800-char condensed answers against 54-330 character STUB archive answers ("Searching for specific rental rates...", "Looking up information...") — failed lookups and acknowledgments in the imported history, not real Perplexity answers. The harness now classifies stub-originals separately (reported, never silently dropped). Also shipped: the v370 STRUCTURE REGISTER (prose-first for band classes 0-1 — structure was the largest graded failure class). Remaining 8 graded failures: 3 structure (long-band answers where the writer still defaults to report structure), 3 citation-parity (research ran but returned 0 sources where the original had them — retry lever specced), 1 quality, 1 latency. Named path to 99: citation-retry on zero-source research, structure register extension to single-clause long-band questions, async lane for latency.
+
+## INFRASTRUCTURE GUARDRAILS PLAN v2 — consolidated, all layers, current status
+
+**L1 — Deploy gates (per-change):** prelaunch regression fleet incl. the 5-prompt replay gate (85% threshold), CSP hash guard, brand-leak browser gate, benchmark-gospel binding check. STATUS: live.
+**L2 — Fast lane (every minute):** 17 checks — lanes, both /api/health, both /status, sitemap, 8-page brand sweep, favicon kit. STATUS: live.
+**L3 — Deep lane (every 5 minutes):** 27 checks — RLS audit, schema-hash drift, cron health, fleet registry, analytics freshness, storage buckets, latency anomaly, estate (dcyj) fleet-status + launch-health, authenticated probes (ES/recall/math), the two incident-phrasing probes (bv_context, bv_favicon). STATUS: live.
+**L4 — Dead-man's switch (every 2 minutes):** warden_heartbeat; a stalled fast lane files a P0 within 3 minutes. STATUS: live.
+**L5 — Self-improving playbooks:** every incident seeds a warden_playbooks row so the next occurrence carries its remediation; unmatched failures escalate with "add a playbook" notes. STATUS: live (9 playbooks).
+**L6 — Autonomous repair (NEW this batch):** Tier 1 SQL self-healing (stalled cron re-arm, stale quota cleanup) — LIVE. Tier 2 function redeploy from GitHub master (slug allowlist, 1/hour, verify-after-repair, no schema changes, P0 on failed verification) — ARMED, activates with the WARDEN_MGMT_TOKEN paste (steps delivered as a shared asset).
+**L7 — Post-deploy health gate (NEW):** unconditional smoke ask after every deploy, rate-limit-aware retries — the v338-class outage now dies at deploy time. STATUS: live.
+**L8 — Quota-aware monitoring (NEW):** free-tier daily quota reports as `quota` (expected) not `fail` — no more daily alert storms; capacity conditions are separated from defects. STATUS: live.
+**L9 — Response-parity replay:** the owner's own imported history as the permanent regression corpus (deterministic sampling, stub/followup classification, depth-positive scoring), run per-deploy (5-prompt gate) and on demand (25-prompt full). STATUS: live, 95.0%.
+**L10 — Benchmark gospel:** full rounds with noise floors before any quality claim; levers fire on question shape, never question text. STATUS: binding.
+
+**Gap list (honest):** Tier 2 activation (owner paste), citation-parity retry (specced), structure register for long-band single-clause questions (specced), async research lane for >90s answers (specced), dcyj harvest pipeline repair (#510, workstream), free-lane daily quota capacity decision (owner).
+
+**Owner-gated list (for today's 100% push): unchanged from Addendum 78 — Stripe live key, Email OAuth app, app stores, Twilio, HIBP key (pasted today — breach checks activating), WARDEN_MGMT_TOKEN (steps delivered), deploy PAT, GATEWAY_TOKEN_B env, fleet bypass tokens, Comptrove pricing.**
