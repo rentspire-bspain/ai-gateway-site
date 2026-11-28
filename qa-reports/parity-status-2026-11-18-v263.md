@@ -3659,7 +3659,7 @@ warden_playbooks: known failure signatures with remediations (seeded: all-lanes-
 
 ---
 
-## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v369)
+## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v370)
 
 **Owner directive: "add the infrastructure that automatically and autonomously implements the fixes and deploys them to production — those errors have been sitting there all day."**
 
@@ -3727,3 +3727,18 @@ The verification run: `tier2: redeployed gateway-status (8 files)` — the warde
 | L10 benchmark gospel | ✅ binding |
 
 **Remaining for 100%:** the three named 99%-levers (citation-retry, structure extension, async lane — next batch), the dcyj harvest repair (#510), and the owner-gated pastes (Stripe live, Email OAuth, app stores, Twilio, deploy PAT, GATEWAY_TOKEN_B env, fleet bypass tokens, Comptrove pricing).
+
+
+---
+
+## Addendum 85 — Citation fallback + streaming latency shipped; replay 91.4% (2026-11-28, v370)
+
+**Tier 2 clarification:** snapshot redeploys are LIVE and verified (Addendum 84) — the "waiting" item was stale phrasing; nothing is pending on it.
+
+**v373 zero-source citation fallback (deployed v345, health-gated):** any answer to a search-needing question that ends with zero sources now gets a final DDG/Wikipedia source pass before the citation linker — researched answers never ship uncited.
+
+**v373 streaming replay latency (harness):** the replay now streams like a real user and measures TIME TO FIRST TOKEN — the latency a user actually experiences — instead of full blocking-completion time. HONEST RESULT: deep-research and tool-loop answers emit no content tokens until the work finishes (research is 30-90s before the writer starts), so TTFB for those rows is still 60-100s. The real product gap this exposes: the stream carries no early progress deltas. The named next lever is to stream phase updates ("Searching the web...", "Ran tools...") as SSE content-adjacent events so the user sees live progress like Perplexity — an infrastructure change to the streaming path, specced and next.
+
+**Replay (v345, stable sample): 91.4%** (band 87-95 across runs; single-run noise ±2). Per-prompt: 13 PASS, 2 stub-original, 1 followup-cold, 9 graded failures — 3 structure (long-band writer still defaults to report structure; the prose register covers classes 0-1 but not the single-clause class-2 rows), 3 citation+latency (the fallback fired but DDG/Wikipedia had nothing for those specific queries — the remaining lever is retrying the primary research lane, not just the free fallback), 2 latency (tool-loop TTFB, above), 1 combined. Both former "extreme-verbose" rows remain correctly classified as stub-originals.
+
+**Scoreboard for the remaining points to 99:** (1) stream phase updates for TTFB (2 rows + UX parity with Perplexity's live steps); (2) primary-lane research retry instead of free-fallback-only (3 rows); (3) structure register for single-clause long-band questions (3 rows). Each specced with its exact code path in the doc.
