@@ -4720,6 +4720,29 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       } catch (_e) { /* keep content as-is */ }
     }
 
+    // v373 ZERO-SOURCE FALLBACK (owner directive: citation-retry for researched answers
+    // that return zero sources — replay rows 7/16/21-class): a question that NEEDED search
+    // must never ship uncited. If every lane failed, one last DDG/Wikipedia pass attaches
+    // at least the instant-answer sources before the citation linker runs.
+    if (!researchFindings.length && (intent as any).needs_search && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").length > 3) {
+      try {
+        const fbF: Array<{ title: string; url: string; extract: string }> = [];
+        const ddg = await (await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(String(userQuery).slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(6_000) })).json().catch(() => null);
+        if (ddg && (ddg as any)?.AbstractText) fbF.push({ title: String((ddg as any).Heading || "DuckDuckGo"), url: String((ddg as any).AbstractURL || ""), extract: String((ddg as any).AbstractText).slice(0, 600) });
+        if (ddg) for (const rt of ((ddg as any).RelatedTopics || []).slice(0, 3)) {
+          if (rt?.Text && rt?.FirstURL) fbF.push({ title: "DuckDuckGo", url: String(rt.FirstURL), extract: String(rt.Text).slice(0, 350) });
+        }
+        if (!fbF.length) {
+          const w = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(userQuery).split(/\s+/).slice(0, 4).join("_"))}`, { signal: AbortSignal.timeout(5_000) })).json().catch(() => null);
+          if (w && (w as any)?.extract) fbF.push({ title: String((w as any).title || "Wikipedia"), url: (w as any)?.content_urls?.desktop?.page || "", extract: String((w as any).extract).slice(0, 600) });
+        }
+        const clean = fbF.filter((f) => f.url && f.extract);
+        if (clean.length) {
+          for (const f of clean) researchFindings.push(f as any);
+          researchSkip = ""; researchDetail = (researchDetail ? researchDetail + " " : "") + "v373_zero_source_fallback";
+        }
+      } catch { /* never block the answer */ }
+    }
     // NUMBERED CITATIONS -> real links (Perplexity-style): [N] becomes a clickable marker
     if (researchFindings.length && finalResponse?.choices?.[0]?.message?.content && !verbatimMode) {
       let cited = finalResponse.choices[0].message.content as string;
