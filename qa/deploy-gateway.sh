@@ -89,3 +89,25 @@ if ! echo "$OUT" | grep -q "391"; then
   exit 1
 fi
 echo "[health] PASS — gateway answered correctly (391)"
+
+# v372: write the LAST-KNOWN-GOOD snapshot for the warden's Tier-2 repairs
+# (restores from verified state — safer than master, which may contain the bug)
+python3 - <<'SNAP'
+import json, os, subprocess, sys
+sys.path.insert(0, "qa")
+slug = "gateway-chat"
+files = {}
+for f in os.listdir(f"supabase/functions/{slug}"):
+    if f.endswith((".ts", ".js")): files[f"functions/{slug}/{f}"] = open(f"supabase/functions/{slug}/{f}").read()
+for f in os.listdir("supabase/functions/_shared"):
+    if f.endswith((".ts", ".js")): files[f"functions/_shared/{f}"] = open(f"supabase/functions/_shared/{f}").read()
+b = open("/tmp/gtb.txt").read().strip() if os.path.exists("/tmp/gtb.txt") else ""
+if b:
+    files = {p: (c.replace('const CM_TOKEN: string = Deno.env.get("GATEWAY_TOKEN_B") || GW_TOKEN;', 'const CM_TOKEN: string = Deno.env.get("GATEWAY_TOKEN_B") || "' + b + '";') if p.endswith("index.ts") else c) for p, c in files.items()}
+payload = json.dumps([{"path": p, "content": c} for p, c in files.items()])
+assert "$snap$" not in payload
+q = "insert into warden_snapshots (slug, version, files) values ('" + slug + "', 'current', $snap$" + payload + "$snap$::jsonb) on conflict (slug) do update set files = excluded.files, updated_at = now()"
+open("/tmp/q.json", "w").write(json.dumps({"query": q}))
+out = subprocess.run(["pplx", "credentials", "run", "custom-cred:d2732368-0d3a-4666-a914-1a195e4180d9@api.supabase.com", "--", "sh", "-c", 'curl -s -X POST "https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/database/query" -H "authorization: Bearer $PPLX_CRED_VALUE" -H "content-type: application/json" --data-binary @/tmp/q.json'], capture_output=True, text=True, timeout=300)
+print("[snapshot]", out.stdout[:60])
+SNAP

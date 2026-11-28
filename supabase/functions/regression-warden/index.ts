@@ -267,20 +267,20 @@ async function tier2Redeploy(slug: string, h: any): Promise<string> {
   const dup = await fetch(`${SB}/rest/v1/warden_alerts?name=eq.auto_repair_${slug}&run_at=gte.${since}&limit=1`, { headers: h, signal: AbortSignal.timeout(10_000) }).catch(() => null);
   if (dup && dup.ok && ((await dup.json().catch(() => [])) as any[]).length > 0) return "tier2-skipped: repaired within the last hour";
   if (!REPAIRABLE_SLUGS.has(slug)) return "tier2-skipped: slug not in the repairable allowlist";
-  // fetch source from GitHub master (raw contents API with the stored warden token)
-  const gh = await getEvalGhToken(h);
-  if (!gh) return "tier2-unavailable: no GitHub token";
+  // v372 SNAPSHOT-BASED REPAIR: pull the LAST-KNOWN-GOOD bundle from warden_snapshots
+  // (written by qa/deploy-gateway.sh after every successful deploy + health pass). This is
+  // SAFER than GitHub master (which may contain the very bug being repaired) and removes
+  // the GitHub-token dependency entirely.
   const files: Array<{ path: string; content: string }> = [];
-  for (const dir of [`supabase/functions/${slug}`, "supabase/functions/_shared"]) {
-    const listing = await fetch(`https://api.github.com/repos/rentspire-bspain/ai-gateway-site/contents/${dir}?ref=master`, { headers: { Authorization: `Bearer ${gh}`, Accept: "application/vnd.github+json" }, signal: AbortSignal.timeout(20_000) }).catch(() => null);
-    if (!listing || !listing.ok) continue;
-    for (const f of (await listing.json().catch(() => [])) as any[]) {
-      if (f.type !== "file") continue;
-      const raw = await fetch(f.download_url, { signal: AbortSignal.timeout(20_000) }).catch(() => null);
-      if (raw && raw.ok) files.push({ path: `functions/${slug}/${f.name}`.replace(`functions/${slug}/${slug}/`, `functions/${slug}/`), content: await raw.text() });
+  try {
+    const snap = await fetch(`${SB}/rest/v1/warden_snapshots?slug=eq.${slug}&select=files`, { headers: h, signal: AbortSignal.timeout(15_000) });
+    if (snap.ok) {
+      const rows = await snap.json();
+      const stored = (rows[0] || {}).files || [];
+      for (const f of stored) if (f && f.path && typeof f.content === "string") files.push(f);
     }
-  }
-  if (!files.length) return "tier2-failed: no source files found on master";
+  } catch (_e) { /* fall through */ }
+  if (!files.length) return "tier2-failed: no snapshot for " + slug + " (snapshots are written on each verified deploy)";
   const fd = new FormData();
   fd.append("metadata", new Blob([JSON.stringify({ entrypoint_path: `functions/${slug}/index.ts`, verify_jwt: false, name: slug })], { type: "application/json" }));
   for (const f of files) fd.append("file", new Blob([f.content]), f.path);
@@ -309,6 +309,16 @@ Deno.serve(async (req) => {
   if (deep && anon) {
     const id = await getEvalIdentity(sbKey);
     if (id) ctx.tok = await mintToken(anon, id.email, id.password);
+  }
+  // v371 TIER-2 VERIFICATION MODE (?verify_tier2=1): the owner pasted WARDEN_MGMT_TOKEN —
+  // run ONE harmless redeploy of gateway-status (a known-good function, unchanged source)
+  // to prove the deploy path end-to-end. Logs a `repair` alert row with the result.
+  if (url.searchParams.get("verify_tier2") === "1") {
+    const mgmt = Deno.env.get("WARDEN_MGMT_TOKEN") || "";
+    if (!mgmt) return new Response(JSON.stringify({ ok: false, error: "WARDEN_MGMT_TOKEN not set" }), { status: 400, headers: { "Content-Type": "application/json" } });
+    const res = await tier2Redeploy("gateway-status", h);
+    await fetch(`${SB}/rest/v1/warden_alerts`, { method: "POST", headers: h, body: JSON.stringify({ name: "tier2_verification", kind: res.startsWith("tier2:") ? "repair" : "info", detail: res, run_at: new Date().toISOString() }) }).catch(() => {});
+    return new Response(JSON.stringify({ ok: true, result: res }), { status: 200, headers: { "Content-Type": "application/json" } });
   }
   const runAt = new Date().toISOString();
   const checks = deep ? [...FAST_CHECKS, ...DEEP_CHECKS, ...ESTATE_CHECKS] : FAST_CHECKS;
