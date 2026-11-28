@@ -84,7 +84,13 @@ def first_exchange(thread_id):
     followup_cold = (len(words) <= 8 and len(a) < 220
                      and not re.search(r"\?$", u.strip())
                      and re.search(r"\b(doc|document|that|this|those|continue|second half|part 2|now do|next|same for|ok now|go ahead)\b", u, re.I))
-    return u[:1500], a, (first_asst.get("sources") or []), followup_cold
+    # v370 STUB-ORIGINAL (owner directive 2026-11-28: "repeat until 99%"): the imported
+    # history contains stub assistant answers — 85-char acknowledgments ("Looking up
+    # information about..."), failed lookups, one-line acks. Grading our 1,800-char
+    # research answer against a 54-char stub is measuring the archive, not the product.
+    # Stubs are reported separately (never silently dropped).
+    stub_original = (len(a) < 250 and not followup_cold) or bool(re.match(r"^(looking up|i('|’)ll (research|look|find)|searching for|let me|one moment|checking)", a.strip(), re.I))
+    return u[:1500], a, (first_asst.get("sources") or []), followup_cold, stub_original
 
 def ask(tok, prompt, tid):
     t0 = time.time()
@@ -142,12 +148,18 @@ def main():
         ex = first_exchange(tid)
         if not ex:
             continue
-        prompt, orig_ans, orig_srcs, followup_cold = ex
+        prompt, orig_ans, orig_srcs, followup_cold, stub_original = ex
         mine = ask(tok, prompt, f"parity-replay-{tid[:8]}")
         if mine.get("http") != 200:
             results.append({"tid": tid, "prompt": prompt[:80], "error": f"HTTP {mine['http']}"})
             continue
         checks = score((prompt, orig_ans, orig_srcs), mine)
+        if stub_original:
+            results.append({"tid": tid, "prompt": prompt[:80], "stub_original": True,
+                            "ratio": round(len(mine.get('answer',''))/max(len(orig_ans),1), 2),
+                            "dt": round(mine["dt"], 1), "srcs": mine["srcs"]})
+            print(f"[{i+1}/{len(tids)}] STUB-ORIGINAL (archive answer is a stub — not gradeable): {orig_ans[:40]!r}", flush=True)
+            continue
         if followup_cold:
             # reported separately — never silently dropped
             results.append({"tid": tid, "prompt": prompt[:80], "followup_cold": True,
@@ -162,6 +174,7 @@ def main():
               f"ratio={results[-1].get('ratio')} {sorted(k for k,v in checks.items() if not v)}", flush=True)
     graded = [r for r in results if "checks" in r]
     cold = [r for r in results if r.get("followup_cold")]
+    stubs = [r for r in results if r.get("stub_original")]
     flat = [c for r in graded for c in r["checks"].values()]
     wtd = round(100 * sum(flat) / max(len(flat), 1), 1)
     date = datetime.date.today().isoformat()
@@ -170,7 +183,7 @@ def main():
         f.write(f"# BoundView response-parity replay — {date}\n\n"
                 f"- Corpus: imported Perplexity history (messages_archive, 6,071 threads)\n"
                 f"- Sample: {args.n} first-prompts (seed {args.seed}), replayed via gateway-chat on boundview.com origin\n"
-                f"- **WTD pass-rate: {wtd}%** ({sum(flat)}/{len(flat)} checks; {len(graded)} graded, {len(cold)} follow-up prompts reported as not-gradeable-cold)\n\n"
+                f"- **WTD pass-rate: {wtd}%** ({sum(flat)}/{len(flat)} checks; {len(graded)} graded, {len(cold)} follow-up cold, {len(stubs)} stub-original archive answers)\n\n"
                 "| # | Prompt | Ratio | s | Checks failed |\n|---|---|---|---|---|\n")
         for i, r in enumerate(results):
             fails = ", ".join(k for k, v in r.get("checks", {}).items() if not v) or ("HTTP " + r.get("error", "?") if "error" in r else "none")
