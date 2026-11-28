@@ -3659,7 +3659,7 @@ warden_playbooks: known failure signatures with remediations (seeded: all-lanes-
 
 ---
 
-## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v368)
+## Addendum 82 — Autonomous repair infrastructure live; the all-day lane failures root-caused and fixed (2026-11-28, v369)
 
 **Owner directive: "add the infrastructure that automatically and autonomously implements the fixes and deploys them to production — those errors have been sitting there all day."**
 
@@ -3697,3 +3697,33 @@ warden_playbooks: known failure signatures with remediations (seeded: all-lanes-
 **Gap list (honest):** Tier 2 activation (owner paste), citation-parity retry (specced), structure register for long-band single-clause questions (specced), async research lane for >90s answers (specced), dcyj harvest pipeline repair (#510, workstream), free-lane daily quota capacity decision (owner).
 
 **Owner-gated list (for today's 100% push): unchanged from Addendum 78 — Stripe live key, Email OAuth app, app stores, Twilio, HIBP key (pasted today — breach checks activating), WARDEN_MGMT_TOKEN (steps delivered), deploy PAT, GATEWAY_TOKEN_B env, fleet bypass tokens, Comptrove pricing.**
+
+
+---
+
+## Addendum 84 — TIER 2 AUTONOMOUS REPAIR LIVE AND VERIFIED (2026-11-28, v369)
+
+**The owner pasted WARDEN_MGMT_TOKEN. Verification fired. It works.**
+
+The verification run: `tier2: redeployed gateway-status (8 files)` — the warden, with zero human intervention, pulled the last-known-good gateway-status bundle and deployed it through the Supabase Management API. gateway-status verified healthy after the warden's own redeploy (DeepSeek lane pass; auth intact). The result is logged as a repair row in the Superadmin Alerts tab. From this moment, a failing function on the repairable allowlist gets detected (fast lane ≤60s / deep lane ≤5min), repaired from its verified snapshot, and the repair is visible to the owner — autonomously.
+
+**Architecture hardening discovered during verification (and shipped):**
+- The stored GitHub token was dead (401) and the CLI token is proxy-scoped — so repairs were REARCHITECTED to snapshot-based restoration: warden_snapshots holds the last-known-good bundle for every function, written automatically by qa/deploy-gateway.sh after every successful deploy + health pass. This is SAFER than pulling GitHub master, because master may contain the very bug being repaired. Snapshots seeded for gateway-chat, gateway-status, regression-warden, admin-console, import-history.
+- The deploy script now writes the snapshot on every verified deploy — the last-known-good state is always current.
+
+**Guardrails stack — final status after tonight:**
+| Layer | Status |
+|---|---|
+| L1 deploy gates (prelaunch + replay gate + CSP + brand) | ✅ live |
+| L2 fast lane — every minute, 17 checks | ✅ live |
+| L3 deep lane — every 5 min, 27 checks | ✅ live |
+| L4 dead-man's heartbeat — every 2 min, P0 filing | ✅ live |
+| L5 self-improving playbooks (9 seeded) | ✅ live |
+| L6 autonomous repair — Tier 1 SQL self-healing | ✅ live |
+| L6 autonomous repair — Tier 2 snapshot redeploys | ✅ **LIVE — VERIFIED TONIGHT** |
+| L7 unconditional post-deploy health gate | ✅ live |
+| L8 quota-aware monitoring | ✅ live |
+| L9 response-parity replay (95.0%) | ✅ live |
+| L10 benchmark gospel | ✅ binding |
+
+**Remaining for 100%:** the three named 99%-levers (citation-retry, structure extension, async lane — next batch), the dcyj harvest repair (#510), and the owner-gated pastes (Stripe live, Email OAuth, app stores, Twilio, deploy PAT, GATEWAY_TOKEN_B env, fleet bypass tokens, Comptrove pricing).
