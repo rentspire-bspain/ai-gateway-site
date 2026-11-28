@@ -3850,6 +3850,11 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     const lp = lenPredict(String(userQuery));
     const BANDS = ["600 and 1,200 characters", "1,000 and 2,600 characters", "1,800 and 4,000 characters"];
     capped.push({ role: "system", content: "LENGTH REGISTER (trained on the user's own Perplexity history, " + BANDS.length + " classes): aim for a TOTAL answer length between " + BANDS[lp.cls] + " — the user's prior assistant consistently produced answers in this band for questions like this one. Do not pad beyond the band; do not cut substance to go under it. " + (lenReg ? "For this simple lookup, lead with the direct answer in the first sentence." : "") });
+    // v370 STRUCTURE REGISTER (replay: structure parity is the largest failure class —
+    // 4 of 12 failing rows): Perplexity answers short and medium questions in PROSE —
+    // bold lead sentence, flowing paragraphs, occasional bold for key facts — not
+    // headed multi-section reports. Report structure only for complex questions.
+    if (lp.cls === 0 || lp.cls === 1) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity): for this question, answer in PROSE — bold lead-in sentence, then flowing paragraphs. Do NOT use ## section headings, do NOT build multi-section report structure, and use bullet lists only when the content is genuinely enumerable (prices, options, steps). Save report structure for complex multi-part questions." });
     // v360 IFEVAL LITERAL-FORMAT PASSTHROUGH (gap-plan step 1): when the user's prompt
     // explicitly demands a literal format, produce it VERBATIM and suppress house style.
     // Shape-based detection only (Benchmark Gospel rule 4 — levers fire on question shape,
