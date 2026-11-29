@@ -4379,3 +4379,28 @@ Two ways: (1) **Console:** Superadmin → Support tab → Grant credits → pick
 - Virality surfaces: guest mode (now working — every anonymous ask is a top-of-funnel with a "Create an account" CTA), public thread shares, the 108-app showcase fleet as acquisition pages.
 - Affiliate links: affiliate code param (?ref=) with 90-day cookie, commission ledger, monthly payout via Stripe (activates with the Stripe key).
 
+
+---
+
+## Addendum 98 — v383 (2026-11-30): Perplexity-style follow-ups live-proven; v381 recovery; guest mode end-to-end proof
+
+**Owner directive:** "THESE FOLLOW-UP/NEXT STEP RESULTS SUCK… NOTHING LIKE PERPLEXITY" and "the 'Next steps' buttons should reflect those suggested follow-ups."
+
+### Root causes found (two) and fixed
+1. **The extractor only matched `## Suggested Follow-ups` headings, but the gateway emits the section BOLD (`**Suggested Follow-ups**`).** The model's contextual follow-ups were silently dropped and the client fell through to templates that stuffed the raw all-caps prompt into boilerplate — the chips in the owner's screenshot. Fixed: the section regex now matches both forms; the Next steps chips ARE the model's own suggested follow-ups, used as written.
+2. **The fallback (when the model emits no follow-ups) stuffed the raw prompt into templates.** Rewritten Perplexity-style: chips anchor to the ANSWER's entities (## headings and bold phrases → "Tell me more about X", "What are the trade-offs of Y", "Compare Z with the alternatives"). Raw query is last resort only, and lower-cased. "## Sources" heading leak filtered from chips.
+
+### Live proof (anonymous guest, real ask, production)
+Asked the owner's exact question "ARE YOU AWARE THAT I CREATED BOUNDVIEW.COM?" as a guest on boundview.com:
+- Guest ask went through (the earlier false "Sign in required" was the v381 guest-gate fix lost in a branch switch — recovered, see below).
+- Guest bar renders solid #1F4FD8 with amber border, page padded beneath it.
+- **Next steps chips were the model's own contextual follow-ups:** "Run a live HTTP status check on https://boundview.com…", "Fetch and summarize the public BoundView repo…", "Check the RDAP registration record for boundview.com…" — no templates, no raw-prompt echo.
+
+### v381 recovery (process postmortem)
+The v381 PR failed its CSP check (the form-action hash incident) and never merged; a later branch switch silently dropped its changes (structure lever, guest-gate fix, T1 self-test) from the working tree — production drift while the repo said otherwise. Recovered via merge with all conflicts resolved (invite requests + self-test both live in admin-console v392), CSP gate hardened (directive-specific check), and everything redeployed and live-verified. Lesson codified: never branch-switch mid-batch with unmerged work; the deploy must always come from the merged HEAD.
+
+### Shipped and live
+- Follow-up extraction + answer-anchored fallback + Sources filter (both hosts).
+- Guest mode end-to-end: gate fix, bar contrast, button visibility.
+- admin-console function: self-test (16/16) + invite requests + all v380-382 fixes, deployed from merged HEAD.
+- Merged via PR #842 (checks green, including the hardened CSP gate).
