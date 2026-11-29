@@ -28,6 +28,14 @@ Deno.serve(async (req) => {
     const cfg = await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.admin_emails`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })).json();
     const admins: string[] = (() => { try { return JSON.parse(String((cfg[0] || {}).value || "[]")); } catch (_e) { return []; } })();
     if (!admins.includes(email)) return json({ error: "not an admin" }, 403, cors);
+    // v385 RBAC (enterprise batch 4): roles from gateway_config admin_roles
+    // ({email: "owner"|"ops"|"support"|"readonly"}). Allowlisted emails not in the map
+    // default to owner (bspain). Enforcement is server-side per action below.
+    const rolesCfg = await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.admin_roles`, { headers: H })).json().catch(() => []);
+    let myRole = "owner";
+    try { myRole = String((JSON.parse(String((rolesCfg[0] || {}).value || "{}")) || {})[email] || "owner"); } catch (_e) { /* owner */ }
+    const can = (...r: string[]) => r.includes(myRole);
+    const adminRoles = (() => { try { return JSON.parse(String((rolesCfg[0] || {}).value || "{}")) || {}; } catch (_e) { return {}; } })();
     const H = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
 
     // v382 ENTERPRISE AUDIT LOG (owner directive: first enterprise-console batch): every
@@ -49,6 +57,7 @@ Deno.serve(async (req) => {
     // v382 SESSION MANAGEMENT: forced sign-out (audited). Admin-only by construction —
     // this whole function is behind the allowlist check above.
     if (bodyJson.action === "force_signout" && bodyJson.user) {
+      if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
       const n = await (await fetch(`${SB}/rest/v1/rpc/admin_force_signout`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) })).json().catch(() => null);
       await audit("force_signout", String(bodyJson.user), { sessions: n });
       return json({ ok: true, signed_out: n }, 200, cors);
@@ -56,7 +65,36 @@ Deno.serve(async (req) => {
     if (bodyJson.action === "csv_export") { await audit("csv_export", String(bodyJson.tab || "")); return json({ ok: true }, 200, cors); }
     // v384 FEATURE FLAGS (enterprise batch 3): console-editable runtime toggles. Only
     // whitelisted keys; flags can only disable subsystems. Every save is audit-logged.
+    // v385 SUPPORT TOOLING: cross-user message search (owner/ops/support) + credit grant
+    // (owner/ops/support, audited). GDPR: user export (owner) + user delete (owner, audited).
+    if (bodyJson.action === "support_search" && bodyJson.query) {
+      if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const rows = await (await fetch(`${SB}/rest/v1/rpc/admin_search_messages`, { method: "POST", headers: H, body: JSON.stringify({ p_query: String(bodyJson.query).slice(0, 200), p_limit: 50 }) })).json().catch(() => []);
+      await audit("support_search", String(bodyJson.query).slice(0, 80));
+      return json({ ok: true, results: rows }, 200, cors);
+    }
+    if (bodyJson.action === "grant_credits" && bodyJson.user && Number.isFinite(Number(bodyJson.amount))) {
+      if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const amt = Math.round(Number(bodyJson.amount));
+      if (Math.abs(amt) > 100000) return json({ error: "amount too large" }, 400, cors);
+      const ok2 = await (await fetch(`${SB}/rest/v1/rpc/admin_grant_credits`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user, p_amount: amt, p_reason: String(bodyJson.reason || "console grant") }) })).json().catch(() => false);
+      await audit("grant_credits", String(bodyJson.user), { amount: amt, reason: bodyJson.reason || "" });
+      return json({ ok: ok2 === true, amount: amt }, 200, cors);
+    }
+    if (bodyJson.action === "export_user" && bodyJson.user) {
+      if (!can("owner")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const data = await (await fetch(`${SB}/rest/v1/rpc/admin_user_export`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) })).json().catch(() => null);
+      await audit("export_user", String(bodyJson.user), { gdpr: true });
+      return json({ ok: true, export: data }, 200, cors);
+    }
+    if (bodyJson.action === "delete_user" && bodyJson.user) {
+      if (!can("owner")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const n = await (await fetch(`${SB}/rest/v1/rpc/admin_user_delete`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) })).json().catch(() => null);
+      await audit("delete_user", String(bodyJson.user), { gdpr: true, irreversible: true, rows: n });
+      return json({ ok: true, deleted: n }, 200, cors);
+    }
     if (bodyJson.action === "save_feature_flags" && bodyJson.flags && typeof bodyJson.flags === "object") {
+      if (!can("owner", "ops")) return json({ error: "forbidden for role " + myRole }, 403, cors);
       const clean: Record<string, boolean> = {};
       for (const k of ["memory_calibration", "tool_loop", "subquery_planner", "ddg_probe"]) clean[k] = (bodyJson.flags as any)[k] !== false;
       const up = await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { method: "PATCH", headers: H, body: JSON.stringify({ value: JSON.stringify(clean), updated_at: new Date().toISOString() }) });
@@ -65,6 +103,7 @@ Deno.serve(async (req) => {
     }
     // v383 ANOMALY RULES (enterprise batch 2): console-editable thresholds, every save audited.
     if (bodyJson.action === "save_anomaly_rules" && bodyJson.rules && typeof bodyJson.rules === "object") {
+      if (!can("owner", "ops")) return json({ error: "forbidden for role " + myRole }, 403, cors);
       const clean: Record<string, unknown> = {};
       const num = (k: string, d: number) => { const v = Number((bodyJson.rules as any)[k]); if (Number.isFinite(v) && v > 0) clean[k] = v; else clean[k] = d; };
       num("cost_mult", 3); num("cost_floor", 2); num("burst_mult", 5); num("burst_floor", 30); num("warden_fail", 5);
@@ -131,7 +170,7 @@ Deno.serve(async (req) => {
     try { featureFlags = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { headers: H })).json())[0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
     let anomalyRules: any = {};
     try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags }, 200, cors);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }

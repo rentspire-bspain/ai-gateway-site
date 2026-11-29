@@ -88,6 +88,36 @@ const sb = window.supabase.createClient(SB_URL, "sb_publishable_nrmUxUfyytgCscz8
 let D = null;
 let curTab = "users";
 function goUsers() { curTab = "users"; load(); }
+async function adminAction(payload) {
+  const tok = (await sb.auth.getSession()).data.session?.access_token;
+  const r = await fetch(SB_URL + "/functions/v1/admin-console", { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: JSON.stringify(payload) });
+  return { st: r.status, d: await r.json().catch(() => ({})) };
+}
+async function supSearch() {
+  const q = $("#supq").value; if (!q) return;
+  const { st, d } = await adminAction({ action: "support_search", query: q });
+  window.__supportResults = st === 200 ? (d.results || []) : [];
+  if (st !== 200) alert("Search failed: " + JSON.stringify(d).slice(0, 120));
+  render(curTab);
+}
+async function grant() {
+  const amt = +$("#gamt").value; if (!amt) return alert("Enter a credit amount (positive or negative).");
+  const { st, d } = await adminAction({ action: "grant_credits", user: $("#guser").value, amount: amt, reason: $("#greason").value });
+  alert(st === 200 && d.ok ? "Granted " + amt + " credits (audit-logged)." : "Failed: " + JSON.stringify(d).slice(0, 120));
+}
+async function exportUser(uid) {
+  const { st, d } = await adminAction({ action: "export_user", user: uid });
+  if (st !== 200 || !d.ok) return alert("Export failed: " + JSON.stringify(d).slice(0, 120));
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(d.export, null, 1)], { type: "application/json" }));
+  a.download = "gdpr-export-" + uid.slice(0, 8) + ".json"; a.click();
+}
+async function deleteUser(uid) {
+  if (!confirm("GDPR DELETE — this permanently removes ALL data for this user (threads, messages, memories, credits, events) and anonymizes the account. Continue?")) return;
+  if (!confirm("This cannot be undone. Type-to-confirm: press OK only if certain.")) return;
+  const { st, d } = await adminAction({ action: "delete_user", user: uid });
+  alert(st === 200 && d.ok ? "User deleted and anonymized (audit-logged)." : "Failed: " + JSON.stringify(d).slice(0, 120));
+  goUsers();
+}
 async function toggleFlag(k, v) {
   const tok = (await sb.auth.getSession()).data.session?.access_token;
   const cur = D.feature_flags || {};
@@ -114,7 +144,7 @@ async function signout(uid) {
   load();
 }
 const $ = (s) => document.querySelector(s);
-const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
+const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["support","Support"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
 const fmt = (n) => Number(n || 0).toLocaleString();
 const when = (t) => t ? new Date(t).toLocaleString() : "—";
 
@@ -197,6 +227,12 @@ function render(t) {
     rows = "<table><tr>"+th("Feature flag")+th("What it controls")+th("State")+th("")+"</tr>" +
       Object.keys(desc).map(k => "<tr><td><b>"+k+"</b></td><td class='mut'>"+desc[k]+"</td><td><b style='color:"+(F[k]!==false?"#14646B":"#B91C1C")+"'>"+(F[k]!==false?"ON":"OFF")+"</b></td><td><button onclick='toggleFlag("+JSON.stringify(JSON.stringify(k))+","+(F[k]!==false?"false":"true")+")'>"+(F[k]!==false?"Disable":"Enable")+"</button></td></tr>").join("") +
       "</table><p class='mut'>Flags apply within 60 seconds (gateway cache). Every change is audit-logged with your account.</p>";
+  } else if (t === "support") {
+    const sup = (window.__supportResults || []);
+    rows = "<div class='chart'><h3>Cross-user message search</h3><div style='display:flex;gap:8px'><input class='search' id='supq' placeholder='Search all users\' messages…' style='flex:1'><button class='primary' onclick='supSearch()'>Search</button></div>" +
+      (D.role ? "<p class='mut'>Your role: <b>" + D.role + "</b> — actions are enforced server-side per role.</p>" : "") + "</div><p></p>" +
+      (sup.length ? "<table><tr>"+th("User")+th("Thread")+th("Role")+th("Message")+th("When")+"</tr>" + sup.map(x => "<tr><td><b>"+(x.email||"—")+"</b></td><td class='mut'>"+String(x.thread_title||"—").slice(0,40)+"</td><td class='mut'>"+(x.role||"—")+"</td><td>"+String(x.content||"").slice(0,180)+"</td><td class='mut'>"+when(x.created_at)+"</td></tr>").join("") + "</table>" : "<p class='mut'>Run a search to see matching messages across all users (audited).</p>") +
+      "<div class='chart' style='margin-top:18px'><h3>Grant credits</h3><div style='display:flex;gap:8px'><select id='guser' class='search' style='flex:1'>" + (D.users||[]).map(u => "<option value='"+u.user_id+"'>"+u.email+"</option>").join("") + "</select><input class='search' id='gamt' type='number' placeholder='±credits' style='width:120px'><input class='search' id='greason' placeholder='Reason' style='flex:1'><button class='primary' onclick='grant()'>Grant</button></div><p class='mut'>Both actions are audit-logged. Server-side role enforcement: support and above.</p></div>";
   } else if (t === "audit") {
     const ev = D.audit_log || [];
     rows = "<table><tr>"+th("Time")+th("Actor")+th("Action")+th("Target")+th("IP")+th("Detail")+"</tr>" +
@@ -207,7 +243,9 @@ function render(t) {
     else {
       const d = u.dossier || {};
       const ini = (d.full_name || d.email || "?").trim()[0] || "?";
-      rows = "<button class='back' onclick='goUsers()'>← All users</button><h2 class='sec'>"+(d.full_name || d.email || "User")+"</h2><div class='dossier-grid'><div>" +
+      rows = "<button class='back' onclick='goUsers()'>← All users</button> " +
+        "<button onclick='exportUser("+JSON.stringify(JSON.stringify(u.user_id))+")'>Export data (GDPR)</button> " +
+        "<button style='color:var(--error)' onclick='deleteUser("+JSON.stringify(JSON.stringify(u.user_id))+")'>Delete user (GDPR)</button><h2 class='sec'>"+(d.full_name || d.email || "User")+"</h2><div class='dossier-grid'><div>" +
         "<div class='dcard'><div class='avatar'>"+ini.toUpperCase()+"</div>" +
         "<div class='row'><span class='mut'>Email</span><b>"+(d.email||"—")+"</b></div>" +
         "<div class='row'><span class='mut'>Full name</span><b>"+(d.full_name||"—")+"</b></div>" +

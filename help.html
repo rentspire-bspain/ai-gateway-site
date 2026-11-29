@@ -121,6 +121,8 @@
   </ul>
 
   <h2 id="troubleshooting">Troubleshooting guides</h2>
+  <input id="tsq" type="search" placeholder="Search the guides and FAQ (e.g. "code", "546", "import")…" oninput="tsFilter()" style="width:100%;max-width:560px;padding:9px 13px;border:1px solid #d8d8d2;border-radius:10px;font:inherit;margin-bottom:10px" aria-label="Search troubleshooting guides">
+  <p id="tsn" class="muted" hidden>No matches — try a shorter term, or email <a href="mailto:bspain@spaincos.com">bspain@spaincos.com</a>.</p>
   <h3>1. The sign-in code never arrived</h3>
   <ol>
     <li>Check your spam folder; the code email comes from <code>login@ai.spaincos.com</code>.</li>
@@ -151,7 +153,49 @@
   <p>The offline bar appears when your device has no connection. Previously loaded pages remain readable, but sending questions and syncing need a connection. Reconnect and the bar clears by itself; anything you typed is kept.</p>
 
   <h2 id="status">Service status</h2>
-  <p>Service health is exposed at <code>/api/health</code> (JSON) and checked automatically every 10 minutes on both domains. There is no user-facing status page yet; if you suspect an outage, email us and include the time.</p>
+  <p>Service health is exposed at <code>/api/health</code> (JSON), checked automatically every 10 minutes on both domains, and shown live on the <a href="/status">status page</a>. If you suspect an outage, check there first and include the time when emailing us.</p>
+
+  <h2 id="guides-extra">More guides</h2>
+  <h3>6. Importing your history from another assistant</h3>
+  <ol>
+    <li>Open <strong>/import</strong> for step-by-step export instructions for Perplexity, Claude, and OpenAI.</li>
+    <li>Upload the export file on that page; duplicates (same provider + thread) are skipped automatically.</li>
+    <li>Imported threads power your per-answer length and style calibration — the assistant matches how your previous one answered you.</li>
+  </ol>
+  <h3>7. Answers look different in length or format than you expected</h3>
+  <ul>
+    <li><strong>Too short / too long:</strong> the answer length follows your own history calibration; say "go deeper on this" or "answer in one paragraph" and it adjusts.</li>
+    <li><strong>No headings:</strong> short lookup questions are answered in prose on purpose — report-style structure is used for complex multi-part questions.</li>
+    <li><strong>Citations:</strong> researched answers carry numbered sources; the Sources list appears at the end of the answer.</li>
+  </ul>
+  <h3>8. Your data, memory, and deletion</h3>
+  <ul>
+    <li>Answers about "what did we discuss" search your own session/imported context first.</li>
+    <li>You can request a full export (JSON) or complete deletion of your account data at any time — email <a href="mailto:bspain@spaincos.com">bspain@spaincos.com</a> and it is handled within the privacy policy's window.</li>
+  </ul>
+  <h3>9. Parallel questions and stuck generations</h3>
+  <ul>
+    <li>You can run several questions at once; each streams its own answer. If one stalls, press stop and resend — nothing is lost.</li>
+    <li>Answers that need deep research can take longer; the progress steps under the question show live status ("Searching the web…").</li>
+  </ul>
+  <h3>10. Using the API key</h3>
+  <ul>
+    <li>API details and limits are documented on <strong>/api-docs</strong>. Check there for the current model list and error-code meanings before filing an issue.</li>
+  </ul>
+
+  <script>
+  function tsFilter() {
+    const q = document.getElementById('tsq').value.trim().toLowerCase();
+    let any = false;
+    document.querySelectorAll('main h3, main li, main p').forEach(el => {
+      if (el.id === 'tsn' || el.closest('#tsn')) return;
+      const hit = !q || el.textContent.toLowerCase().includes(q);
+      if (el.tagName === 'H3') { el.hidden = !hit && !q ? false : !hit && !!q && !Array.from(document.querySelectorAll('main h3')).some(h => h.textContent.toLowerCase().includes(q)); }
+      if (q && !hit) { el.hidden = true; } else if (q) { el.hidden = false; any = true; } else { el.hidden = false; }
+    });
+    document.getElementById('tsn').hidden = !(q && !any);
+  }
+  </script>
   <p class="muted">This page only documents what is actually live today. Features marked pending above are in progress and will be added here as they ship. For what the service is and how it is measured, see <a href="/docs.html">Docs</a>.</p>
 
   <p class="owner-note">Questions about anything on this page: <a href="mailto:bspain@spaincos.com">bspain@spaincos.com</a></p>
