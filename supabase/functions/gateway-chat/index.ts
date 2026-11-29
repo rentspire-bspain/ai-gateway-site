@@ -39,6 +39,20 @@ function isMathQuery(q: string): boolean {
   if (digits >= 3 && /\b(?:what|how many|find|determine)\b/i.test(s) && s.length < 160) return true;
   return false;
 }
+
+// v396 FREE-AGENTS-ONLY (owner directive 2026-11-30: "NO PERPLEXITY AGENTS. FREE AGENTS
+// ONLY"): reversible kill-switch for the paid Perplexity Agent API lane. Reads the same
+// 60s-cached feature_flags the other flags use (gateway_config key feature_flags,
+// perplexity_lane:false disables). With the flag off, research runs entirely on the
+// free lane (DDG + free open-weight models) — zero paid Agent API spend. Flipping the
+// flag back on restores the paid lane instantly.
+function pplxLaneKey(): string {
+  try {
+    const f = ((globalThis as any).__bvFlags ||= { at: 0, v: {} });
+    if (f.v && f.v.perplexity_lane === false) return "";
+  } catch (_e) { /* default: enabled */ }
+  return pplxLaneKey() || "";
+}
 /** v279: filter dataset-catalog/viewer URLs out of a search-lane citation list (math rows only). */
 function filterLowQualityCites<T extends { url?: string }>(cites: T[]): { kept: T[]; dropped: number } {
   const kept = cites.filter((c) => !isLowQualitySourceUrl(String(c?.url || "")));
@@ -1554,7 +1568,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     if (!/^resp_[A-Za-z0-9_-]{8,120}$/.test(drId)) {
       return new Response(JSON.stringify({ error: "invalid deep_research_id" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     }
-    const key = Deno.env.get("PERPLEXITY_API_KEY");
+    const key = pplxLaneKey();
     if (!key) return new Response(JSON.stringify({ error: "deep research not configured" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
     try {
       const pr = await fetch(`https://api.perplexity.ai/v1/agent/${drId}`, { headers: { "Authorization": `Bearer ${key}` }, signal: AbortSignal.timeout(15_000) });
@@ -1771,7 +1785,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // Spend-capped: the monthly ceiling (SPEND_CEILING_USD, default $50) applies
     // — over-cap submits are refused with a clear error, never silently burned.
     if (deep_research === true) {
-      const key = Deno.env.get("PERPLEXITY_API_KEY");
+      const key = pplxLaneKey();
       if (!key) return new Response(JSON.stringify({ error: "deep research not configured (no PERPLEXITY_API_KEY)" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
       const lastUser = [...messages].reverse().find((m: any) => m?.role === "user")?.content ?? "";
       if (!String(lastUser).trim()) return new Response(JSON.stringify({ error: "no user message to research" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
@@ -2522,10 +2536,10 @@ Question: "${userQuery}"`;
     // peak-load blowouts (47-100s first token) that failed every latency parity row.
     const researchTask = (async () => {
       if (needsRetrieval) {
-      progress?.begin("search", Deno.env.get("PERPLEXITY_API_KEY") ? "Searching multiple sources…" : "Searching the web…", "search");
+      progress?.begin("search", pplxLaneKey() ? "Searching multiple sources…" : "Searching the web…", "search");
       try {
         const findings: Array<{ title: string; url: string; extract: string }> = [];
-        const perplexityKey = Deno.env.get("PERPLEXITY_API_KEY");
+        const perplexityKey = pplxLaneKey();
         if (!perplexityKey) researchSkip = "no_perplexity_key";
         if (perplexityKey) {
           // Preferred: Perplexity Agent API (POST /v1/agent). The Sonar Chat
@@ -3231,11 +3245,11 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           // v376: the primary-lane retry also covers analyst-missed turns (replay row 20-class:
           // "based on all the data in my supabase..." — the original Perplexity answer had
           // sources; the analyst marked it no-search and the free probe found nothing).
-          if (!clean.length && (_laneZero || (_analystMissed && timeOk(20_000))) && Deno.env.get("PERPLEXITY_API_KEY") && timeOk(38_000)) {
+          if (!clean.length && (_laneZero || (_analystMissed && timeOk(20_000))) && pplxLaneKey() && timeOk(38_000)) {
             try {
               const prRes = await fetch("https://api.perplexity.ai/v1/agent", {
                 method: "POST",
-                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${Deno.env.get("PERPLEXITY_API_KEY")}` },
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${pplxLaneKey()}` },
                 body: JSON.stringify({ effort: "fast", input: `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery || userQuery).slice(0, 300)}`, tools: [{ type: "web_search" }] }),
                 signal: AbortSignal.timeout(20_000)
               }).catch(() => null);
@@ -4767,7 +4781,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const looksEnglish = engHits >= 2 && spaHits === 0;
         const looksSpanish = spaHits > 0;
         if (c0.trim() && looksEnglish && !looksSpanish) {
-          const pKey = Deno.env.get("PERPLEXITY_API_KEY");
+          const pKey = pplxLaneKey();
           if (pKey) {
             const tr = await fetch("https://api.perplexity.ai/v1/agent", {
               method: "POST",
@@ -4848,7 +4862,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         // with NO web tools — it answers purely from the digest + conversation, which is
         // exactly the contract of a session-recall turn. (Free-lane 401 incident 2026-11-24.)
         if (!replacement2 && sessionRecall) {
-          const pKey = Deno.env.get("PERPLEXITY_API_KEY");
+          const pKey = pplxLaneKey();
           if (pKey) {
             try {
               const fb = await fetch("https://api.perplexity.ai/v1/agent", {
