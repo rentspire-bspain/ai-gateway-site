@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M=' 'sha256-qxcAnRUYb7hwQHKBTf6ysnZy94y/cYy++R12TBRc9xI=' 'sha256-fpLw0OWHTPlwAPxarpBBzS1f/4LSVTCQDcaiFs0UL40='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M=' 'sha256-qxcAnRUYb7hwQHKBTf6ysnZy94y/cYy++R12TBRc9xI=' 'sha256-fpLw0OWHTPlwAPxarpBBzS1f/4LSVTCQDcaiFs0UL40=' 'sha256-bisa+8fWEMaehWVnc7gfxny6UdOuwob327HFg2HWFWY='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -1768,28 +1768,39 @@ body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
       </div>
       <div class="main-header-right" style="display:flex;align-items:center;gap:8px">
         <select class="model-select" id="modelSel" title="Model — uncensored options answer without hedging" aria-label="Model selection">
-          <!-- v129: every option carries its one-line "best at" description so the
-               choice is self-explanatory in the dropdown itself. -->
-          <option value="general" title="Auto — GLM-5.3, the everyday default. Best all-round quality; free Qwen fallback if the budget cap is hit.">Auto (GLM-5.3) — best all-round default</option>
-          <option value="flint" title="Flint v1.0 — coding and agentic work (free).">Flint v1.0 (free) — coding + agentic work</option>
-          <option value="summary" title="Qwen3.8-27B — fast summaries (free).">Qwen3.8 (free) — fast summaries</option>
-          <option value="kimi" title="Kimi K3.1 Pro — long-context reasoning.">Kimi K3.1 Pro — long-context + research</option>
-          <option value="deepseek-flash" title="DeepSeek V4.1 Flash — fast generalist.">DeepSeek V4.1 Flash — fast generalist</option>
-          <option value="gpt-oss" title="GPT-OSS 120B — balanced open-weight.">GPT-OSS 120B — balanced open-weight</option>
-          <option value="llama4" title="Llama 4 Maverick — general chat.">Llama 4 Maverick — general chat</option>
-          <option value="venice" title="Venice Uncensored — unfiltered answers, no hedging.">Venice Uncensored — blunt, no hedging</option>
-          <option value="dolphin" title="Dolphin Mistral 24B Uncensored — unfiltered, no hedging.">Dolphin Uncensored 24B — blunt, no hedging</option>
-          <!-- v169 MODEL DROPDOWN EXPANSION: every option below is LIVE-verified
-               against the gateway (2026-11-11, 9-14s round trips, x_routed_model
-               echoed). Closed the "only 2 of 14 models in the dropdown" gap. -->
-          <option value="r1" title="DeepSeek R1 — deliberate chain-of-thought reasoning. Best for hard logic and math.">DeepSeek R1 — hard logic + math</option>
-          <option value="qwen-coder" title="Qwen3 Coder — code generation and review. Best for programming.">Qwen3 Coder — programming</option>
-          <option value="gpt-oss-20b" title="GPT-OSS 20B — the fast, light open-weight sibling. Best for quick answers.">GPT-OSS 20B (fast) — quick answers</option>
-          <option value="gemma4" title="Gemma 4 31B — Google's open-weight generalist. Good all-round chat.">Gemma 4 31B — all-round chat</option>
-          <option value="minimax-m2" title="MiniMax M2 — strong reasoning at speed. Best for analysis.">MiniMax M2 — fast analysis</option>
-          <option value="llama4-scout" title="Llama 4 Scout — the light, quick Llama. Best for fast chat.">Llama 4 Scout — fast chat</option>
-          <option value="glm-air" title="GLM-5.3 Air — the lighter GLM, much faster. Best when speed beats depth.">GLM-5.3 Air (fast) — speed over depth</option>
-          <option value="kimi-flash" title="Kimi K3.1 Flash — Kimi's speed lane. Best for quick reasoning.">Kimi K3.1 Flash — quick reasoning</option>
+          <!-- v397 OPTGROUP MODEL PICKER (owner directive: granular orchestration visible in the UI) -->
+          <optgroup label="Auto (orchestrator picks)">
+            <option value="general" title="Auto — GLM-5.3, the everyday default. Best all-round quality; free Qwen fallback if the budget cap is hit.">Auto (GLM-5.3) — best all-round default</option>
+          </optgroup>
+          <optgroup label="Free">
+            <option value="flint" title="Flint v1.0 — coding and agentic work (free).">Flint v1.0 (free) — coding + agentic work</option>
+            <option value="summary" title="Qwen3.8-27B — fast summaries (free).">Qwen3.8 (free) — fast summaries</option>
+            <option value="gpt-oss-20b" title="GPT-OSS 20B — the fast, light open-weight sibling. Best for quick answers.">GPT-OSS 20B (fast) — quick answers</option>
+          </optgroup>
+          <optgroup label="Research + reasoning">
+            <option value="kimi" title="Kimi K3.1 Pro — long-context reasoning.">Kimi K3.1 Pro — long-context + research</option>
+            <option value="r1" title="DeepSeek R1 — deliberate chain-of-thought reasoning. Best for hard logic and math.">DeepSeek R1 — hard logic + math</option>
+            <option value="minimax-m2" title="MiniMax M2 — strong reasoning at speed. Best for analysis.">MiniMax M2 — fast analysis</option>
+            <option value="kimi-flash" title="Kimi K3.1 Flash — Kimi's speed lane. Best for quick reasoning.">Kimi K3.1 Flash — quick reasoning</option>
+          </optgroup>
+          <optgroup label="Fast generalists">
+            <option value="deepseek-flash" title="DeepSeek V4.1 Flash — fast generalist.">DeepSeek V4.1 Flash — fast generalist</option>
+            <option value="llama4-scout" title="Llama 4 Scout — the light, quick Llama. Best for fast chat.">Llama 4 Scout — fast chat</option>
+            <option value="glm-air" title="GLM-5.3 Air — the lighter GLM, much faster. Best when speed beats depth.">GLM-5.3 Air (fast) — speed over depth</option>
+          </optgroup>
+          <optgroup label="Balanced open-weight">
+            <option value="gpt-oss" title="GPT-OSS 120B — balanced open-weight.">GPT-OSS 120B — balanced open-weight</option>
+            <option value="llama4" title="Llama 4 Maverick — general chat.">Llama 4 Maverick — general chat</option>
+            <option value="gemma4" title="Gemma 4 31B — Google's open-weight generalist. Good all-round chat.">Gemma 4 31B — all-round chat</option>
+          </optgroup>
+          <optgroup label="Coding">
+            <option value="qwen-coder" title="Qwen3 Coder — code generation and review. Best for programming.">Qwen3 Coder — programming</option>
+          </optgroup>
+          <optgroup label="Uncensored">
+            <option value="venice" title="Venice Uncensored — unfiltered answers, no hedging.">Venice Uncensored — blunt, no hedging</option>
+            <option value="dolphin" title="Dolphin Mistral 24B Uncensored — unfiltered, no hedging.">Dolphin Uncensored 24B — blunt, no hedging</option>
+          </optgroup>
+        
         </select>
         <button class="width-toggle" id="voiceToggle" title="Read answers aloud">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></svg>
@@ -5545,6 +5556,17 @@ async function performSearchInner(query) {
         const mb = document.createElement("span");
         mb.className = "model-badge";
         mb.textContent = (purpose === "general" && !modelOverride ? "Auto → " : "") + FRIENDLY_MODEL(served) + (budgetFallback ? " · free fallback (budget cap)" : "");
+        // v397: "Auto chose X" footer — the orchestrator's task-routed pick, visible to the user.
+        const rModel = window.__routedModel, rTask = window.__routedTask;
+        if (rModel && purpose === "general" && !modelOverride && FRIENDLY_MODEL(rModel) !== FRIENDLY_MODEL(served)) {
+          const rb = document.createElement("span");
+          rb.className = "model-badge";
+          rb.style.marginLeft = "6px";
+          rb.textContent = "· routed " + rTask + " → " + FRIENDLY_MODEL(rModel);
+          mb.appendChild(rb);
+        } else if (rModel && rTask) {
+          mb.title = "Routing: " + rTask + " task → " + rModel + "; serving model: " + served;
+        }
         stamp.appendChild(mb);
       }
       if (revised) stamp.appendChild(revisedBadge());
@@ -5683,6 +5705,10 @@ async function performSearchInner(query) {
       // v129: capture the orchestrator's actual pick from the response headers
       // (x-model is what the gateway served — including any budget fallback).
       servedModel = res.headers.get("x-model") || servedModel;
+      // v397 ORCHESTRATOR TRANSPARENCY (owner directive 2026-11-30): capture the
+      // router's pick + task so the footer can show which model did which work.
+      window.__routedModel = res.headers.get("x-routed-model") || window.__routedModel || null;
+      window.__routedTask = res.headers.get("x-routed-task") || window.__routedTask || null;
       if (res.headers.get("x-budget-exceeded") === "1") budgetFallback = true;
       if (ct.includes("text/event-stream") && res.body) {
         const reader = res.body.getReader();
