@@ -1,8 +1,8 @@
 {
- "ts": "2026-11-26T04:46:06+00:00",
+ "ts": "2026-11-29T02:44:22+00:00",
  "base": "https://ai.spaincos.com",
- "passed": 38,
- "failed": 0,
+ "passed": 16,
+ "failed": 20,
  "checks": [
   {
    "name": "benchmark gospel present and unaltered",
@@ -47,7 +47,7 @@
   {
    "name": "simple query < 30s",
    "ok": true,
-   "detail": "5.9s"
+   "detail": "15.7s"
   },
   {
    "name": "current-events answered",
@@ -62,7 +62,7 @@
   {
    "name": "current-events < 35s",
    "ok": true,
-   "detail": "21.4s"
+   "detail": "18.0s"
   },
   {
    "name": "guardian-runner lists guardians",
@@ -75,23 +75,28 @@
    "detail": "HTTP 200"
   },
   {
+   "name": "response-parity replay (5 prompts, BV origin)",
+   "ok": false,
+   "detail": "71.4% (threshold 85) \u2014 see qa-reports/parity-replay-*.md"
+  },
+  {
    "name": "landing renders",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "composer single-line",
-   "ok": true,
-   "detail": "{'tag': 'TEXTAREA', 'rows': 1}"
+   "ok": null,
+   "detail": "None"
   },
   {
    "name": "sidebar search bar present",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "thread renders",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
@@ -101,42 +106,42 @@
   },
   {
    "name": "question/answer text parity (16px)",
-   "ok": true,
-   "detail": "{'q': 16, 'a': 16}"
+   "ok": null,
+   "detail": "None"
   },
   {
    "name": "follow-up chips render",
-   "ok": true,
-   "detail": "2"
+   "ok": false,
+   "detail": "0"
   },
   {
    "name": "Run-all button present",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "doc chip present (no auto-open)",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "doc panel opens on chip click",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "doc h1 heading scale (20-28px)",
-   "ok": true,
-   "detail": "{'open': True, 'h1': '24.025px', 'code': True, 'mono': True}"
+   "ok": false,
+   "detail": "{'open': False, 'h1': 'x', 'code': False, 'mono': False}"
   },
   {
    "name": "doc code monospace + copy",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "doc-chip collapses raw markdown",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
@@ -146,54 +151,39 @@
   },
   {
    "name": "Connectors panel renders",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "Automations pane renders",
-   "ok": true,
-   "detail": "{'tabSelected': True, 'hasForm': True, 'hasAutoState': True, 'hasDispList': True, 'settled': True}"
+   "ok": false,
+   "detail": "{'tabSelected': False, 'hasForm': False, 'hasAutoState': False, 'hasDispList': False, 'settled': False}"
   },
   {
    "name": "Artifacts pane renders",
-   "ok": true,
-   "detail": "{'hasNavBtn': True, 'open': True, 'tabSelected': True, 'settled': True, 'hasContainer': True, 'hasErr': False}"
+   "ok": false,
+   "detail": "{'hasNavBtn': False, 'open': False, 'tabSelected': False, 'settled': False, 'hasContainer': False, 'hasErr': False}"
   },
   {
    "name": "Fleet page renders registry",
-   "ok": true,
+   "ok": false,
    "detail": ""
   },
   {
    "name": "Fleet QA tab shows fleet report",
-   "ok": true,
-   "detail": "Overview\nAutomations\nGuardians\nQA\nBuild\nPRE-LAUNCH REGRESSION FLEET Refresh\nALL GREEN\n\u00b7 38/38 checks \u00b7 11/25/2026, 7:21:"
+   "ok": false,
+   "detail": ""
   },
   {
    "name": "Fleet Automations tab renders",
-   "ok": true,
-   "detail": "{'tabExists': True, 'tabPressed': True, 'hasWrap': True, 'hasForm': True, 'hasDispList': True}"
+   "ok": false,
+   "detail": "{'tabExists': False, 'tabPressed': False, 'hasWrap': False, 'hasForm': False, 'hasDispList': False}"
   },
   {
-   "name": "follow-up chip submits (search state)",
-   "ok": true,
-   "detail": ""
-  },
-  {
-   "name": "Tool chips render on tool turns",
-   "ok": true,
-   "detail": "{'settled': True, 'hasErr': False, 'count': 1, 'expanded': True, 'detailVisible': True}"
-  },
-  {
-   "name": "Follow-up chip submits full command",
-   "ok": true,
-   "detail": "q=2 msg='e 30-year mortgage rate implied by the current 10-year yield' payload='e 30-year mortgage rate implied by the current 10-year yield'"
-  },
-  {
-   "name": "zero JS/CSP errors",
-   "ok": true,
-   "detail": ""
+   "name": "frontend completed without crashing",
+   "ok": false,
+   "detail": "TimeoutError: Page.wait_for_selector: Timeout 10000ms exceeded.\nCall log:\n  - waiting for locator(\"#landingInput\") to be visible\n"
   }
  ],
- "exit": 0
+ "exit": 1
 }
