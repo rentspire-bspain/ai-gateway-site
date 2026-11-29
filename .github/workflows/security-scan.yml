@@ -6,34 +6,34 @@
 name: security-scan
 
 on:
- push:
- branches: [main, master]
- pull_request:
- schedule:
- - cron: "0 6 * * 1"
+  push:
+    branches: [main, master]
+  pull_request:
+  schedule:
+    - cron: "0 6 * * 1"
 
 permissions:
- contents: read
+  contents: read
 
 jobs:
- secret-scan:
- name: Secret scan (gitleaks, full history)
- runs-on: ubuntu-latest
- steps:
- - uses: actions/checkout@v4
- with:
- fetch-depth: 0
- - uses: gitleaks/gitleaks-action@v2
- env:
- GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  secret-scan:
+    name: Secret scan (gitleaks, full history)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
- code-scan:
- name: Code scan (semgrep community packs)
- runs-on: ubuntu-latest
- steps:
- - uses: actions/checkout@v4
- - uses: semgrep/semgrep@v1
- with:
- config: >-
- p/owasp-top-ten
- p/typescript p/javascript
+  code-scan:
+    name: Code scan (semgrep community packs)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: semgrep/semgrep@v1
+        with:
+          config: >-
+            p/owasp-top-ten
+            p/typescript p/javascript
