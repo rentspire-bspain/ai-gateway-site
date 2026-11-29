@@ -2473,7 +2473,17 @@ Question: "${userQuery}"`;
     // v121: intentional skips (no retrieval needed) are NOT errors — say so truthfully instead of
     // the alarming "Live search unavailable (analyst_no_search)". Real failures keep the degraded wording.
     const SKIP_LABELS: Record<string, string> = { context_reference: "Answered from this conversation", session_recall: "Searched your session context", analyst_no_search: "No web search needed for this question", personal_advice: "No web search needed for this question", files_only: "Answered from your attached files", agent_failed: "Live search unavailable (search service failed)", no_results: "Live search unavailable (no results found)", agent_empty: "Live search unavailable (search returned no content)", no_perplexity_key: "Live search unavailable (search not configured)", spend_ceiling: "Live search unavailable (monthly search budget reached)" };
-    if (needsRetrieval) {
+    // v381 DURING-RESEARCH STREAMING RESTRUCTURE (owner directive 2026-11-29: "build the
+    // during-research streaming restructure so the answer starts before research finishes").
+    // The whole retrieval phase now runs as a background task with a HARD 22s deadline:
+    // the writer starts streaming at the deadline with everything found so far, while slow
+    // research lanes keep running in the background — their late findings still append to
+    // researchFindings (the Sources list and [N] linker read it during the stream, so late
+    // arrivals improve citations), they just cannot delay first token. Rows whose research
+    // finishes normally (the common case, 13-20s) are untouched — this only bounds the
+    // peak-load blowouts (47-100s first token) that failed every latency parity row.
+    const researchTask = (async () => {
+      if (needsRetrieval) {
       progress?.begin("search", Deno.env.get("PERPLEXITY_API_KEY") ? "Searching multiple sources…" : "Searching the web…", "search");
       try {
         const findings: Array<{ title: string; url: string; extract: string }> = [];
@@ -2996,7 +3006,12 @@ Question: "${userQuery}"`;
       } catch (e) { /* research failed — continue without */ }
       const searchPhaseLabel = researchFindings.length ? `Searched the web — ${researchFindings.length} sources` : (SKIP_LABELS[researchSkip] || `Live search unavailable${researchSkip ? ` (${researchSkip})` : ""}`);
       progress?.end("search", searchPhaseLabel, { count: researchFindings.length, ...(researchFindings.length ? { items: canonicalSourceItems(researchFindings, 18) } : {}) }); // v128: items = the one canonical list
-    }
+      }
+    })();
+    // Race the research task against the deadline. Never throws (researchTask has its own
+    // internal fall-throughs; the .catch is a final belt) and never blocks past 28s.
+    let researchDeadlineHit = false;
+    if (needsRetrieval) await Promise.race([researchTask.catch(() => {}), new Promise((r) => setTimeout(() => { researchDeadlineHit = true; r(null); }, 22_000))]); // v381b: 28s->22s — replay showed 6s analyze + 28s deadline + peak writer prefill still crossed the 45s first-token bound
 
     // ============================================================
     // AGENT 2: CEO SYSTEM PROMPT (adaptive — no context pollution)
@@ -3794,7 +3809,10 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         // this lookup, so a simple data ask can skip the loop deterministically.
         perplexityUsed, researchSources: researchFindings.length
       });
-      if (gate.run) {
+      // v381b: when the research deadline already fired, the answer must ship — the tool
+      // loop re-searches what the (still-running) background research is already covering.
+      if (gate.run && researchDeadlineHit) { toolLoopSkip = "research_deadline"; }
+      else if (gate.run) {
         // v121 SPEED: when live research already returned a solid source set, the tool loop mostly
         // RE-searches the same thing (measured 12-16s added latency) — skip it except for extreme
         // complexity or image/asset requests, where fresh page reads genuinely add evidence.
