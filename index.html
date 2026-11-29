@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M=' 'sha256-qxcAnRUYb7hwQHKBTf6ysnZy94y/cYy++R12TBRc9xI='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M=' 'sha256-qxcAnRUYb7hwQHKBTf6ysnZy94y/cYy++R12TBRc9xI=' 'sha256-fpLw0OWHTPlwAPxarpBBzS1f/4LSVTCQDcaiFs0UL40='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -962,6 +962,7 @@ button.council-badge:hover, button.council-badge:focus-visible { border-color:va
 .sources-row::-webkit-scrollbar { display: none; }   /* v179: Perplexity parity — no visible scrollbar */
 .sources-row .source-card { width:160px; min-height:78px; display:flex; flex-direction:column; gap:5px; padding:8px 9px; text-decoration:none!important; color:var(--text)!important; scroll-snap-align:start; box-sizing:border-box; }
 .sources-row .source-card:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+.sources-row { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%); } /* v394: no hard clip at the right edge */
 .source-card .sc-top { display:flex; align-items:center; gap:6px; min-width:0; }
 .source-card .sc-fav { width:16px; height:16px; border-radius:4px; flex:0 0 16px; background:var(--bg-elevated); object-fit:cover; }
 .source-card .sc-fav.fb { display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; color:var(--text-muted); border:1px solid var(--border); }
@@ -1049,12 +1050,16 @@ button.council-badge:hover, button.council-badge:focus-visible { border-color:va
 .answer-content {
   overflow-wrap: anywhere;
   min-width: 0;
-  font-family: var(--font-serif);   /* v362 UX parity (owner Perplexity screenshots 2026-11-27): serif body, 15.5px/1.6 */
-  font-size: 15.5px;
-  line-height: 1.6;
+  font-family: var(--font-serif);   /* v394 pixel-parity: 16px/1.65 body — matches Perplexity's answer scale */
+  font-size: 16px;
+  line-height: 1.65;
   color: var(--text);
 }
 .answer-content p { margin-bottom: 14px; }
+.answer-content h1, .answer-content h2, .answer-content h3 { font-family: var(--font-serif); font-weight: 700; letter-spacing: -0.01em; }
+.answer-content h1 { font-size: 20px; margin: 20px 0 10px; }
+.answer-content h2 { font-size: 17.5px; margin: 18px 0 8px; }
+.answer-content h3 { font-size: 15.5px; margin: 14px 0 6px; }
 .answer-content ul, .answer-content ol { margin: 0 0 14px 20px; }
 .answer-content li { margin-bottom: 6px; }
 .answer-content strong { font-weight: 600; }
@@ -4946,9 +4951,11 @@ function renderAnswer(container, text, sources, related, images, meta) {
   if (/^\s*\[OPS FLEET\]/.test(String(text))) { isOps = true; text = String(text).replace(/^\s*\[OPS FLEET\]\s*/, ""); }
   hideCiteCard(); // v94: a rebuild (live stream tick) must not strand a hover card
   renderMeta(container, meta);
-  // v94: answer-top source cards — slot reserved here (above the answer), filled once the master list exists
+  // v394 PIXEL-PARITY (owner directive 2026-11-29: "references at the top just below the
+  // prompt is NOT parity with Perplexity"): the source cards now render BELOW the answer
+  // (after tabs + actions, before Next steps) exactly like perplexity.ai. The slot is
+  // created here and MOVED after the answer section is appended below.
   const srcSlot = document.createElement("div");
-  container.appendChild(srcSlot);
 
   // Answer section
   const ansSec = document.createElement("div");
@@ -5190,6 +5197,7 @@ function renderAnswer(container, text, sources, related, images, meta) {
   };
   ansSec.appendChild(actions);
   container.appendChild(ansSec);
+  container.appendChild(srcSlot); // v394: sources live BELOW the answer — Perplexity layout
 
   // Related questions
   related = cleanRelated(related);
