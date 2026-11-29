@@ -7,7 +7,7 @@
   ],
   "functions": {
     "api/bv-render.js": {
-      "includeFiles": "{terms,privacy,docs,help,status,verify,offline,pricing,refund,features,compare,changelog,trust,index,auth-interstitial}.{html,boundview.html,es.html}"
+      "includeFiles": "{terms,privacy,docs,help,status,verify,offline,pricing,refund,features,compare,changelog,trust,index,auth-interstitial,support,quickstart,billing-guide}.{html,boundview.html,es.html}"
     }
   },
   "routes": [
@@ -36,8 +36,10 @@
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
-        "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'",
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()",
+        "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests",
+        "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
+        "Origin-Agent-Cluster": "?1",
         "X-Permitted-Cross-Domain-Policies": "none",
         "Cross-Origin-Opener-Policy": "same-origin",
         "Cross-Origin-Resource-Policy": "same-origin"
@@ -135,6 +137,34 @@
       "dest": "/api/bv-render?page=status"
     },
     {
+      "src": "/support",
+      "dest": "/api/bv-render?page=support"
+    },
+    {
+      "src": "/support/$",
+      "dest": "/api/bv-render?page=support"
+    },
+    {
+      "src": "/quickstart",
+      "dest": "/api/bv-render?page=quickstart"
+    },
+    {
+      "src": "/quickstart/$",
+      "dest": "/api/bv-render?page=quickstart"
+    },
+    {
+      "src": "/changelog/$",
+      "dest": "/api/bv-render?page=changelog"
+    },
+    {
+      "src": "/billing-guide",
+      "dest": "/api/bv-render?page=billing-guide"
+    },
+    {
+      "src": "/billing-guide/$",
+      "dest": "/api/bv-render?page=billing-guide"
+    },
+    {
       "src": "/es/help/?",
       "dest": "/api/bv-render?page=es-help"
     },
@@ -161,9 +191,6 @@
     {
       "src": "/es/offline/?",
       "dest": "/api/bv-render?page=es-offline"
-    },
-    {
-      "handle": "filesystem"
     }
   ],
   "headers": [
