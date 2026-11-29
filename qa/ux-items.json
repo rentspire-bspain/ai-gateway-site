@@ -1,5 +1,5 @@
 {
- "version": 58,
+ "version": 59,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -1676,7 +1676,7 @@
     "BV": "G",
     "TT": "U",
     "AG": "U",
-    "GH": "U",
+    "GH": "R",
     "ST": "U",
     "CT": "U",
     "DG": "U"
@@ -1684,7 +1684,8 @@
    "evidence": "404.html is a 108-byte \"Redirecting…\" stub running spa-redirect.js; live unknown path returns HTTP 404 with that stub",
    "fix": "Real 404 page with nav; keep redirect only for known legacy slugs",
    "notes": {
-    "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #501 merged — branded SPA 404 card LIVE-verified on boundview.com/no-such-xyz (HTTP 404 + visible card)"
+    "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #501 merged — branded SPA 404 card LIVE-verified on boundview.com/no-such-xyz (HTTP 404 + visible card)",
+    "GH": "[batch 51, 2026-11-28] GH APP IS NOW LIVE AND MEASURED: minutegig.com DNS was parked at GoDaddy (3.33.130.190/15.197.148.33 — owner-authorized A-record fix to 76.76.21.21 via the GoDaddy API), no Vercel project existed (502 — owner-authorized project creation 'gig-hub' + domain + deploy from main, dpl_5qnQhiW). Live via Apify: single-page app serves the shell on every path — /privacy, /terms, and unknown paths all return 200 with the same 5,881-char shell; no privacy/terms pages, no 404 handling."
    }
   },
   {
@@ -2515,7 +2516,7 @@
     "BV": "G",
     "TT": "G",
     "AG": "G",
-    "GH": "U",
+    "GH": "R",
     "ST": "G",
     "CT": "G",
     "DG": "R"
@@ -2525,7 +2526,8 @@
    "notes": {
     "CT": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): comptrove.com/terms -> 404.",
     "ST": "[batch 50, 2026-11-28] Live (Apify lane): terminal.spaincos.com/privacy 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion with 30-day SLA; /terms 200 with refunds/reversals section; clean-URL rewrites. spain-terminal-shell PR #702.",
-    "DG": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): doorgraph.com/terms serves only the sign-in shell."
+    "DG": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): doorgraph.com/terms serves only the sign-in shell.",
+    "GH": "[batch 51, 2026-11-28] GH APP IS NOW LIVE AND MEASURED: minutegig.com DNS was parked at GoDaddy (3.33.130.190/15.197.148.33 — owner-authorized A-record fix to 76.76.21.21 via the GoDaddy API), no Vercel project existed (502 — owner-authorized project creation 'gig-hub' + domain + deploy from main, dpl_5qnQhiW). Live via Apify: single-page app serves the shell on every path — /privacy, /terms, and unknown paths all return 200 with the same 5,881-char shell; no privacy/terms pages, no 404 handling."
    }
   },
   {
@@ -2564,7 +2566,7 @@
     "BV": "Y",
     "TT": "G",
     "AG": "Y",
-    "GH": "U",
+    "GH": "R",
     "ST": "G",
     "CT": "G",
     "DG": "U"
@@ -2574,7 +2576,8 @@
    "notes": {
     "TT": "2026-11-25 batch 25: state-rights copy in PR #20; verified served at localhost:8905",
     "CT": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): no privacy page exists (404), so no state privacy rights notice.",
-    "ST": "[batch 50, 2026-11-28] Live (Apify lane): terminal.spaincos.com/privacy 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion with 30-day SLA; /terms 200 with refunds/reversals section; clean-URL rewrites. spain-terminal-shell PR #702."
+    "ST": "[batch 50, 2026-11-28] Live (Apify lane): terminal.spaincos.com/privacy 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion with 30-day SLA; /terms 200 with refunds/reversals section; clean-URL rewrites. spain-terminal-shell PR #702.",
+    "GH": "[batch 51, 2026-11-28] GH APP IS NOW LIVE AND MEASURED: minutegig.com DNS was parked at GoDaddy (3.33.130.190/15.197.148.33 — owner-authorized A-record fix to 76.76.21.21 via the GoDaddy API), no Vercel project existed (502 — owner-authorized project creation 'gig-hub' + domain + deploy from main, dpl_5qnQhiW). Live via Apify: single-page app serves the shell on every path — /privacy, /terms, and unknown paths all return 200 with the same 5,881-char shell; no privacy/terms pages, no 404 handling."
    }
   },
   {

@@ -1,8 +1,8 @@
 {
- "ts": "2026-11-28T07:49:04+00:00",
- "version": 58,
+ "ts": "2026-11-29T03:21:48+00:00",
+ "version": 59,
  "portfolio_strict_pct": 26.3,
- "portfolio_measured_only_pct": 47.0,
+ "portfolio_measured_only_pct": 46.8,
  "apps": {
   "BV": {
    "strict": 48.8,
@@ -45,12 +45,12 @@
   },
   "GH": {
    "strict": 11.3,
-   "measured_only": 32.4,
-   "coverage": 32.5,
+   "measured_only": 29.7,
+   "coverage": 34.4,
    "counts": {
     "Y": 16,
-    "U": 108,
-    "R": 25,
+    "U": 105,
+    "R": 28,
     "G": 11
    },
    "weighted_num": 9300,
