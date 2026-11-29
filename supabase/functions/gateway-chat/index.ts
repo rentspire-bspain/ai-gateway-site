@@ -3855,6 +3855,11 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // bold lead sentence, flowing paragraphs, occasional bold for key facts — not
     // headed multi-section reports. Report structure only for complex questions.
     if (lp.cls === 0 || lp.cls === 1) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity): for this question, answer in PROSE — bold lead-in sentence, then flowing paragraphs. Do NOT use ## section headings, do NOT build multi-section report structure, and use bullet lists only when the content is genuinely enumerable (prices, options, steps). Save report structure for complex multi-part questions." });
+    // v374 STRUCTURE REGISTER EXTENSION (owner directive 2026-11-28: single-clause
+    // long-band questions): a long answer to a SINGLE-CLAUSE question is still one answer —
+    // prose with at most ONE heading, not a multi-section report. Replay rows 9/10/15 fail
+    // structure parity exactly here (Perplexity answered these as flowing text).
+    if (lp.cls === 2 && !qMultiPart) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity, long single-clause): the question has ONE ask — write ONE cohesive long-form answer: bold lead-in, flowing paragraphs, AT MOST one ## heading if the answer is long, and bullets only for genuinely enumerable content (prices, options, steps). Do NOT build a multi-section report." });
     // v360 IFEVAL LITERAL-FORMAT PASSTHROUGH (gap-plan step 1): when the user's prompt
     // explicitly demands a literal format, produce it VERBATIM and suppress house style.
     // Shape-based detection only (Benchmark Gospel rule 4 — levers fire on question shape,
@@ -4736,7 +4741,26 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           const w = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(userQuery).split(/\s+/).slice(0, 4).join("_"))}`, { signal: AbortSignal.timeout(5_000) })).json().catch(() => null);
           if (w && (w as any)?.extract) fbF.push({ title: String((w as any).title || "Wikipedia"), url: (w as any)?.content_urls?.desktop?.page || "", extract: String((w as any).extract).slice(0, 600) });
         }
-        const clean = fbF.filter((f) => f.url && f.extract);
+        let clean = fbF.filter((f) => f.url && f.extract);
+        // v374 PRIMARY-LANE RETRY (owner directive: "retry the primary research lane when
+        // free fallback returns no sources"): the free fallback misses on specialized
+        // queries where the Perplexity agent lane succeeds — one search-forcing retry.
+        if (!clean.length && perplexityKey && timeOk(60_000)) {
+          try {
+            const prRes = await agentCall(20_000, "fast", `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery || userQuery).slice(0, 300)}`).catch(() => null);
+            if (prRes && prRes.ok) {
+              const pr = await prRes.json();
+              for (const item of (Array.isArray(pr?.output) ? pr.output : [])) {
+                if (item?.type === "search_results") {
+                  for (const r of (Array.isArray(item?.results) ? item.results : [])) {
+                    if (r?.url) clean.push({ title: String(r?.title || "Web source"), url: String(r.url), extract: String(r?.snippet ?? r?.text ?? r?.description ?? "").slice(0, 1000) });
+                  }
+                }
+              }
+              if (clean.length) researchDetail = (researchDetail ? researchDetail + " " : "") + "v374_primary_retry_recovered";
+            }
+          } catch { /* keep going */ }
+        }
         if (clean.length) {
           for (const f of clean) researchFindings.push(f as any);
           researchSkip = ""; researchDetail = (researchDetail ? researchDetail + " " : "") + "v373_zero_source_fallback";
