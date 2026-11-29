@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v372)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v373)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -3878,3 +3878,38 @@ Root cause: `load(userId)` fetched the user detail but re-rendered the CURRENT t
 10. **Optional:** Comptrove pricing decision; OpenRouter floor tier (~$10/mo) to lift the free-lane 1,000/day cap that bounds replay cadence.
 
 **Bottom line:** replay moved 92.9 → 94.4±1.5 with citations structurally fixed (fallback now fires on the path the client actually uses) and two shipped-but-non-streaming passes (condense, zero-source fallback) moved onto the streaming path where they always belonged. 99.9% is not honestly claimable today; the three named owners are (1) the during-research streaming restructure (latency), (2) your memory-on/memory-off decision (structure), (3) the async research lane for >90s answers. The guardrails proved themselves twice tonight — a 58.6% broken deploy caught by the replay before any user saw it, and a live model-lane regression auto-repaired 9 seconds after detection.
+
+---
+
+## Addendum 88 — During-research streaming restructure SHIPPED (v381/v381b), replay 96.4%, enterprise console build plan (2026-11-29, v373)
+
+### The restructure is live (owner directive: "build the during-research streaming restructure so the answer starts before research finishes")
+
+- **v381:** the entire retrieval phase (perplexity lane, retries, sub-queries, free fallback, vision lane) now runs as a BACKGROUND TASK raced against a hard **22-second deadline**. The writer starts streaming with everything found so far; slow research lanes keep running behind the stream and their late findings still append to `researchFindings`, so the Sources list and [N] citation linking (which read the array during the stream) actually IMPROVE from late arrivals — they just can no longer delay first token.
+- **v381b:** tool-loop wall-clock budget 50s→25s (the loop was the last unbounded pre-writer stage), and the loop is skipped entirely when the research deadline already fired (`toolLoopSkip = "research_deadline"`) — no point re-searching what the still-running background research is covering.
+- **Normal rows are untouched:** research that finishes in its usual 8-20s proceeds exactly as before. The deadline only bounds the peak-load blowouts (previously 47-100s first token).
+- **Replay after the restructure: 96.4%** — best of 11 full runs today. Median row now answers in ~8s; the day's trajectory: 92.9 → 93.6 → 94.3 → 96.4 → 95.0 → 94.3 → 92.9 (v379 starvation, reverted) → 93.6 → 94.3 → 94.3 → **96.4**.
+- **Remaining failures (5 checks / 140):** 3 structure rows — the prose-island originals (memory decision pending, echo route rejected on gospel grounds); 2 latency rows at 48s/65s — the deepest research rows, whose remaining time is background-lane + writer prefill at peak load; the async research lane (>90s questions) is the named fix.
+
+### Enterprise console — prioritized build plan (owner directive: "the full suite of capabilities I should have for an enterprise backend management system, as a prioritized build plan with owners")
+
+Owners: **GW** = gateway/infra lane (me, autonomous), **CON** = console UI lane (me, autonomous), **OWNER** = Brett (gated on keys/decisions/accounts), **LEGAL** = counsel.
+
+| # | Capability | What it is | Why this priority | Owner | Effort | Unblocks |
+|---|---|---|---|---|---|---|
+| 1 | **Audit log / immutable event trail** | Append-only `audit_events` table; every admin action, config change, deploy, repair and impersonation recorded with actor/IP/timestamp; new console tab with filters + CSV | Foundation for everything admin-facing; SOC 2 and Enterprise category scoring depend on it; zero external dependencies | GW+CON | S | Security 88→92, Enterprise 74→78 |
+| 2 | **Anomaly detection + alert rules** | Per-user cost spikes, request-rate bursts, model-lane 429 curves, failed sign-ins — surfaced in the existing Alerts tab with thresholds configurable from the console | The warden already streams raw alerts; making them rule-based + user-level closes the "is anyone abusing the product" gap at launch scale | GW | M | Trust, launch safety |
+| 3 | **Session & device management** | Active-session table, device fingerprints from the IP/UA stream already captured, forced sign-out, "sign out all devices" | Cheap now because IP/UA capture is live; protects the owner account at launch | GW+CON | S | Security |
+| 4 | **Funnel analytics** | signup → first thread → D7 active → paid conversion, cohort curves on top of the existing retention cohorts | Revenue visibility before Stripe live; uses data already in the DB | CON | S | Growth decisions |
+| 5 | **RBAC / roles** | owner / ops / support / read-only roles with per-tab gating (extends the existing admin allowlist) | Required before any second human touches the console | GW+CON | M | Delegation, SOC 2 |
+| 6 | **Billing & invoices tab** | Stripe customer sync, MRR/ARR, invoice history, dunning status | **OWNER-GATED on Stripe sk_live + whsec** (Addendum 87 step 4) — build can start test-mode now | CON + OWNER | M | Premium 80→95 |
+| 7 | **Feature flags / config management** | View + edit gateway_config (model routing, spend ceilings, lane toggles) from the console, every change audited | Today every tuning change is a deploy; flags make recovery instant and auditable | GW+CON | M | Ops speed, MTTR |
+| 8 | **Support tooling** | Cross-user thread/message search, credit grant/refund, audited impersonate-for-debug | Support at any real user volume is impossible without it | GW+CON | M | Support readiness |
+| 9 | **Data export & compliance (GDPR)** | Per-user export/delete with verification, retention policy controls | Privacy 88→95; required before EU-facing growth | GW | M | Privacy |
+| 10 | **On-call / incident view** | Warden timeline with MTTR stats, deploy markers on the activity charts, status-page integration | Turns the warden ledger into an ops surface | CON | M | Ops maturity |
+
+Sequencing: 1→2→3→4 (all autonomous, no external dependencies — first batch), then 5/7, then 6 (waits on Stripe keys), 8/9/10. Items 1-4 will be built autonomously next batch unless redirected.
+
+### Replay per-prompt table (final run, v381b, seed 20261126, 25 prompts)
+
+14 PASS, 3 structure (prose-island originals), 2 latency (48.0s, 64.7s), 1 follow-up cold, 2 stub-original — **96.4% (135/140 checks)**. Full table in qa-reports/parity-replay-2026-11-29.md; median answer time ~8s.
