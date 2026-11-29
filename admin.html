@@ -88,6 +88,15 @@ const sb = window.supabase.createClient(SB_URL, "sb_publishable_nrmUxUfyytgCscz8
 let D = null;
 let curTab = "users";
 function goUsers() { curTab = "users"; load(); }
+async function toggleFlag(k, v) {
+  const tok = (await sb.auth.getSession()).data.session?.access_token;
+  const cur = D.feature_flags || {};
+  const flags = { ...cur, [k]: v };
+  const r = await fetch(SB_URL + "/functions/v1/admin-console", { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: JSON.stringify({ action: "save_feature_flags", flags }) });
+  const d = await r.json().catch(() => ({}));
+  alert(d.ok ? k + " " + (v ? "enabled" : "disabled") + " (audit-logged)." : "Failed: " + JSON.stringify(d).slice(0, 120));
+  load();
+}
 async function saveRules() {
   const tok = (await sb.auth.getSession()).data.session?.access_token;
   const r = { cost_mult: +$("#r_cost_mult").value, cost_floor: +$("#r_cost_floor").value, burst_mult: +$("#r_burst_mult").value, burst_floor: +$("#r_burst_floor").value, warden_fail: +$("#r_warden_fail").value, new_device: $("#r_new_device").checked };
@@ -105,7 +114,7 @@ async function signout(uid) {
   load();
 }
 const $ = (s) => document.querySelector(s);
-const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
+const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
 const fmt = (n) => Number(n || 0).toLocaleString();
 const when = (t) => t ? new Date(t).toLocaleString() : "—";
 
@@ -174,6 +183,20 @@ function render(t) {
       "<tr><td class='mut'>Every rule save is audit-logged.</td><td></td></tr></table></div><p></p>";
     rows = rules + "<table><tr>"+th("Detected")+th("User")+th("Kind")+th("Severity")+th("Detail")+"</tr>" +
       (an.length ? an.map(x => "<tr><td class='mut'>"+when(x.detected_at)+"</td><td><b>"+(x.email||"—")+"</b></td><td>"+(x.kind||"—")+"</td><td style='color:"+(sevColor[x.severity]||"inherit")+"'><b>"+(x.severity||"—")+"</b></td><td class='mut'>"+JSON.stringify(x.detail||{}).slice(0,140)+"</td></tr>").join("") : "<tr><td colspan='5' class='mut'>No anomalies detected under the current rules.</td></tr>") + "</table>";
+  } else if (t === "funnel") {
+    const f = D.funnel || [];
+    const max = Math.max(...f.map(x => x.users), 1);
+    rows = "<div class='chart'><h3>Acquisition funnel (all users)</h3>" +
+      f.map(x => "<div style='margin:10px 0'><div style='font-size:13px'><b>" + x.stage.replace(/_/g," ") + "</b> — " + fmt(x.users) + " users (" + x.pct + "%)</div>" +
+        "<div style='background:var(--bg-elevated);border-radius:8px;overflow:hidden;max-width:760px'><div style='width:" + Math.max(2, x.pct) + "%;padding:7px 12px;background:#14646B;color:#fff;font-size:12.5px'>" + x.pct + "%</div></div></div>").join("") + "</div>" +
+      "<table><tr>"+th("Stage")+th("Users","num")+th("% of signups","num")+"</tr>" +
+      f.map(x => "<tr><td><b>"+x.stage.replace(/_/g," ")+"</b></td><td class='num'>"+fmt(x.users)+"</td><td class='num'>"+x.pct+"%</td></tr>").join("") + "</table>";
+  } else if (t === "flags") {
+    const F = D.feature_flags || {};
+    const desc = { memory_calibration: "Per-user length/structure calibration from imported history", tool_loop: "Agentic tool loop (fleet, connectors, python)", subquery_planner: "Complex-question sub-query research planner", ddg_probe: "Zero-source DDG fallback probe" };
+    rows = "<table><tr>"+th("Feature flag")+th("What it controls")+th("State")+th("")+"</tr>" +
+      Object.keys(desc).map(k => "<tr><td><b>"+k+"</b></td><td class='mut'>"+desc[k]+"</td><td><b style='color:"+(F[k]!==false?"#14646B":"#B91C1C")+"'>"+(F[k]!==false?"ON":"OFF")+"</b></td><td><button onclick='toggleFlag("+JSON.stringify(JSON.stringify(k))+","+(F[k]!==false?"false":"true")+")'>"+(F[k]!==false?"Disable":"Enable")+"</button></td></tr>").join("") +
+      "</table><p class='mut'>Flags apply within 60 seconds (gateway cache). Every change is audit-logged with your account.</p>";
   } else if (t === "audit") {
     const ev = D.audit_log || [];
     rows = "<table><tr>"+th("Time")+th("Actor")+th("Action")+th("Target")+th("IP")+th("Detail")+"</tr>" +
@@ -244,8 +267,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#csv").onclick = () => {
     const t = lastTab();
     try { sb.auth.getSession().then(ss => fetch(SB_URL + "/functions/v1/admin-console", { method: "POST", headers: { authorization: "Bearer " + ss.data.session?.access_token, "content-type": "application/json" }, body: JSON.stringify({ action: "csv_export", tab: t }) })); } catch (_e) {}
-    const map = { value: ["email","revenue_usd","cost_usd","gross_profit_usd","credits_spent","neurons_earned"], users: ["email","threads","messages","first_thread","last_active"], searches: ["created_at","email","thread_title","query"], activity: ["day","threads","messages"], retention: ["week","cohort_size","w1","w2","w4"], usage: ["email","month","requests","est_cost"], health: ["name","ok","detail","run_at"], alerts: ["run_at","kind","name","detail","issue_url"], sessions: ["email","session_id","created_at","last_refresh","ip","user_agent"], audit: ["at","actor_email","action","target","ip"], anomalies: ["detected_at","email","kind","severity","detail"] };
-    const src = { value: D.user_value||[], users: D.users||[], searches: D.recent_searches||[], activity: D.activity_30d||[], retention: D.retention||[], usage: D.usage||[], health: D.warden_health||[], alerts: D.warden_alerts||[], sessions: D.active_sessions||[], audit: D.audit_log||[], anomalies: D.anomalies||[] }[t] || [];
+    const map = { value: ["email","revenue_usd","cost_usd","gross_profit_usd","credits_spent","neurons_earned"], users: ["email","threads","messages","first_thread","last_active"], searches: ["created_at","email","thread_title","query"], activity: ["day","threads","messages"], retention: ["week","cohort_size","w1","w2","w4"], usage: ["email","month","requests","est_cost"], health: ["name","ok","detail","run_at"], alerts: ["run_at","kind","name","detail","issue_url"], sessions: ["email","session_id","created_at","last_refresh","ip","user_agent"], audit: ["at","actor_email","action","target","ip"], anomalies: ["detected_at","email","kind","severity","detail"], funnel: ["stage","users","pct"] };
+    const src = { value: D.user_value||[], users: D.users||[], searches: D.recent_searches||[], activity: D.activity_30d||[], retention: D.retention||[], usage: D.usage||[], health: D.warden_health||[], alerts: D.warden_alerts||[], sessions: D.active_sessions||[], audit: D.audit_log||[], anomalies: D.anomalies||[], funnel: D.funnel||[] }[t] || [];
     const cols = map[t] || [];
     const csv = [cols.join(",")].concat(src.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g,'""').replace(/\r?\n/g," ") + '"').join(","))).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "boundview-admin-" + t + "-" + new Date().toISOString().slice(0,10) + ".csv"; a.click();

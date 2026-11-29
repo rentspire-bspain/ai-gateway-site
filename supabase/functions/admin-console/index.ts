@@ -54,6 +54,15 @@ Deno.serve(async (req) => {
       return json({ ok: true, signed_out: n }, 200, cors);
     }
     if (bodyJson.action === "csv_export") { await audit("csv_export", String(bodyJson.tab || "")); return json({ ok: true }, 200, cors); }
+    // v384 FEATURE FLAGS (enterprise batch 3): console-editable runtime toggles. Only
+    // whitelisted keys; flags can only disable subsystems. Every save is audit-logged.
+    if (bodyJson.action === "save_feature_flags" && bodyJson.flags && typeof bodyJson.flags === "object") {
+      const clean: Record<string, boolean> = {};
+      for (const k of ["memory_calibration", "tool_loop", "subquery_planner", "ddg_probe"]) clean[k] = (bodyJson.flags as any)[k] !== false;
+      const up = await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { method: "PATCH", headers: H, body: JSON.stringify({ value: JSON.stringify(clean), updated_at: new Date().toISOString() }) });
+      await audit("save_feature_flags", "feature_flags", { flags: clean, ok: up.ok });
+      return json({ ok: up.ok, flags: clean }, 200, cors);
+    }
     // v383 ANOMALY RULES (enterprise batch 2): console-editable thresholds, every save audited.
     if (bodyJson.action === "save_anomaly_rules" && bodyJson.rules && typeof bodyJson.rules === "object") {
       const clean: Record<string, unknown> = {};
@@ -112,14 +121,17 @@ Deno.serve(async (req) => {
     }
     }
     // v382 ENTERPRISE BATCH: audit trail + active sessions
-    const [auditLog, activeSessions, anomalies] = await Promise.all([
+    const [auditLog, activeSessions, anomalies, funnel] = await Promise.all([
       rpc("admin_audit_log", { p_limit: 200 }),
       rpc("admin_active_sessions"),
       rpc("admin_anomalies"),
+      rpc("admin_funnel"),
     ]);
+    let featureFlags: any = {};
+    try { featureFlags = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { headers: H })).json())[0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
     let anomalyRules: any = {};
     try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules }, 200, cors);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }

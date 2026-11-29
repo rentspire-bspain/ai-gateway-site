@@ -1378,13 +1378,13 @@ function structureRegisterSSE(src: ReadableStream<Uint8Array>, flattenBullets = 
 
 // v383b: apply the structure register to FULL TEXT (pass-2 revision bodies — self-check,
 // credential scrub, length condense — which bypass the SSE transform above).
-function applyStructureRegister(text: string, flattenBullets: boolean): string {
+function applyStructureRegister(text: string, demoteHeadings: boolean, flattenBullets: boolean): string {
   let out = "", fence = false;
   for (const ln of text.split("\n")) {
     if (ln.trim().startsWith("```")) fence = !fence;
     let rep = ln;
     if (!fence) {
-      const hm = ln.match(/^#{1,6}\s+(.*)$/);
+      const hm = demoteHeadings ? ln.match(/^#{1,6}\s+(.*)$/) : null;
       if (hm && hm[1].trim()) rep = "**" + hm[1].trim() + "**";
       else if (flattenBullets) { const bm = ln.match(/^(\s*)[-*]\s+(.*)$/); if (bm) rep = bm[2]; }
     }
@@ -1869,6 +1869,22 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     let finalModel = routed ? routed.model : (model && model !== "auto" ? model : "z-ai/glm-5.3");
     const reqStart = Date.now();
     const timeOk = (ms = 100_000) => Date.now() - reqStart < ms; // keep QA retries inside the edge wall-clock
+    // v384 FEATURE FLAGS (enterprise batch 3): console-editable runtime toggles in
+    // gateway_config (feature_flags). Cached 60s per isolate so the hot path pays at
+    // most one fast config fetch per minute; unknown/missing keys default to ON
+    // (the flags can only DISABLE a subsystem, never silently enable a new one).
+    const flagsCache: { at: number; v: Record<string, boolean> } = ((globalThis as any).__bvFlags ||= { at: 0, v: {} });
+    if (Date.now() - flagsCache.at > 60_000) {
+      flagsCache.at = Date.now();
+      try {
+        const fr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/gateway_config?key=eq.feature_flags`, {
+          headers: { apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}` },
+          signal: AbortSignal.timeout(3_000)
+        });
+        if (fr.ok) { const fj = await fr.json(); try { flagsCache.v = JSON.parse(String((fj[0] || {}).value || "{}")) || {}; } catch { /* keep */ } }
+      } catch { /* flags are best-effort; defaults apply */ }
+    }
+    const flagOn = (k: string) => flagsCache.v[k] !== false;
     // v83 REASONING EFFORT: with no effort set, GLM-5.3 spends the ENTIRE 2,048-token cap on hidden
     // reasoning and returns content="" / finish=length (reproduced against call-model: default effort =
     // 2048 reasoning tokens, 0 content; "low" = 23 reasoning tokens + a complete 2,200-char answer).
@@ -2652,7 +2668,7 @@ Question: "${userQuery}"`;
       // research + 3 parallel sub-queries on a hard recurrence problem blew the edge
       // function's WORKER_RESOURCE_LIMIT (HTTP 546, not wall-clock). Math rows don't need
       // facet sub-queries — the main research lane + answer-finding-first covers them.
-                if ((intent.complexity === "complex" || intent.complexity === "extreme") && !imageAttach && !mathIntentRow && timeOk(28_000)) { // v375: tightened from 40s — TTFB guard (writer must start by ~40s)
+                if (flagOn("subquery_planner") && (intent.complexity === "complex" || intent.complexity === "extreme") && !imageAttach && !mathIntentRow && timeOk(28_000)) { // v375: tightened from 40s — TTFB guard (writer must start by ~40s)
                   try {
                     progress?.begin("sub", "Planning related sub-questions…", "search");
                     // v257 SET-COVERAGE: the planner emits 2-3 sub-queries but only the top 2 ran —
@@ -3191,7 +3207,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     {
       const _laneZero = needsRetrieval && !researchFindings.length && researchSkip !== "no_perplexity_key" && researchSkip !== "spend_ceiling";
       const _analystMissed = !needsRetrieval && (researchSkip === "analyst_no_search" || researchSkip === "personal_advice") && !pureCodeRequest && !imageAttach;
-      if (!researchFindings.length && (_laneZero || _analystMissed) && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").trim().length > 3 && timeOk(30_000)) {
+      if (flagOn("ddg_probe") && !researchFindings.length && (_laneZero || _analystMissed) && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").trim().length > 3 && timeOk(30_000)) {
         try {
           const fbF: Array<{ title: string; url: string; extract: string }> = [];
           const ddg = await (await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(String(researchQuery || userQuery).slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(6_000) })).json().catch(() => null);
@@ -3828,7 +3844,8 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       });
       // v381b: when the research deadline already fired, the answer must ship — the tool
       // loop re-searches what the (still-running) background research is already covering.
-      if (gate.run && researchDeadlineHit) { toolLoopSkip = "research_deadline"; }
+      if (gate.run && !flagOn("tool_loop")) { toolLoopSkip = "flag_off"; }
+      else if (gate.run && researchDeadlineHit) { toolLoopSkip = "research_deadline"; }
       else if (gate.run) {
         // v121 SPEED: when live research already returned a solid source set, the tool loop mostly
         // RE-searches the same thing (measured 12-16s added latency) — skip it except for extreme
@@ -4017,7 +4034,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // The register follows the user's demonstrated behavior; the trained default stands
     // when no similar history exists.
     let structCal = "";
-    if (!apiKeyMode && userId && token) {
+    if (!apiKeyMode && userId && token && flagOn("memory_calibration")) {
       // v383: 8s timeout + one retry — under replay load (back-to-back rows persisting
       // turns) the 4s single attempt timed out silently and the default register ran,
       // failing memory-on rows. The calibration result is surfaced in x_research.detail.
@@ -4281,7 +4298,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       userQuery: String(userQuery), timeoutMs: budget
                     });
                     if (sc.applied !== "none" && sc.text.trim().length >= 40) {
-                      const scText = applyStructureRegister(unwindDoubleEncodedUrls(sc.text), structCal === "prose");
+                      const scText = applyStructureRegister(unwindDoubleEncodedUrls(sc.text), lp.cls === 0 || lp.cls === 1 || structCal === "prose", structCal === "prose");
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: scText })}\n\n`));
                       finalText = scText.trim();
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_selfcheck: { applied: sc.applied, before: sc.issues_before.map((i) => i.kind), after: sc.issues_after.map((i) => i.kind), note: sc.note } })}\n\n`));
@@ -4338,7 +4355,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       const d363s = await r363s.json().catch(() => null);
                       const c363s = String(d363s?.choices?.[0]?.message?.content || "").trim();
                       if (c363s.length > 300 && c363s.length < bodyS.length * 0.75) {
-                        const newTextS = applyStructureRegister(c363s, structCal === "prose") + finalText.slice(bodyS.length);
+                        const newTextS = applyStructureRegister(c363s, lp.cls === 0 || lp.cls === 1 || structCal === "prose", structCal === "prose") + finalText.slice(bodyS.length);
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: newTextS })}\n\n`));
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_len_condensed: { before: bodyS.length, after: c363s.length, band: BAND_MAX_S, path: "stream" } })}\n\n`));
                         finalText = newTextS;

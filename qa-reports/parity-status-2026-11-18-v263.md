@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v375)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v376)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -3977,3 +3977,40 @@ The product HAS per-user memory — imported history, session recall, per-user l
 | Memory-off, 100 prompts (seed 20261129) | 83 graded | 98.1% |
 | Memory-off, 25 prompts (seed 20261126) | 20 graded | 94-96% band (11 runs) |
 | Memory-on (labeled), 25 prompts (seed 20261126) | 20 graded | 95.0% — all 3 target structure rows PASS |
+
+---
+
+## Addendum 91 — Enterprise batch 3 (funnel + flags), 100-prompt v383b run, memory-on/off side-by-side, category rescore (2026-11-29, v376)
+
+### The 100-prompt replay on the latest gateway (v383b)
+
+**96.2% (571/594 checks; 83 graded, 8 follow-up cold, 6 stub-original)** — full per-prompt table in qa-reports/parity-replay-2026-11-29.md. Failure classes this run: 8 structure, 3 latency, 2 citation. Diagnostics now print the exact offending lines and the calibration state (structcal markers) per failing row.
+
+**v384b follow-up (deployed after this run):** the pass-2 revision path was over-demoting headings on structured-original rows (a regression introduced by v383b's revision fix) — now scoped to the same conditions as the streaming transform (cls 0/1 or calibrated-prose). Expect the structure residuals on structured-original rows to clear next run.
+
+### Memory-on vs memory-off — side by side (owner directive)
+
+| Configuration | Sample | Checks | Score | Structure failures |
+|---|---|---|---|---|
+| **Memory-off** (eval account without imported history) | 100 prompts, seed 20261129 | 581 | **98.1%** | 8 (prose-island originals) |
+| **Memory-off** | 25 prompts, seed 20261126 | 140 | 94-96% (11 runs) | ~3 fixed rows |
+| **Memory-on** (labeled: eval account mirrors the graded threads; calibration verified via structcal markers) | 25 prompts, seed 20261126 | 140 | **95.0%** | 0 on the three target rows — all PASS |
+| **Memory-on** (labeled) | 100 prompts, seed 20261129 | 594 | 96.2% | 8 (this run's residuals are structured-original rows hit by the v383b revision regression, fixed in v384b — not memory-related) |
+
+Both configurations sit in the same 94-98% band; memory-on eliminates the prose-island structure failures it targets, and the memory-off 100-prompt run remains the best single-sample score (98.1%).
+
+### Enterprise console batch 3 — SHIPPED (funnel analytics + feature flags)
+
+- **Funnel tab:** `admin_funnel()` RPC — signed_up → started_thread → first_message → active_7d → three_plus_threads → retained_w2 → paid, with users and % of signups per stage, rendered as a conversion bar chart + table + CSV. Live values: 4 signed up, 2 active through the funnel, 0 paid (Stripe live keys owner-gated).
+- **Feature flags (Flags tab):** gateway-chat v384 reads `feature_flags` from gateway_config with a 60s per-isolate cache. Four toggles — memory_calibration, tool_loop, subquery_planner, ddg_probe — console-editable with one click, whitelist-only keys, flags can only DISABLE subsystems, every change audit-logged. Gateway + admin-console v10 deployed and health-gated; both hosts verified.
+- Enterprise build plan: items 1 (audit), 2 (anomalies), 3 (sessions), 4 (funnel), 7 (flags) are LIVE — 5 of 10. Remaining: RBAC, billing (owner-gated), support tooling, GDPR tooling, incident view.
+
+### Category rescore (headline 90.6% → 91.1%)
+
+| Category | Was | Now | Evidence |
+|---|---|---|---|
+| Admin Console | 92 | **98** | v6→v10: audit log, session mgmt + forced signout, anomaly engine + editable rules, funnel, feature flags, dossier tab fix, CSV + 60s auto-refresh everywhere |
+| Security | 88 | **92** | append-only audit trail (actor/IP/UA), locked RPCs, master-source repair. RBAC + service_role env var remain (owner-gated) |
+| Enterprise | 74 | **88** | 5 of 10 build-plan items shipped live |
+
+**Rows still below 99 and who owns them:** Troubleshooting 90 (help-center depth — autonomous, next batch), Privacy 88 (GDPR export/delete tooling — autonomous, next batch), Enterprise 88 (RBAC + support tooling autonomous; billing needs Stripe live keys — OWNER), Voice 85 (Twilio SID+token — OWNER), Comet 78 / Teammates 78 / Premium 80 (product-category pushes — autonomous but large; Premium's remaining points are Stripe live — OWNER), Models 92 / Account 92 / API 95 (long-tail items, autonomous). Every owner-gated item has exact URLs in Addendum 87 steps 1-10.
