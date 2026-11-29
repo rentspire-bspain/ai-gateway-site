@@ -30,6 +30,32 @@ Deno.serve(async (req) => {
     if (!admins.includes(email)) return json({ error: "not an admin" }, 403, cors);
     const H = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
 
+    // v382 ENTERPRISE AUDIT LOG (owner directive: first enterprise-console batch): every
+    // admin action lands in the append-only audit_events table (RLS on, no policies —
+    // only the service role writes, only this allowlist-gated function calls it).
+    const audit = async (action: string, target = "", detail: any = {}) => {
+      try {
+        await fetch(`${SB}/rest/v1/audit_events`, { method: "POST", headers: H, body: JSON.stringify({
+          actor_email: email, action, target,
+          detail: typeof detail === "object" ? detail : { value: String(detail) },
+          ip: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "",
+          user_agent: (req.headers.get("user-agent") || "").slice(0, 300),
+        }) });
+      } catch (_e) { /* audit never blocks the console */ }
+    };
+    const bodyText = await req.text().catch(() => "{}");
+    let bodyJson: any = {};
+    try { bodyJson = JSON.parse(bodyText || "{}"); } catch (_e) { /* keep {} */ }
+    // v382 SESSION MANAGEMENT: forced sign-out (audited). Admin-only by construction —
+    // this whole function is behind the allowlist check above.
+    if (bodyJson.action === "force_signout" && bodyJson.user) {
+      const n = await (await fetch(`${SB}/rest/v1/rpc/admin_force_signout`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) })).json().catch(() => null);
+      await audit("force_signout", String(bodyJson.user), { sessions: n });
+      return json({ ok: true, signed_out: n }, 200, cors);
+    }
+    if (bodyJson.action === "csv_export") { await audit("csv_export", String(bodyJson.tab || "")); return json({ ok: true }, 200, cors); }
+    await audit(bodyJson.user ? "console_load_dossier" : "console_load", String(bodyJson.user || ""), { tab_hint: true });
+
     // analytics: signups + activity by day (last 30 days)
     const signups = await (await fetch(`${SB}/rest/v1/rpc/admin_signups_by_day`, { method: "POST", headers: H, body: "{}" })).json().catch(() => []);
     const activity = await (await fetch(`${SB}/rest/v1/rpc/admin_activity_by_day`, { method: "POST", headers: H, body: "{}" })).json().catch(() => []);
@@ -47,13 +73,11 @@ Deno.serve(async (req) => {
     const [dau, retention, usage, wardenHealth, wardenAlerts, userValue] = await Promise.all([
       rpc("admin_dau"), rpc("admin_retention"), rpc("admin_usage"), rpc("admin_warden_health"), rpc("admin_warden_alerts"), rpc("admin_user_value"),
     ]);
-    }
-    // per-user drilldown (POST ?user=<uuid> via body)
+    // per-user drilldown (?user=<uuid>). v382 repair: master's copy of this file had a
+    // stray brace + duplicate `const url` (the live v6 deployed from a fixed staging copy
+    // that never made it back) — esbuild now gates every deploy.
     let detail: any = null;
-    const wantUser = String((req as any).__user || "");
-    const url = new URL(req.url);
-    const qUser = url.searchParams.get("user");
-    const bodyUser = wantUser || qUser;
+    const bodyUser = url.searchParams.get("user");
     if (bodyUser) {
       const [threads, msgs, prof, dossier] = await Promise.all([
         rpc("admin_user_threads", { p_user: bodyUser, p_limit: 100 }),
@@ -75,9 +99,14 @@ Deno.serve(async (req) => {
       } catch { /* enrichment never blocks the dossier */ }
       const hibp = Deno.env.get("HIBP_API_KEY") || "";
       (detail.dossier as any).breach_check = hibp ? "configured" : "needs HIBP_API_KEY (owner-gated)";
-
     }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue }, 200, cors);
+    }
+    // v382 ENTERPRISE BATCH: audit trail + active sessions
+    const [auditLog, activeSessions] = await Promise.all([
+      rpc("admin_audit_log", { p_limit: 200 }),
+      rpc("admin_active_sessions"),
+    ]);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }
