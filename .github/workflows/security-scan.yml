@@ -33,8 +33,13 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: semgrep/semgrep@v1.187.0
+      - uses: actions/setup-python@v5
         with:
-          config: >-
-            p/owasp-top-ten
-            p/typescript p/javascript
+          python-version: "3.12"
+      - name: Install semgrep
+        run: pip install semgrep==1.187.0
+      - name: Run semgrep
+        run: |
+          semgrep scan --error --metrics=off \
+            --config p/owasp-top-ten \
+            --config p/typescript p/javascript
