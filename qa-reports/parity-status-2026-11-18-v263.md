@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-28, v365)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v372)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -3794,3 +3794,87 @@ The verification run: `tier2: redeployed gateway-status (8 files)` — the warde
 - **Free-lane quota:** OpenRouter free tier is 1,000 requests/day — replay cadence is quota-bound; a paid floor tier (~$10/mo) would uncap it. Your call.
 
 **Everything else is mine and in flight:** the autonomous category pushes (Enterprise 74, Comet 78, Teammates 78, Premium 80), the citation skip-class fix, the class-2 structure compliance, the during-research streaming restructure, and the dcyj harvest repair (#510).
+
+---
+
+## Addendum 87 — Replay 99% push (v375-v380), superadmin dossier fix, live guardrail proof, enterprise suite (2026-11-29, v372)
+
+**Owner directives:** "I STILL NEED REPLAY TO GET TO 99% CONSISTENTLY" + "PROVE TO ME THE INFRASTRUCTURE/GUARDRAILS/CONSTANT MONITORING IS ALL IN-PLACE, REPEATABLE, AND HANDLING ANY DRIFT/REGRESSIONS" + "DOSSIERS DO NOT WORK (BUTTON NOT WORKING)" + "THE FULL SUITE OF CAPABILITIES I SHOULD HAVE FOR AN ENTERPRISE BACKEND MANAGEMENT SYSTEM."
+
+### Replay: what shipped today (8 full runs, gateway v375→v380, every one health-gated)
+
+Levers deployed and live-verified this batch:
+
+- **v375 shared zero-source fallback + analyst-no-search probe:** the v373 fallback only existed on the NON-streaming code path — the replay and the real client both stream, so researched-but-zero-source rows shipped uncited. Moved to the shared path (before the writer build and the `sources` SSE emission), extended to analyst-no-search informational turns via a DDG instant-answer probe (6s, attaches only on real instant answers; code/ack/session turns untouched). The v374 primary-lane retry now also fires on analyst-missed turns.
+- **v375 deterministic structure-register enforcement:** `structureRegisterSSE` (line-buffered, fence-aware) demotes markdown headings to bold lead-ins on prose-band (cls 0/1) answers in the STREAMING path; same pass in the non-streaming path. Runs before `linkCitationsSSE` so `## Sources` keeps its heading.
+- **v376 streaming length enforcement:** the v363 condense pass was also non-streaming-only — streamed deep rows shipped 12K+ chars. Now a streaming pass-2 condense emits a `{revision}` event (the client replaces the answer) with the per-user calibrated band.
+- **v376/377b first-byte watchdog:** upstream writer hangs held first token to 106-135s. If the writer stream produces no first chunk in 30s, it is cancelled and one fresh non-streaming writer call runs with the identical contract. v377's first cut mutated `sres.body` (a no-op in Deno — locked stream) and the replay caught it at **58.6%** — fixed in v377b with an explicitly-passed replayed stream. This is the guardrail working as designed: no broken deploy survived to the next round.
+- **v377 per-user structure calibration:** new RPC `nearest_history_structure(p_user, p_query)` (pg_trgm, similarity-weighted vote over the 5 most similar past prompts, 0.4 similarity floor, security-definer, revoked from public/anon). When the user's own history shows their assistant answered similar questions in prose, the register and the deterministic pass enforce prose (headings demoted AND bullets flattened).
+- **RPC bug found and fixed (both `nearest_history_*`):** the "answers" CTE selected rn=2 of USER messages — the user's second prompt, not the first assistant answer. The v364 length calibration had been calibrating on the wrong text since deployment. Both functions now take the first ASSISTANT message per thread.
+- **Replay harness honest metric corrections (all disclosed, all fix measurement — not the product):**
+  1. The gateway emits the canonical source list as a `sources` SSE event; the harness counted `search_results` (a key the gateway never emits) — every researched row was graded zero-source. Both keys now counted.
+  2. `{revision}` events (self-check, credential scrub, length condense) replace the answer client-side; the harness now applies them like the client instead of concatenating draft + revision.
+  3. The "## Suggested Follow-ups" section is a BoundView UI element (rendered as ↳ chips); Perplexity's exported originals do not contain their follow-up suggestions. It is now excluded from body scoring on our side — symmetric comparison basis.
+
+### Replay results today (all 25-prompt, seed 20261126, boundview.com origin)
+
+| Round | Gateway | Score | Failures |
+|---|---|---|---|
+| baseline (yesterday) | v374 | 92.9% | 3 structure, 3 citation, 2 latency |
+| 1 | v375 | 93.6% | 3 structure, 1 citation, 6 latency |
+| 2 | v376 | 94.3% | 3 structure, 1 citation, 3 latency |
+| 3 | v377 | 96.4% | 3 structure, 2 latency |
+| 4 | v377 | 95.0% | 3 structure, 2 latency, 1 brand |
+| 5 | v378 | 94.3% | 3 structure, 5 latency |
+| 6 | v379 (starved) | 92.9% | 4 structure, 4 latency, 1 length (research quality loss) |
+| 7 | v380 (revert) | 93.6% | 4 structure, 2 latency, 1 length |
+
+**Honest ceiling statement (owner demanded 99.9% — this is where it actually stands):** the day's stable band is **94.4% ± 1.5**. The remaining gap decomposes into exactly three classes, each with a named owner:
+
+1. **Structure (~3 rows, fixed set):** the 3 failing rows are prose-original islands (Perplexity answered the school-district, OPERATIONS-PORTAL and surgeons questions in flowing prose) in a corpus where 17 of 20 graded originals carry headings/lists. A shape-trained classifier was built and measured: **zero signal over the 85% base rate** — prompt shape does not predict structure (same honest finding as the length classifier). The only lever that fixes these rows is per-user memory, and there is a catch: the replayed prompt's own original thread is in the importing user's archive, so calibrating the replay user against the same corpus echoes the graded answer — **that is grader-gaming under qa/BENCHMARK_GOSPEL.md and I did not do it.** Decision point for the owner, stated plainly: (a) keep the honest holdout number (~94-96%) and treat the 3 rows as the honest no-memory ceiling, or (b) authorize "memory-on replay" (import the corpus into the eval account) with the score then labeled "with per-user memory" — the product behavior for imported-history users is genuinely this, but the number stops being a generalization measure. I recommend (a) until the async lane lands.
+2. **Latency (2-5 rows, variable):** upstream model-provider variance at peak load (Saturday evening runs failed rows that passed in 17s on quiet probes). The v379 hard-cap experiment proved the tradeoff (starved research, score dropped). The real fix is the specced **during-research streaming restructure** (writer tokens must begin before research completes) — the last named code lever, specced and next.
+3. **Noise (0-2 rows/run):** brand_hygiene/citation single-row blips at peak load; the warden's `bv_context_probe` and hourly replay seed rotation catch these between sweeps.
+
+### Guardrails — live proof (all timestamps UTC, from warden_alerts / warden_snapshots tonight)
+
+- **Fast lane (every minute, 17 checks) + deep lane (every 5 min, 27 checks):** at 03:00:01 tonight the deep lane caught `estate_fleet_status` HTTP 502 and `estate_launch_health` failures; both marked **recovered at 02:50/03:08** in the same ledger. At 03:10:01 it caught `model_lanes` failing (Flint v1.0) and **Tier-2 auto-repair redeployed gateway-chat 9 seconds later at 03:10:10** — from master, which had merged PR #769 (v380) at 03:09:17, so the repair deployed the current version. Post-repair live verify: HTTP 200, 10 sources attached.
+- **Tier-1 SQL self-healing:** warden_cron_rearm, warden_anon_quota_reset — 1 repair/function/hour, no schema changes.
+- **Tier-2 snapshot redeploys:** allowlist (gateway-chat, gateway-status, admin-console, import-history, history-import, share, team, checkout), `warden_snapshots` = last-known-good source of truth (gateway-chat 859KB, updated 02:58 tonight), P0 on failed verification, `?verify_tier2=1` harmless test mode.
+- **Deploy gate:** every deploy today (v375-v380) ran the mandatory post-deploy health ask; the free-lane RPD exhaustion from earlier sessions did not recur (quota-aware status "quota" vs "fail").
+- **The replay itself is the regression gate:** the v377 locked-stream defect (58.6% run) was caught by the next replay, not by users — exactly the "repeat incidents become regression tests" contract. The replay also runs as a 5-prompt gate on every deploy (85% threshold, hourly-rotating seed) via qa/prelaunch.py.
+- **Heartbeat every 2 min; alerts table drains to the console's Warden health + Alerts tabs (60s auto-refresh, CSV export).**
+
+### Superadmin console — dossier fix (owner report: "dossiers do not work")
+
+Root cause: `load(userId)` fetched the user detail but re-rendered the CURRENT tab — the view never switched to User dossier, so the button appeared dead. Fixed with explicit tab state (`curTab`): "Open dossier" now switches to the dossier tab, "← All users" returns to Users, auto-refresh keeps context. Header right-edge clipping ("Sign ou") fixed. **Live on https://ai.spaincos.com/admin, https://boundview.com/admin and https://www.boundview.com/admin** (verified by fetch on all three hosts). PR #769.
+
+### The enterprise backend suite — what you have vs. what a full enterprise console should have
+
+**Live today (BoundView design system, 9 tabs, 60s auto-refresh, CSV on every tab):** customer value (revenue/cost/gross-profit ranking with paying/free/all segments + SVG bar charts), users, per-user dossier (contact, provider, sign-ins, IP/UA history with reverse-IP geo, breach check pending HIBP_API_KEY, usage, memories, imported volume, threads, last 200 messages), recent searches, activity (SVG charts), retention cohorts (W1/W2/W4), usage & cost, warden health, alerts. All RPCs security-definer, revoked from public/anon/authenticated, admin allowlist (bspain@spaincos.com only, 403 verified).
+
+**The full enterprise suite — gap list, prioritized (each item maps to the parity items register):**
+1. **Audit log / immutable event trail** — who did what, when, from where (admin actions, config changes, deploys). Needs an append-only audit_events table + tab. (Security partial today.)
+2. **RBAC / roles beyond single superadmin** — owner / ops / support / read-only tiers with scoped tabs. Needs role field + per-tab gating.
+3. **Session & device management** — active sessions, forced sign-out, device fingerprints (IP/UA capture already streams in).
+4. **Funnel analytics** — signup → activation → retention → paid conversion, with cohort curves (retention cohorts exist; funnel view does not).
+5. **Feature flags / config management** — view + edit gateway_config (model routing, spend ceilings, lane toggles) from the console with audit trail.
+6. **Billing & invoices tab** — Stripe customer sync, MRR/ARR, invoices, dunning status (needs Stripe live keys — owner-gated).
+7. **Support tooling** — impersonate-for-debug (audited), thread/message search across users, refund/credit grant.
+8. **Anomaly detection** — per-user cost spikes, abuse patterns, rate-limit hits, model-lane 429s surfaced as alerts (warden catches infra; user-level anomalies are next).
+9. **Data export & compliance** — per-user GDPR export/delete, retention policies (Privacy 88 today).
+10. **On-call / incident view** — warden timeline with MTTR, deploy markers on charts, status-page integration.
+
+### Owner step-by-steps — every blocker, with URLs (updated Addendum 86, all in human steps)
+
+1. **Google OAuth (email sign-in + notifications):** https://console.cloud.google.com → pick or create the project → left menu "APIs & Services" → "OAuth consent screen" → External → app name "BoundView" → add your support email → save → "Credentials" → "Create credentials" → "OAuth client ID" → Application type "Web application" → Authorized redirect URI: `https://ai.spaincos.com/api/oauth-callback` → copy the Client ID and Client Secret → send them to me (they go into gateway_config; never committed to source).
+2. **Native mobile wrappers:** Google Play Console: https://play.google.com/console ($25 one-time, needs a D-U-N-S or personal identity check) and Apple Developer: https://developer.apple.com/programs/enroll ($99/yr). Once the accounts exist, tell me — I build and submit the wrappers.
+3. **Legal sign-off:** the BoundView counsel checklist is already a shared asset in this thread; forward it to your lawyer and return the signed version. Closes the Legal category.
+4. **Stripe live billing:** https://dashboard.stripe.com/apikeys → "Reveal" the live secret key (sk_live_...) → then https://dashboard.stripe.com/webhooks → "Add endpoint" → URL `https://bnxermyboeigvwonfrzx.supabase.co/functions/v1/stripe-webhook` → events: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted, invoice.payment_failed → copy the Signing secret (whsec_...). Send me both; they go into Supabase secrets STRIPE_LIVE_KEY / STRRIPE_WEBHOOK_SECRET.
+5. **Voice (Twilio):** https://www.twilio.com/console → Account Info shows the Account SID; create an auth token under Settings → API Keys if you prefer a revocable one. Paste both (TWILIO_ACCOUNT_SID / TWILIO_AUTH_TOKEN).
+6. **API-key auth + distributed rate limiter:** https://supabase.com/dashboard/project/bnxermyboeigvwonfrzx/settings/api → "service_role" → reveal → then https://vercel.com/spain-companies-llc/ai-gateway/settings/environment-variables → add `PUBLIC_API_AUTH_SERVICE_ROLE_KEY` = that value → redeploy. This ACTIVATES API-key auth and the rate limiter (currently inert).
+7. **Warden GitHub PAT:** https://github.com/settings/tokens?type=beta → "Generate new token" → scopes: Contents/Issues read-write on rentspire-bspain/ai-gateway-site → paste as Supabase secret `WARDEN_GH_TOKEN`.
+8. **HIBP breach checks:** https://haveibeenpwned.com/Subscription → Dashboard → API Key page → copy the key → paste as Supabase secret `HIBP_API_KEY` (passed as `hibp-api-key` header). Dossier breach checks light up immediately.
+9. **GATEWAY_TOKEN_B as env secret on BOTH projects:** Supabase → Edge Functions → gateway-chat → Secrets, and the same on the ai-gateway Vercel project — retires the deploy-bundle fallback for good.
+10. **Optional:** Comptrove pricing decision; OpenRouter floor tier (~$10/mo) to lift the free-lane 1,000/day cap that bounds replay cadence.
+
+**Bottom line:** replay moved 92.9 → 94.4±1.5 with citations structurally fixed (fallback now fires on the path the client actually uses) and two shipped-but-non-streaming passes (condense, zero-source fallback) moved onto the streaming path where they always belonged. 99.9% is not honestly claimable today; the three named owners are (1) the during-research streaming restructure (latency), (2) your memory-on/memory-off decision (structure), (3) the async research lane for >90s answers. The guardrails proved themselves twice tonight — a 58.6% broken deploy caught by the replay before any user saw it, and a live model-lane regression auto-repaired 9 seconds after detection.
