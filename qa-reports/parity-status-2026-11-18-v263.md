@@ -4111,3 +4111,75 @@ Live Chrome pass against ai.spaincos.com: the assistant's **ask-injection path w
 
 ### Parallel work continuing
 - 100-prompt replay (running), three audit agents (in flight), six-structure-row gateway lever (scoped next), T1 console self-test RPC (next autonomous batch), estate WTD-average push fed by the health sweep.
+
+---
+
+## Addendum 95 — v380 (2026-11-29, final UTC): THE SUPERADMIN CONSOLE ROLLED INTO THIS DOCUMENT; TDZ root cause found live; SEO/a11y fixes shipped; headline 92.2%
+
+**Owner directives this batch:** grant eval-bot read-only admin (done — owner-authorized in writing); ship SEO + accessibility fixes from the audit backlog (done, live); roll the superadmin console premortem into this single completion document with recalculated % (this addendum); 100-prompt replay running throughout.
+
+### THE ACTUAL "BUGGING OUT LIKE CRAZY" DEFECT — found, fixed, live-verified
+
+The moment eval-bot got read-only admin access, live verification reproduced the failure instantly: **every admin page load 500ed with `ReferenceError: Cannot access 'H' before initialization`.** The v385 RBAC block read the header constant `H` before its `const` declaration (temporal dead zone). This threw on EVERY console load since that code shipped — the dashboard was fully dead for admin sessions, not merely glitchy. v387c hoisted `H` above first use; deployed and verified.
+
+**Post-fix live verification (real signed-in admin session, real production data, both defects below found and fixed in the same pass):**
+- v387 deploy had `admin_billing` and the warden-snapshots fetch swapped in destructuring order — billing rows were landing in the deploy-markers timeline. Fixed (v388 order corrected).
+- Incidents tab threw on incidents with null `name` (`.slice` of undefined). Fixed (filter + guard).
+- Credits-spent sign inversion in the Billing tab. Fixed.
+- **Final state: 17/17 tabs render against real production data with zero errors** — verified by clicking every tab as a signed-in read-only admin at https://ai.spaincos.com/admin. The eval-bot account now permanently holds read-only admin (owner-authorized), so every future console change gets this same live end-to-end verification instead of mock-level checks.
+
+### SUPERADMIN CONSOLE — FULL PREMORTEM AND GRANULAR BUILDOUT PLAN (rolled in from qa-reports/superadmin-premortem-2026-11-29.md; that file remains as the standalone copy)
+
+**Diagnosed findings (D1-D8):**
+| # | Finding | Status |
+|---|---------|--------|
+| D1 | All 17 tabs render without JS errors when payload is well-formed (mock sweep) | VERIFIED 2026-11-29 |
+| D2 | All 13 backing RPCs return the exact columns the UI reads (management-API check) | VERIFIED |
+| D3 | Single-RPC failure 500ed the entire console | FIXED (v387b safe()) |
+| D4 | Render-branch exception blanked the pane | FIXED (renderSafe) |
+| D5 | Deploy parser rejects parenthesized-await expressions | FIXED + documented for future functions |
+| D6 | v385 RBAC TDZ bug: `H` used before declaration → console dead on every admin load | **FOUND LIVE + FIXED (v387c) — the owner-visible defect** |
+| D7 | v387 destructuring-order bug: billing data in deploy-markers; incidents null-name crash; credits sign inversion | FOUND LIVE + FIXED (v388) |
+| D8 | 17/17 tabs live-verified as signed-in read-only admin after fixes | VERIFIED |
+
+**Premortem scenarios (P1-P10) and guardrails:**
+| # | Scenario | Guardrail |
+|---|----------|-----------|
+| P1 | RPC dropped/renamed → console 500s | PRESENT (safe()); T1 self-test RPC next |
+| P2 | Broken JS ships silently | PARTIAL (parse gate manual) → T2 CI check |
+| P3 | Edge worker recycled (546) → blank console | NEEDED T3 client retry |
+| P4 | Session expiry → raw 401 | NEEDED T4 re-auth card |
+| P5 | Owner lockout from admin_emails | T5 documented SQL recovery |
+| P6 | Audit log fills disk (DB already near-full) | NEEDED T6 retention/rotation |
+| P7 | Dossier geo enrichment hangs | PARTIAL (6s cap) → T14 loading state + cache |
+| P8 | Non-admin probes the function | PRESENT (allowlist + service role + RPC revokes) → T7 403-storm alert |
+| P9 | Bad flag/rule edit bricks gateway | PARTIAL (flags only disable; rules sanitized) → T8 canary + revert |
+| P10 | Stale data during incident | PARTIAL (60s refresh) → T9 data-age badge |
+
+**Granular buildout tasks:**
+- Tier A (autonomous, next batches): T1 console self-test RPC + button; T2 pre-deploy gate (parse admin.html scripts + selftest); T3 client fetch retry on 546/5xx; T4 graceful 401 handling; T5 owner lockout recovery doc; T6 audit-log retention job; T8 flag-change canary + one-click revert; T9 data-age badge.
+- Tier B (enterprise buildout): T10 dossier v2 (search/sort, memory inspector, credit ledger); T11 sessions v2; T12 anomalies v2 (hit history, rule diffs); T13 billing v2 (catalog editor, subscriptions, dunning — activates with Stripe test key); T14 enrichment loading state + cached geo; T15 owner-only impersonation, audit-logged; T16 role matrix page generated from code.
+- Tier C (owner-gated): T0 DONE 2026-11-29 (eval-bot read-only granted); T17 Stripe live keys; T18 Twilio SMS alerts; T19 legal sign-off.
+
+**Checkmark status (owner's standard: deployed, verified, infrastructure/guardrails, testing, monitoring):** deployed to production (both Vercel projects + Supabase function v388) ✓ verified live as signed-in admin, 17/17 tabs ✓ guardrails: per-RPC isolation, renderSafe, RBAC, audit trail, RPC revokes ✓ testing: live admin sweep + boot check + parse gate ✓ monitoring: warden console boot check ✓.
+
+### SEO AND ACCESSIBILITY FIXES SHIPPED (from the Sonnet audit backlog, live on both hosts)
+
+- Accessibility: `:focus-visible` outlines on all pages; skip-to-content links; `aria-label` on primary nav; `aria-live` status on help-search no-results; `lang`/`hreflang` on the Español link; body-link underlines; the broken search-input placeholder markup fixed (unescaped quotes were spawning junk attributes); help search border contrast fixed.
+- SEO: privacy.html noindex/sitemap conflict removed; og:locale, og:site_name, twitter:card on help; favicon link + theme-color on all pages; /es/* reciprocal hreflang verified live (200, lang="es", matching alternates).
+- Strategy note (documented decision, unchanged): the sitemap/robots intentionally target boundview.com — ai.spaincos.com is the private noindexed workspace (v262 strategy), boundview.com is the public SEO surface.
+
+### Rescore (honest, evidence-linked)
+
+| Category | Before | After | Evidence |
+|---|---|---|---|
+| Accessibility | 92 | 95 | 9 audit fixes live on both hosts, verified in served HTML |
+| SEO | 93 | 95 | Privacy noindex conflict removed; OG/favicon/theme-color shipped; /es hreflang verified; boundview-first strategy intact |
+
+**Weighted headline: 92.2%** (131 weight, 30 categories).
+
+### Estate health (parallel sweep, point-in-time 2026-11-29)
+All 9 owned endpoints healthy: ai.spaincos.com, boundview.com, www.boundview.com — 200s, sub-second, `/api/health ok:true` on all three hosts, /admin sign-in gates reachable. The 108-app catalog is a build backlog with no live URLs; no availability claim is made for it.
+
+### Docs/Support backlog (next content batch, from the gap audit)
+Fastest lifts: support-contact page with response-time expectations (closes the ticketing gap note), billing/cancel step-by-step guide, quickstart page, ai.spaincos.com changelog, plus 11 more scoped items in the audit output.

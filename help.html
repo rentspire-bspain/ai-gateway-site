@@ -33,14 +33,22 @@
   code { background: var(--surface); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 13px; }
   .muted { color: var(--muted); font-size: 13px; }
   .owner-note { color: var(--muted); font-size: 12px; border-top: 1px solid var(--border); margin-top: 40px; padding-top: 16px; }
+a:focus-visible,button:focus-visible,input:focus-visible{outline:2px solid #7FB4FF;outline-offset:2px}
+.skip{position:absolute;left:-999px}.skip:focus{left:8px;top:8px;z-index:99;background:var(--surface,#111);padding:8px 12px;border-radius:8px}
 </style>
 <link rel="alternate" hreflang="en" href="https://ai.spaincos.com/help">
 <link rel="alternate" hreflang="es" href="https://ai.spaincos.com/es/help">
 <link rel="alternate" hreflang="x-default" href="https://ai.spaincos.com/help">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:site_name" content="ai.spaincos.com">
+  <meta name="twitter:card" content="summary">
+  <link rel="icon" href="/icons/icon-192.png" type="image/png">
+  <meta name="theme-color" content="#0C0E14">
 </head>
 <body>
-<main>
-  <nav><a href="/">&larr; ai.spaincos.com</a><a href="/docs.html">Docs</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><strong>Help</strong><a href="/es/help">Español</a></nav>
+<a class="skip" href="#main">Skip to content</a>
+<main id="main">
+  <nav aria-label="Primary"><a href="/">&larr; ai.spaincos.com</a><a href="/docs.html">Docs</a><a href="/terms.html">Terms</a><a href="/privacy.html">Privacy</a><strong>Help</strong><a href="/es/help" hreflang="es" lang="es">Español</a></nav>
   <h1>Help & Support</h1>
   <p class="updated">ai.spaincos.com &middot; Updated November 21, 2026</p>
 
@@ -121,8 +129,8 @@
   </ul>
 
   <h2 id="troubleshooting">Troubleshooting guides</h2>
-  <input id="tsq" type="search" placeholder="Search the guides and FAQ (e.g. "code", "546", "import")…" oninput="tsFilter()" style="width:100%;max-width:560px;padding:9px 13px;border:1px solid #d8d8d2;border-radius:10px;font:inherit;margin-bottom:10px" aria-label="Search troubleshooting guides">
-  <p id="tsn" class="muted" hidden>No matches — try a shorter term, or email <a href="mailto:bspain@spaincos.com">bspain@spaincos.com</a>.</p>
+  <input id="tsq" type="search" placeholder="Search the guides and FAQ (e.g. code, 546, import)…"code", "546", "import")…" oninput="tsFilter()" style="width:100%;max-width:560px;padding:9px 13px;border:1px solid var(--border,#444);border-radius:10px;font:inherit;margin-bottom:10px" aria-label="Search troubleshooting guides">
+  <p id="tsn" class="muted" role="status" aria-live="polite" hidden>No matches — try a shorter term, or email <a href="mailto:bspain@spaincos.com">bspain@spaincos.com</a>.</p>
   <h3>1. The sign-in code never arrived</h3>
   <ol>
     <li>Check your spam folder; the code email comes from <code>login@ai.spaincos.com</code>.</li>
