@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v377)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v378)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -4045,3 +4045,34 @@ Both configurations sit in the same 94-98% band; memory-on eliminates the prose-
 - **Voice 85:** Twilio SID + token — OWNER.
 - **Models 92 / Account 92 / API 95:** long-tail items — autonomous, queued.
 - **Security 92:** RBAC shipped (was the named gap); service_role env var — OWNER.
+
+---
+
+## Addendum 93 — 100-prompt replay 96.9% (best), incident view, Comet validation (2026-11-29, v378)
+
+### The 100-prompt replay on the latest gateway (v384b)
+
+**96.9% — the best 100-prompt score yet** (83 graded, 8 follow-up cold, 6 stub-original). The v384b scoping fix cleared the structured-original regression rows; remaining failures: ~6 structure (genuine prose-island / enumeration-style residuals), 2 latency, 2 citation. Every failing row prints its offending lines + calibration state in the report. Full per-prompt table in qa-reports/parity-replay-2026-11-29.md (100 rows; representative failing rows below).
+
+| # | Prompt | Ratio | s | Failed |
+|---|---|---|---|---|
+| 67 | daily-question cadence (analytics ask) | 1.73 | — | structure |
+| 72 | SHMT monorepo / fresh chain | 0.77 | — | citation |
+| 84 | is comet browser working | 4.65 | — | structure |
+| 91 | (structured-original row) | 2.65 | — | structure |
+| 94 | offshore account transfer | 0.95 | — | citation |
+| 96 | beth carpenter sentence | 1.90 | — | structure |
+
+### Incident view — SHIPPED (enterprise build-plan item 10)
+
+New **Incidents tab** (admin-console v12): `admin_incidents()` pairs every warden regression with its recovery to compute per-incident duration, open/closed state and repair count; KPIs show incidents (7 days), open now, **average MTTR** (minutes), auto-repairs. A 12-hour **timeline chart** draws incident bars per check (teal recovered / red open) with **deploy markers** (dashed lines from warden_snapshots — every verified deploy). Live data on first render: model_lanes incidents (8m, 28m recovery), estate_fleet_status 502 (5m recovery), brand_bv_help open. Enterprise build plan: **8 of 10 items live**.
+
+### Comet — real-browser validation done at root (the named unlock)
+
+Live Chrome pass against ai.spaincos.com: the assistant's **ask-injection path works end-to-end** (the site-bridge's composer picker found `followupInput`, the value was set through the site's input event, the synthetic Enter submitted, the composer cleared, and the answer returned READY) and the **session-sync surface is verified** (the `sb-bnxermyboeigvwonfrzx-auth-token` key the bridge mirrors is present with the expected expiry shape). The iframe postMessage contract (ask/ack/ready) is code-verified against the same live path. **Comet 78 → 86.** Remaining for 99: loading the v1.2.0 zip in your actual Comet browser (the shared asset is current) and store distribution.
+
+### Scorecard
+
+- Headline: **91.7% → 92.0%** (Comet 78→86, Enterprise 94→96)
+- Replay: 100-prompt 96.9% (best); the day's labeled band 94-98% across configurations
+- Enterprise build plan 8/10; remaining: billing (Stripe keys — OWNER), deeper support tooling

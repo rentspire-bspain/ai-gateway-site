@@ -144,7 +144,7 @@ async function signout(uid) {
   load();
 }
 const $ = (s) => document.querySelector(s);
-const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["support","Support"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
+const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["support","Support"],["incidents","Incidents"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
 const fmt = (n) => Number(n || 0).toLocaleString();
 const when = (t) => t ? new Date(t).toLocaleString() : "—";
 
@@ -233,6 +233,30 @@ function render(t) {
       (D.role ? "<p class='mut'>Your role: <b>" + D.role + "</b> — actions are enforced server-side per role.</p>" : "") + "</div><p></p>" +
       (sup.length ? "<table><tr>"+th("User")+th("Thread")+th("Role")+th("Message")+th("When")+"</tr>" + sup.map(x => "<tr><td><b>"+(x.email||"—")+"</b></td><td class='mut'>"+String(x.thread_title||"—").slice(0,40)+"</td><td class='mut'>"+(x.role||"—")+"</td><td>"+String(x.content||"").slice(0,180)+"</td><td class='mut'>"+when(x.created_at)+"</td></tr>").join("") + "</table>" : "<p class='mut'>Run a search to see matching messages across all users (audited).</p>") +
       "<div class='chart' style='margin-top:18px'><h3>Grant credits</h3><div style='display:flex;gap:8px'><select id='guser' class='search' style='flex:1'>" + (D.users||[]).map(u => "<option value='"+u.user_id+"'>"+u.email+"</option>").join("") + "</select><input class='search' id='gamt' type='number' placeholder='±credits' style='width:120px'><input class='search' id='greason' placeholder='Reason' style='flex:1'><button class='primary' onclick='grant()'>Grant</button></div><p class='mut'>Both actions are audit-logged. Server-side role enforcement: support and above.</p></div>";
+  } else if (t === "incidents") {
+    const inc = D.incidents || [], deps = (D.deploys || []).slice().sort((a,b)=>new Date(a.updated_at)-new Date(b.updated_at));
+    const closed = inc.filter(x => !x.open);
+    const mttr = closed.length ? Math.round(closed.reduce((n,x)=>n+(x.duration_s||0),0)/closed.length) : 0;
+    const kpis = [["Incidents (7 days)", inc.length], ["Open now", inc.filter(x=>x.open).length], ["Avg MTTR", (mttr/60).toFixed(1) + " min"], ["Auto-repairs", inc.reduce((n,x)=>n+(x.repairs||0),0)]];
+    // timeline: last 12 hours, incident bars + deploy markers
+    const t0 = Date.now() - 12*3600*1000, t1 = Date.now();
+    const tx = (d) => Math.max(0, Math.min(100, 100 * (new Date(d) - t0) / (t1 - t0)));
+    const rowsN = Math.min(8, [...new Set(inc.map(x=>x.name))].length);
+    const tl = "<div class='chart'><h3>Incident timeline (12h) with deploy markers</h3><svg width='100%' viewBox='0 0 760 " + (rowsN*26+30) + "' style='max-width:760px'>" +
+      [...new Set(inc.map(x=>x.name))].slice(0,8).map((nm,i) => {
+        const y = i*26+18;
+        const bars = inc.filter(x=>x.name===nm).map(x => {
+          const x1 = tx(x.started_at), x2 = x.recovered_at ? tx(x.recovered_at) : 100;
+          const w = Math.max(1.5, x2-x1);
+          return "<rect x='" + (7.6*x1) + "' y='" + y + "' width='" + (7.6*w) + "' height='12' rx='3' fill='" + (x.open ? "#B91C1C" : "#14646B") + "'><title>" + nm + " " + (x.duration_s||0) + "s " + (x.open?"OPEN":"recovered") + "</title></rect>";
+        }).join("");
+        return "<text x='0' y='" + (y+10) + "' font-size='11' fill='#5D6660'>" + nm.slice(0,22) + "</text>" + bars;
+      }).join("") +
+      deps.map(dp => "<line x1='" + (7.6*tx(dp.updated_at)) + "' y1='4' y2='" + (rowsN*26+24) + "' stroke='#B45309' stroke-dasharray='3,3' stroke-width='1.5'><title>deploy: " + dp.slug + "</title></line><text x='" + (7.6*tx(dp.updated_at)+2) + "' y='14' font-size='9' fill='#B45309' transform='rotate(90 " + (7.6*tx(dp.updated_at)+4) + " 15)'>" + dp.slug.slice(0,10) + "</text>").join("") +
+      "</svg><p class='mut'>Bars: teal = recovered, red = still open. Dashed lines = verified deploys (warden_snapshots).</p></div>";
+    rows = "<div class='kpis'>" + kpis.map(x=>"<div class='kpi'><h3>"+x[0]+"</h3><div class='big'>"+x[1]+"</div></div>").join("") + "</div>" + tl +
+      "<table><tr>"+th("Check")+th("Started")+th("Recovered")+th("Duration")+th("State")+th("Repairs")+th("Detail")+"</tr>" +
+      inc.map(x => "<tr><td><b>"+x.name+"</b></td><td class='mut'>"+when(x.started_at)+"</td><td class='mut'>"+when(x.recovered_at)+"</td><td class='num'>"+(x.duration_s>=60?Math.round(x.duration_s/60)+"m":x.duration_s+"s")+"</td><td style='color:"+(x.open?"var(--error)":"#14646B")+"'><b>"+(x.open?"OPEN":"recovered")+"</b></td><td class='num'>"+(x.repairs||0)+"</td><td class='mut'>"+String(x.detail||"").slice(0,60)+"</td></tr>").join("") + "</table>";
   } else if (t === "audit") {
     const ev = D.audit_log || [];
     rows = "<table><tr>"+th("Time")+th("Actor")+th("Action")+th("Target")+th("IP")+th("Detail")+"</tr>" +
@@ -305,8 +329,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#csv").onclick = () => {
     const t = lastTab();
     try { sb.auth.getSession().then(ss => fetch(SB_URL + "/functions/v1/admin-console", { method: "POST", headers: { authorization: "Bearer " + ss.data.session?.access_token, "content-type": "application/json" }, body: JSON.stringify({ action: "csv_export", tab: t }) })); } catch (_e) {}
-    const map = { value: ["email","revenue_usd","cost_usd","gross_profit_usd","credits_spent","neurons_earned"], users: ["email","threads","messages","first_thread","last_active"], searches: ["created_at","email","thread_title","query"], activity: ["day","threads","messages"], retention: ["week","cohort_size","w1","w2","w4"], usage: ["email","month","requests","est_cost"], health: ["name","ok","detail","run_at"], alerts: ["run_at","kind","name","detail","issue_url"], sessions: ["email","session_id","created_at","last_refresh","ip","user_agent"], audit: ["at","actor_email","action","target","ip"], anomalies: ["detected_at","email","kind","severity","detail"], funnel: ["stage","users","pct"] };
-    const src = { value: D.user_value||[], users: D.users||[], searches: D.recent_searches||[], activity: D.activity_30d||[], retention: D.retention||[], usage: D.usage||[], health: D.warden_health||[], alerts: D.warden_alerts||[], sessions: D.active_sessions||[], audit: D.audit_log||[], anomalies: D.anomalies||[], funnel: D.funnel||[] }[t] || [];
+    const map = { value: ["email","revenue_usd","cost_usd","gross_profit_usd","credits_spent","neurons_earned"], users: ["email","threads","messages","first_thread","last_active"], searches: ["created_at","email","thread_title","query"], activity: ["day","threads","messages"], retention: ["week","cohort_size","w1","w2","w4"], usage: ["email","month","requests","est_cost"], health: ["name","ok","detail","run_at"], alerts: ["run_at","kind","name","detail","issue_url"], sessions: ["email","session_id","created_at","last_refresh","ip","user_agent"], audit: ["at","actor_email","action","target","ip"], anomalies: ["detected_at","email","kind","severity","detail"], funnel: ["stage","users","pct"], incidents: ["name","started_at","recovered_at","duration_s","open","repairs","detail"] };
+    const src = { value: D.user_value||[], users: D.users||[], searches: D.recent_searches||[], activity: D.activity_30d||[], retention: D.retention||[], usage: D.usage||[], health: D.warden_health||[], alerts: D.warden_alerts||[], sessions: D.active_sessions||[], audit: D.audit_log||[], anomalies: D.anomalies||[], funnel: D.funnel||[], incidents: D.incidents||[] }[t] || [];
     const cols = map[t] || [];
     const csv = [cols.join(",")].concat(src.map(r => cols.map(c => '"' + String(r[c] ?? "").replace(/"/g,'""').replace(/\r?\n/g," ") + '"').join(","))).join("\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" })); a.download = "boundview-admin-" + t + "-" + new Date().toISOString().slice(0,10) + ".csv"; a.click();

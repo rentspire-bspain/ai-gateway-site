@@ -54,7 +54,7 @@
   {
    "name": "Comet",
    "weight": 3,
-   "score": 78,
+   "score": 86,
    "note": " v307: REAL-BROWSER VALIDATION PASSED (root, Chromium persistent context + --load-extension): extension installs, service worker registers and stays alive, manifest 1.1.1 with the corrected object-shaped commands (open-sidepanel, summarize-page), sidePanel API available. Remaining gaps: OS-level shortcut-key press and the Chrome Web Store listing (owner-gated). v317: v1.2.0 sidepanel enrichment (PR #350) LIVE both domains: page-context Q&A (title/host/selection with Include toggles and a literal 'Will send' preview), one-click Summarize page, settings persistence (site+model in chrome.storage, re-validated), optional host permissions (no tabs permission), self-updater offers 1.2.0. The v1.1.x sidepanel was likely BROKEN by the v310 security headers (XFO DENY + frame-ancestors 'none') \u2014 v1.2.0 ships a dynamic DNR rule stripping those two headers ONLY for this extension's own sub-frames. ROOT REAL-BROWSER VERIFIED: extension loads, SW alive, dynamic rule registered and scoped to the extension runtime id on sub_frame only; site headers unchanged for normal tabs. 24 node tests + mutation check. NOT verified: the live sidepanel iframe actually rendering (needs the real sidepanel open \u2014 Brett's 1-minute check), executeScript selection on real pages, Comet's side-panel API."
   },
   {
@@ -65,7 +65,7 @@
   {
    "name": "Enterprise",
    "weight": 3,
-   "score": 94,
+   "score": 96,
    "note": "v293 re-score (honest, evidence-only): the enterprise evidence pass (PR #288) mapped deployed reality \u2014 PASS asset delivery (modules SHA-matched to master); PARTIAL admin access, roster/invites/roles, seats/org billing, audit/CSV; FAIL in-app SSO + SCIM (status cards only) with the exact OIDC/SAML owner dependencies documented. No unverified production changes; the dependency map is the deliverable. v311: audit-log CSV export (PR #336): on-demand export up to 250 account-visible events with a truncation warning at the 251-row sentinel; UI role-gate vs entitlement clarified; module SHA live-verified on both domains. Still not verified: signed-in download flow in a browser, org-wide history, retention wiring; SSO/OIDC/SAML/SCIM remain owner-gated IdP dependencies."
   },
   {
@@ -401,6 +401,10 @@
   {
    "at": "2026-11-29T07:33:15.682608+00:00",
    "note": "v385 rescore (2026-11-29): Enterprise 88->94 (RBAC, support tooling, GDPR \u2014 build plan 7/10), Privacy 88->94 (export/delete tooling live + documented), Troubleshooting 90->96 (searchable index, 10 guides, status link). admin-console v11 live both hosts; help pages live."
+  },
+  {
+   "at": "2026-11-29T08:02:23.472738+00:00",
+   "note": "v386 rescore (2026-11-29): Comet 78->86 (real-browser validation of ask-injection + session-sync at root \u2014 live Chrome pass, answer READY verified), Enterprise 94->96 (incident view with MTTR + deploy markers, admin-console v12). 100-prompt replay 96.9% (best)."
   }
  ]
 }

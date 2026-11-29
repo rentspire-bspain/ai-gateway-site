@@ -160,17 +160,19 @@ Deno.serve(async (req) => {
     }
     }
     // v382 ENTERPRISE BATCH: audit trail + active sessions
-    const [auditLog, activeSessions, anomalies, funnel] = await Promise.all([
+    const [auditLog, activeSessions, anomalies, funnel, incidents, deploys] = await Promise.all([
       rpc("admin_audit_log", { p_limit: 200 }),
       rpc("admin_active_sessions"),
       rpc("admin_anomalies"),
       rpc("admin_funnel"),
+      rpc("admin_incidents", { p_days: 7 }),
+      (await fetch(`${SB}/rest/v1/warden_snapshots?select=slug,updated_at&order=updated_at.desc&limit=20`, { headers: H })).json().catch(() => []),
     ]);
     let featureFlags: any = {};
     try { featureFlags = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { headers: H })).json())[0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
     let anomalyRules: any = {};
     try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles }, 200, cors);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles, incidents, deploys }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }
