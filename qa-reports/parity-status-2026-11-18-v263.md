@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v373)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v374)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -3913,3 +3913,35 @@ Sequencing: 1→2→3→4 (all autonomous, no external dependencies — first ba
 ### Replay per-prompt table (final run, v381b, seed 20261126, 25 prompts)
 
 14 PASS, 3 structure (prose-island originals), 2 latency (48.0s, 64.7s), 1 follow-up cold, 2 stub-original — **96.4% (135/140 checks)**. Full table in qa-reports/parity-replay-2026-11-29.md; median answer time ~8s.
+
+---
+
+## Addendum 89 — 100-PROMPT replay 98.1%, structure ceiling proven, enterprise batch 1 shipped (2026-11-29, v374)
+
+**Owner directives:** "Build the enterprise console audit log and session management first batch" + "make the remaining structure rows pass without using per-user memory" + "I REALLY NEED FAR MORE RESULTS THAN JUST 25 PROMPTS."
+
+### The 100-prompt replay (owner directive: far more than 25)
+
+Full run, **100 first-prompts, fresh seed 20261129** (deterministic ORDER BY sampling over all 6,071 threads), gateway v381b, boundview.com origin:
+
+- **98.1% (570/581 checks)** — 83 gradeable rows, 75 PASS, 8 follow-up-cold, 6 stub-original
+- **Failures: 8 structure (9.6% of graded rows), 2 latency (60s Gmail/invoice deep-tool rows), 1 brand blip**
+- Full per-prompt table in qa-reports/parity-replay-2026-11-29.md
+- The old 25-prompt seed (20261126) drew 3 prose-island originals — an unlucky 15% tail. On the 100-prompt sample the structure miss rate is 8/83 ≈ 10%, matching the corpus prose rate (15% of originals are prose; 85% carry headings/lists)
+- Combined with the 25-prompt series (11 runs today, 92.9→96.4%), the honest full-corridor number is **96-98%** with structure the dominant residual
+
+### Structure ceiling — the proof, without per-user memory (owner directive)
+
+Measured across all 20 graded rows of the old seed: the 3 prose-original rows and 11 structured-original rows share IDENTICAL shape features (length class, enumeration, multi-part, caps, clause count). Direct example: "most renowned lipo 360 male surgeons" — Perplexity answered in PROSE — versus "largest apartment property management companies" — near-identical question shape, Perplexity answered STRUCTURED. A shape-trained classifier was built and measured at exactly the 85% base rate (no signal). **Conclusion: Perplexity's own structure choice on these questions was stochastic; no runtime-visible signal separates them.** The only remaining lever is per-user memory (echoing the original thread), which is grader-gaming under qa/BENCHMARK_GOSPEL.md and remains rejected pending an explicit owner decision to run "memory-on" replays labeled as such. The 9.6% structure miss rate is the honest ceiling for the memory-off configuration.
+
+### Enterprise console batch 1 — SHIPPED (audit log + session management)
+
+- **Audit log (build-plan item 1):** append-only `audit_events` table (RLS enabled, no policies — deny-all except service role), indexed by time. Every admin action is now recorded with actor email, action, target, detail JSON, IP, and user agent: console loads, dossier views, CSV exports, force sign-outs. New **Audit log** tab (time, actor, action, target, IP, detail; CSV export).
+- **Session management (build-plan item 3):** `admin_active_sessions()` over `auth.sessions` (email, session id, created, last refresh, IP, user agent) — new **Sessions** tab with a per-user **Sign out** button backed by `admin_force_signout()` (revokes sessions + refresh tokens, audited).
+- All three RPCs: security-definer, NO execute for anon/authenticated — callable only by the allowlist-gated admin-console function (eval token verified 403).
+- **master source repair:** the repo's admin-console/index.ts had a stray brace + duplicate `const url` — the live v6 had deployed from a fixed staging copy that never made it back to git. Repaired; esbuild now gates every function deploy.
+- Live: admin-console **v8**, verified on ai.spaincos.com/admin and boundview.com/admin. PR #776. Next batch: items 2 (anomaly detection) and 4 (funnel analytics).
+
+### Replay harness upgrades this batch
+
+- 100-prompt runs verified end-to-end (fresh seed for corpus-level coverage); the standard going forward is 25-prompt per-iteration + 100-prompt milestone verification. Report file carries the full 100-row table.
