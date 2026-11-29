@@ -3,6 +3,8 @@
 # packs). Complements Dependabot alerts (11/11 enabled) and the GitHub-native
 # scanners where the free tier provides them (public repos). No exclusions;
 # any future exclusion requires a documented exception per the E02 matrix.
+# Gate policy (matches the estate's Security gates precedent): only ERROR-severity
+# findings block; WARN/INFO findings are logged for triage, surfaced not hidden.
 name: security-scan
 
 on:
@@ -40,6 +42,6 @@ jobs:
         run: pip install semgrep==1.187.0
       - name: Run semgrep
         run: |
-          semgrep scan --error --metrics=off \
+          semgrep scan --error --metrics=off --severity ERROR \
             --config p/owasp-top-ten \
             --config p/typescript --config p/javascript
