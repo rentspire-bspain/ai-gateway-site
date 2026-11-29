@@ -22,7 +22,8 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 15px; line-height: 1.6; }
 header { border-bottom: 1px solid var(--border); background: var(--bg-surface); position: sticky; top: 0; z-index: 5; }
-.hwrap { max-width: 1240px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; }
+.hwrap { max-width: 1240px; margin: 0 auto; padding: 12px 24px; display: flex; justify-content: space-between; align-items: center; gap: 12px; min-width: 0; }
+.hwrap .actions { display: flex; gap: 8px; flex-shrink: 0; }
 h1 { font-size: 17px; font-weight: 600; letter-spacing: -.01em; }
 main { max-width: 1240px; margin: 0 auto; padding: 24px; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap: 12px; margin-bottom: 22px; }
@@ -85,6 +86,8 @@ a { color: var(--citation-text); }
 const SB_URL = "https://bnxermyboeigvwonfrzx.supabase.co";
 const sb = window.supabase.createClient(SB_URL, "sb_publishable_nrmUxUfyytgCscz8zfQ9Cw_LapbvKIb", { auth: { persistSession: true } });
 let D = null;
+let curTab = "users";
+function goUsers() { curTab = "users"; load(); }
 const $ = (s) => document.querySelector(s);
 const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
 const fmt = (n) => Number(n || 0).toLocaleString();
@@ -96,7 +99,8 @@ async function load(detailUser) {
   const r = await fetch(SB_URL + "/functions/v1/admin-console" + (detailUser ? "?user=" + encodeURIComponent(detailUser) : ""), { method: "POST", headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: "{}" });
   if (!r.ok) { $("#pane").innerHTML = '<p class="bad">' + r.status + " — " + (await r.text()).slice(0, 300) + "</p>"; return; }
   D = await r.json();
-  renderKpis(); render($(".tab.on") ? $(".tab.on").dataset.t : "users");
+  if (detailUser) curTab = "dossier";
+  renderKpis(); render(detailUser ? "dossier" : curTab);
 }
 function renderKpis() {
   const act = D.activity_30d || [], dau = D.dau_30d || [], users = D.users || [];
@@ -145,7 +149,7 @@ function render(t) {
     else {
       const d = u.dossier || {};
       const ini = (d.full_name || d.email || "?").trim()[0] || "?";
-      rows = "<button class='back' onclick='load()'>← All users</button><h2 class='sec'>"+(d.full_name || d.email || "User")+"</h2><div class='dossier-grid'><div>" +
+      rows = "<button class='back' onclick='goUsers()'>← All users</button><h2 class='sec'>"+(d.full_name || d.email || "User")+"</h2><div class='dossier-grid'><div>" +
         "<div class='dcard'><div class='avatar'>"+ini.toUpperCase()+"</div>" +
         "<div class='row'><span class='mut'>Email</span><b>"+(d.email||"—")+"</b></div>" +
         "<div class='row'><span class='mut'>Full name</span><b>"+(d.full_name||"—")+"</b></div>" +
@@ -186,9 +190,9 @@ function render(t) {
       (D.warden_alerts||[]).map(a => "<tr><td class='mut'>"+when(a.run_at)+"</td><td>"+a.kind+"</td><td><b>"+a.name+"</b></td><td class='mut'>"+String(a.detail||"").slice(0,220)+"</td><td>"+(a.issue_url?"<a href='"+a.issue_url+"' target='_blank'>view issue</a>":"—")+"</td></tr>").join("") + "</table>";
   }
   $("#pane").innerHTML = rows;
-  if ($("#q")) $("#q").oninput = () => render($(".tab.on").dataset.t);
+  if ($("#q")) $("#q").oninput = () => render(curTab);
   if ($("#seg")) $("#seg").onchange = () => render("value");
-  document.querySelectorAll(".tab").forEach(el => el.onclick = () => { document.querySelectorAll(".tab").forEach(x=>x.classList.remove("on")); el.classList.add("on"); render(el.dataset.t); });
+  document.querySelectorAll(".tab").forEach(el => el.onclick = () => { curTab = el.dataset.t; render(curTab); });
 }
 document.addEventListener("DOMContentLoaded", async () => {
   const sess = (await sb.auth.getSession()).data.session;
@@ -201,7 +205,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("#refresh").onclick = () => load();
   let AUTO = true, lastTab = () => $(".tab.on") ? $(".tab.on").dataset.t : "users";
   $("#autorefresh").onclick = () => { AUTO = !AUTO; $("#autorefresh").textContent = "Auto: " + (AUTO ? "on" : "off"); };
-  setInterval(() => { if (AUTO && !document.hidden) { const t = lastTab(); const u = D && D.user_detail ? D.user_detail.user_id : null; load(u && t === "dossier" ? u : undefined).then(() => {}); } }, 60000);
+  setInterval(() => { if (AUTO && !document.hidden) { const t = curTab; const u = D && D.user_detail ? D.user_detail.user_id : null; load(u && t === "dossier" ? u : undefined).then(() => {}); } }, 60000);
   $("#csv").onclick = () => {
     const t = lastTab();
     const map = { value: ["email","revenue_usd","cost_usd","gross_profit_usd","credits_spent","neurons_earned"], users: ["email","threads","messages","first_thread","last_active"], searches: ["created_at","email","thread_title","query"], activity: ["day","threads","messages"], retention: ["week","cohort_size","w1","w2","w4"], usage: ["email","month","requests","est_cost"], health: ["name","ok","detail","run_at"], alerts: ["run_at","kind","name","detail","issue_url"] };

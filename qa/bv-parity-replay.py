@@ -124,19 +124,35 @@ def ask(tok, prompt, tid):
             d = json.loads(payload)
         except Exception:
             continue
+        # v376: the client replaces the whole answer on a {"revision"} event (gateway
+        # self-check / credential scrub / length condense) — the replay must too, or
+        # it scores the pre-revision draft plus the revision concatenated.
+        if isinstance(d.get("revision"), str) and d["revision"]:
+            content_parts = [d["revision"]]
+            continue
         delta = ((d.get("choices") or [{}])[0].get("delta") or {})
         c = delta.get("content") or ""
         if c:
             if ttfb is None:
                 ttfb = time.time() - t0
             content_parts.append(c)
-        src_count = max(src_count, len(d.get("search_results") or []) or src_count)
+        # v375 metric fix: the gateway emits the canonical list as a `sources` SSE event
+        # (line ~4020 of gateway-chat) — it never emits `search_results`. Counting only
+        # `search_results` graded every researched row as zero-source. Both keys counted.
+        src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
     dt = time.time() - t0
     return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": ttfb or dt,
             "srcs": src_count}
 
 def score(orig, mine):
     o, m = orig[0], (mine.get("answer") or "")
+    # v375 comparison-basis fix: BoundView appends its follow-up suggestions as a
+    # "## Suggested Follow-ups" section in the stream; they are a UI element (the
+    # client renders them as ↳ chips), and the Perplexity originals in
+    # messages_archive do NOT contain their follow-up suggestions. Scoring our UI
+    # section against their exported answer body failed structure/length parity in
+    # both directions. Strip it from our body before all body checks.
+    m = re.sub(r"\n?##\s*Suggested Follow-ups?[\s\S]*$", "", m)
     checks = {}
     checks["nonempty"] = len(m) > 30
     ratio = (len(m) / max(len(orig[1]), 1))

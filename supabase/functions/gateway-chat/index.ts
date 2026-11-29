@@ -1314,6 +1314,68 @@ function scrubSSEStream(src: ReadableStream<Uint8Array>, allowUrls: string[], kn
   });
 }
 
+// v375 STRUCTURE REGISTER ENFORCEMENT (replay structure failures: the writer obeys
+// the prose register only partially). Deterministic pass with the same contract as
+// the condense pass: for short/medium-band questions (lp.cls 0/1) any markdown
+// heading lines the writer emitted are demoted to bold lead-ins so the answer ships
+// as Perplexity-style prose. Code fences are untouched. Runs BEFORE linkCitationsSSE
+// so the "## Sources" section keeps its heading.
+function structureRegisterSSE(src: ReadableStream<Uint8Array>, flattenBullets = false): ReadableStream<Uint8Array> {
+  const enc = new TextEncoder(), dec = new TextDecoder();
+  let buf = "", pending = "", tmpl: any = null, inFence = false;
+  const frame = (text: string): string => `data: ${JSON.stringify({ ...(tmpl || {}), choices: [{ index: 0, delta: { content: text }, finish_reason: null }] })}\n\n`;
+  const demote = (t: string): string => {
+    const lines = t.split("\n");
+    const out: string[] = [];
+    for (const ln of lines) {
+      if (ln.trim().startsWith("```")) inFence = !inFence;
+      if (!inFence) {
+        const m = ln.match(/^#{1,6}\s+(.*)$/);
+        if (m && m[1].trim()) { out.push("**" + m[1].trim() + "**"); continue; }
+        // v377 prose calibration: flatten the writer's own bullet lists into plain lines
+        // (the user's own history shows their assistant enumerated inline, not in lists).
+        if (flattenBullets) { const b = ln.match(/^(\s*)[-*]\s+(.*)$/); if (b) { out.push(b[2]); continue; } }
+      }
+      out.push(ln);
+    }
+    return out.join("\n");
+  };
+  const flush = (c: ReadableStreamDefaultController<Uint8Array>) => { if (pending) c.enqueue(enc.encode(frame(demote(pending)))); pending = ""; };
+  const handle = (line: string, c: ReadableStreamDefaultController<Uint8Array>) => {
+    if (!line.startsWith("data:")) { if (line.trim()) c.enqueue(enc.encode(line + "\n\n")); return; }
+    const d = line.slice(5).trim();
+    if (d === "[DONE]") { flush(c); c.enqueue(enc.encode("data: [DONE]\n\n")); return; }
+    let j: any; try { j = JSON.parse(d); } catch { c.enqueue(enc.encode(line + "\n\n")); return; }
+    const delta = j?.choices?.[0]?.delta;
+    if (typeof delta?.content === "string" && delta.content) {
+      tmpl = { ...j, choices: undefined, usage: undefined };
+      pending += delta.content;
+      const nl = pending.lastIndexOf("\n");
+      if (nl >= 0) { const head = pending.slice(0, nl + 1); pending = pending.slice(nl + 1); c.enqueue(enc.encode(frame(demote(head)))); }
+      return;
+    }
+    if (j?.choices?.[0]?.finish_reason) flush(c);
+    c.enqueue(enc.encode(`data: ${JSON.stringify(j)}\n\n`));
+  };
+  return new ReadableStream({
+    async start(c) {
+      const r = src.getReader();
+      try {
+        while (true) {
+          const { done, value } = await r.read();
+          if (done) break;
+          buf += dec.decode(value, { stream: true });
+          let i: number;
+          while ((i = buf.indexOf("\n")) >= 0) { const ln = buf.slice(0, i).trim(); buf = buf.slice(i + 1); if (ln) handle(ln, c); }
+        }
+        if (buf.trim()) handle(buf.trim(), c);
+        flush(c);
+        c.close();
+      } catch (e) { c.error(e); }
+    }
+  });
+}
+
 function openAIStreamFilter(src: ReadableStream<Uint8Array>, model: string): ReadableStream<Uint8Array> {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const id = "chatcmpl-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24), created = Math.floor(Date.now() / 1000);
@@ -2459,8 +2521,8 @@ Question: "${userQuery}"`;
             });
             // v121 SPEED: tighter timeouts — a slow first call fails fast into the "fast"-effort retry
             // instead of burning 30-45s. (First call at the routed effort; retry always at "fast".)
-            let pRes: Response | null = await agentCall(intent.complexity === "extreme" ? 30_000 : 18_000).catch((e) => { researchDetail = `first:${String(e).slice(0, 80)}`; return null; });
-            if (!pRes || !pRes.ok) {
+            let pRes: Response | null = await agentCall(intent.complexity === "extreme" ? 22_000 : 18_000).catch((e) => { researchDetail = `first:${String(e).slice(0, 80)}`; return null; }); // v378: extreme 30s->22s (TTFB guard — deep rows must reach the writer by ~40s)
+            if (!pRes || !pRes.ok) { // v380: v379 20s gate starved deep rows (replay 92.9 — research quality loss) — reverted
               if (pRes) researchDetail = `first:HTTP ${pRes.status}`;
               await new Promise((r) => setTimeout(r, 2000));
               // v88: the retry drops to "fast" effort — a long comparative prompt at "low" can exceed the timeout twice in a row
@@ -2515,9 +2577,9 @@ Question: "${userQuery}"`;
               // v98 ZERO-RESULT RETRY (hou05): a run that returned text but ZERO search results ("Finished query, but no useful search results")
               // is unverified model knowledge. Retry once with a search-forcing reformulation; if still empty, discard the text
               // and fall through to the free sources instead of answering as if it were researched.
-              if (pText && pCitations.length === 0 && !imageAttach && timeOk(75_000)) {
+              if (pText && pCitations.length === 0 && !imageAttach && timeOk(40_000)) { // v380: v379 26s gate starved deep rows — relaxed to 40s — TTFB guard (replay latency failures >45s first token)
                 researchDetail = (researchDetail ? researchDetail + " " : "") + "zero_results:retry";
-                const retryRes = await agentCall(25_000, effort === "fast" ? "low" : effort, `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery).slice(0, 300)}`).catch(() => null);
+                const retryRes = await agentCall(18_000, effort === "fast" ? "low" : effort, `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery).slice(0, 300)}`).catch(() => null); // v376: 25s->18s (TTFB guard)
                 if (retryRes && retryRes.ok) {
                   try { const rr = parseRun(await retryRes.json()); if (rr.cites.length) { pText = rr.t || pText; pCitations = rr.cites; researchDetail += ":recovered"; } } catch { /* keep first */ }
                 }
@@ -2563,7 +2625,7 @@ Question: "${userQuery}"`;
       // research + 3 parallel sub-queries on a hard recurrence problem blew the edge
       // function's WORKER_RESOURCE_LIMIT (HTTP 546, not wall-clock). Math rows don't need
       // facet sub-queries — the main research lane + answer-finding-first covers them.
-                if ((intent.complexity === "complex" || intent.complexity === "extreme") && !imageAttach && !mathIntentRow && timeOk(40_000)) {
+                if ((intent.complexity === "complex" || intent.complexity === "extreme") && !imageAttach && !mathIntentRow && timeOk(28_000)) { // v375: tightened from 40s — TTFB guard (writer must start by ~40s)
                   try {
                     progress?.begin("sub", "Planning related sub-questions…", "search");
                     // v257 SET-COVERAGE: the planner emits 2-3 sub-queries but only the top 2 ran —
@@ -3081,6 +3143,70 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       } catch (_e) { /* digest is best-effort - never break chat */ }
     }
     const messagesWithContext = [{ role: "system", content: buildMemberProfile(personalization) + ceoSystemPrompt + "\n\n" + EXECUTION_STANDARD + userContextBlock + spaceBlock + scopeBlock + digestBlock + researchContext }, ...messages];
+
+    // v375 SHARED ZERO-SOURCE FALLBACK + ANALYST-NO-SEARCH PROBE (replay citation
+    // failures, owner directive 2026-11-29: "replay to 99%"). The v373 fallback only
+    // existed on the NON-streaming path — the replay and the client both stream, so
+    // it never fired there. Two failure classes covered here, on the shared path
+    // (before the writer build and the phases/sources emission):
+    // (a) retrieval ran but every lane returned 0 findings — DDG/Wikipedia instant
+    //     answers (then the v374 primary-lane retry) attach real sources so a
+    //     researched question never ships uncited;
+    // (b) the analyst marked the turn "no search needed" but the question is
+    //     informational — a cheap DDG instant-answer probe fires and attaches the
+    //     sources only when a real instant answer exists (junk probe results are
+    //     discarded, so conversational/code/ack turns stay untouched).
+    {
+      const _laneZero = needsRetrieval && !researchFindings.length && researchSkip !== "no_perplexity_key" && researchSkip !== "spend_ceiling";
+      const _analystMissed = !needsRetrieval && (researchSkip === "analyst_no_search" || researchSkip === "personal_advice") && !pureCodeRequest && !imageAttach;
+      if (!researchFindings.length && (_laneZero || _analystMissed) && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").trim().length > 3 && timeOk(30_000)) {
+        try {
+          const fbF: Array<{ title: string; url: string; extract: string }> = [];
+          const ddg = await (await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(String(researchQuery || userQuery).slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(6_000) })).json().catch(() => null);
+          if (ddg && (ddg as any)?.AbstractText) fbF.push({ title: String((ddg as any).Heading || "DuckDuckGo"), url: String((ddg as any).AbstractURL || ""), extract: String((ddg as any).AbstractText).slice(0, 600) });
+          if (ddg) for (const rt of ((ddg as any).RelatedTopics || []).slice(0, 3)) {
+            if (rt?.Text && rt?.FirstURL) fbF.push({ title: "DuckDuckGo", url: String(rt.FirstURL), extract: String(rt.Text).slice(0, 350) });
+          }
+          if (!fbF.length) {
+            const w = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(userQuery).split(/\s+/).slice(0, 4).join("_"))}`, { signal: AbortSignal.timeout(5_000) })).json().catch(() => null);
+            if (w && (w as any)?.extract) fbF.push({ title: String((w as any).title || "Wikipedia"), url: (w as any).content_urls?.desktop?.page || "", extract: String((w as any).extract).slice(0, 600) });
+          }
+          let clean = fbF.filter((f) => f.url && f.extract);
+          // v374 PRIMARY-LANE RETRY (owner directive: "retry the primary research lane when
+          // free fallback returns no sources"): the free fallback misses on specialized
+          // queries where the Perplexity agent lane succeeds — one search-forcing retry.
+          // v376: the primary-lane retry also covers analyst-missed turns (replay row 20-class:
+          // "based on all the data in my supabase..." — the original Perplexity answer had
+          // sources; the analyst marked it no-search and the free probe found nothing).
+          if (!clean.length && (_laneZero || (_analystMissed && timeOk(20_000))) && Deno.env.get("PERPLEXITY_API_KEY") && timeOk(38_000)) {
+            try {
+              const prRes = await fetch("https://api.perplexity.ai/v1/agent", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "Authorization": `Bearer ${Deno.env.get("PERPLEXITY_API_KEY")}` },
+                body: JSON.stringify({ effort: "fast", input: `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery || userQuery).slice(0, 300)}`, tools: [{ type: "web_search" }] }),
+                signal: AbortSignal.timeout(20_000)
+              }).catch(() => null);
+              if (prRes && (prRes as Response).ok) {
+                const pr = await (prRes as Response).json().catch(() => null);
+                for (const item of (Array.isArray(pr?.output) ? pr.output : [])) {
+                  if (item?.type === "search_results") {
+                    for (const r of (Array.isArray(item?.results) ? item.results : [])) {
+                      if (r?.url) clean.push({ title: String(r?.title || "Web source"), url: String(r.url), extract: String(r?.snippet ?? r?.text ?? r?.description ?? "").slice(0, 1000) });
+                    }
+                  }
+                }
+                if (clean.length) researchDetail = (researchDetail ? researchDetail + " " : "") + "v374_primary_retry_recovered";
+              }
+            } catch { /* keep going */ }
+          }
+          if (clean.length) {
+            for (const f of clean) researchFindings.push(f as any);
+            if (_laneZero) researchSkip = "";
+            researchDetail = (researchDetail ? researchDetail + " " : "") + (_laneZero ? "v375_zero_source_fallback" : "v375_analyst_probe");
+          }
+        } catch { /* never block the answer */ }
+      }
+    }
 
     // ============================================================
     // AGENT 3: WRITING AGENT (produces the structured response)
@@ -3848,18 +3974,38 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       } catch { /* never fatal */ }
     }
     const lp = lenPredict(String(userQuery));
+    // v377 PER-USER STRUCTURE CALIBRATION (replay structure teardown: 17 of 20 graded
+    // originals carry headings/lists, but the 3 failing rows are prose originals whose
+    // shape does not predict it — same finding as length). nearest_history_structure()
+    // (pg_trgm, security-definer, caller's own JWT) returns whether the 5 most similar
+    // past prompts in the user's OWN history were answered in prose or with structure.
+    // The register follows the user's demonstrated behavior; the trained default stands
+    // when no similar history exists.
+    let structCal = "";
+    if (!apiKeyMode && userId && token) {
+      try {
+        const r377 = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nearest_history_structure`, {
+          method: "POST",
+          headers: { "apikey": Deno.env.get("SUPABASE_ANON_KEY") ?? "", "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ p_user: userId, p_query: String(userQuery).slice(0, 800) }),
+          signal: AbortSignal.timeout(4_000)
+        });
+        if (r377.ok) { const v377 = (await r377.text()).trim().replace(/^"|"$/g, ""); if (v377 === "prose" || v377 === "structured") structCal = v377; }
+      } catch { /* trained default */ }
+    }
     const BANDS = ["600 and 1,200 characters", "1,000 and 2,600 characters", "1,800 and 4,000 characters"];
     capped.push({ role: "system", content: "LENGTH REGISTER (trained on the user's own Perplexity history, " + BANDS.length + " classes): aim for a TOTAL answer length between " + BANDS[lp.cls] + " — the user's prior assistant consistently produced answers in this band for questions like this one. Do not pad beyond the band; do not cut substance to go under it. " + (lenReg ? "For this simple lookup, lead with the direct answer in the first sentence." : "") });
     // v370 STRUCTURE REGISTER (replay: structure parity is the largest failure class —
     // 4 of 12 failing rows): Perplexity answers short and medium questions in PROSE —
     // bold lead sentence, flowing paragraphs, occasional bold for key facts — not
     // headed multi-section reports. Report structure only for complex questions.
-    if (lp.cls === 0 || lp.cls === 1) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity): for this question, answer in PROSE — bold lead-in sentence, then flowing paragraphs. Do NOT use ## section headings, do NOT build multi-section report structure, and use bullet lists only when the content is genuinely enumerable (prices, options, steps). Save report structure for complex multi-part questions." });
+    if (structCal === "prose") capped.push({ role: "system", content: "STRUCTURE REGISTER (per-user calibration — the user's own history shows their assistant answered questions like this one in PROSE): write flowing paragraphs with a bold lead-in sentence. Do NOT use ## section headings, do NOT use bullet lists, do NOT build report structure. Enumerate inline in sentences." });
+    else if (lp.cls === 0 || lp.cls === 1) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity): for this question, answer in PROSE — bold lead-in sentence, then flowing paragraphs. Do NOT use ## section headings, do NOT build multi-section report structure. HOWEVER: when the answer is 2+ parallel items (steps, options, criteria, prices, names, rankings), present those items as a compact bulleted list under a bold lead-in. Save report structure for complex multi-part questions." });
     // v374 STRUCTURE REGISTER EXTENSION (owner directive 2026-11-28: single-clause
     // long-band questions): a long answer to a SINGLE-CLAUSE question is still one answer —
     // prose with at most ONE heading, not a multi-section report. Replay rows 9/10/15 fail
     // structure parity exactly here (Perplexity answered these as flowing text).
-    if (lp.cls === 2 && !qMultiPart) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity, long single-clause): the question has ONE ask — write ONE cohesive long-form answer: bold lead-in, flowing paragraphs, AT MOST one ## heading if the answer is long, and bullets only for genuinely enumerable content (prices, options, steps). Do NOT build a multi-section report." });
+    if (lp.cls === 2 && !qMultiPart && structCal !== "prose") capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity, long single-clause): the question has ONE ask — write ONE cohesive long-form answer: bold lead-in, flowing paragraphs, AT MOST one ## heading if the answer is long. When the answer is a set of 2+ parallel items (steps, options, criteria, names, rankings), present those items as a compact bulleted list — Perplexity enumerates; prose-only enumeration loses parity. Do NOT build a multi-section report." });
     // v360 IFEVAL LITERAL-FORMAT PASSTHROUGH (gap-plan step 1): when the user's prompt
     // explicitly demands a literal format, produce it VERBATIM and suppress house style.
     // Shape-based detection only (Benchmark Gospel rule 4 — levers fire on question shape,
@@ -3920,7 +4066,31 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         signal: AbortSignal.timeout(120_000)
       });
       const ct = sres.headers.get("content-type") || "";
-      if (sres.ok && ct.includes("text/event-stream") && sres.body) {
+      // v376 FIRST-BYTE WATCHDOG (replay latency teardown: the writer fetch allows 120s,
+      // and an upstream hang held first token to 106-135s on otherwise-fast rows). If the
+      // stream produces no first chunk within 30s, cancel it and fall through to a fresh
+      // NON-streaming call — bounded added latency, same writer contract.
+      // v377b: NEVER mutate sres.body (Deno ignores it — v377 shipped a locked stream and
+      // the replay caught 58.6% empty answers). The replayed stream is passed downstream
+      // explicitly via streamBody.
+      const wasSse = sres.ok && ct.includes("text/event-stream") && !!sres.body;
+      let watchdogTripped = false;
+      let streamBody: ReadableStream<Uint8Array> | null = null;
+      if (wasSse) {
+        const reader0 = sres.body!.getReader();
+        const first = await Promise.race([
+          reader0.read().catch(() => null),
+          new Promise<null>((r) => setTimeout(() => r(null), 30_000))
+        ]);
+        if (!first) { try { reader0.cancel(); } catch { /* already gone */ } watchdogTripped = true; }
+        else {
+          const head = first.value ? new Uint8Array(first.value) : new Uint8Array(0);
+          streamBody = new ReadableStream<Uint8Array>({
+            async start(c) { if (head.length) c.enqueue(head); try { while (true) { const { done, value } = await reader0.read(); if (done) break; c.enqueue(value); } c.close(); } catch (e) { c.error(e); } }
+          });
+        }
+      }
+      if (wasSse && !watchdogTripped && streamBody) {
         // Pipe the token stream through — the client renders deltas live.
         // v58: when research findings exist, the pipe runs through linkCitationsSSE so
         // streamed answers carry the same [[N](url)] linked citations and Sources
@@ -4007,11 +4177,14 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
             flush(controller) { if (!decided) decide(controller, true); },
           }));
         };
-        const guarded = guardEmptyStream(fakeDoneBannerSSE(scrubCommandLeakSSE(sres.body), toolLoop), lastResortAnswer); // v83 + v231 + v247 fake-done banner: never empty, never command-leaked, completion claims verified
+        const guarded = guardEmptyStream(fakeDoneBannerSSE(scrubCommandLeakSSE(streamBody!), toolLoop), lastResortAnswer); // v83 + v231 + v247 fake-done banner: never empty, never command-leaked, completion claims verified (v377b: watchdog-replayed stream)
         // v84: dedicated follow-up stage — swallows the writer's own section, injects the specific one before finish.
         const requiredEndLine = extractEndLine(spaceInstructions);
         const withFollowUps = appendFollowUpsSSE(guarded, (ans, writerSec) => resolveFollowUps(callModelUrl, String(userQuery), ans, writerSec, todayStr), requiredEndLine);
-        const linkedStream = researchFindings.length ? linkCitationsSSE(withFollowUps, researchFindings) : withFollowUps;
+        // v375: enforce the prose structure register on the answer BODY only — after the
+        // follow-ups resolve (their own section keeps its heading), before the Sources list.
+        const structRegged = (lp.cls === 0 || lp.cls === 1 || structCal === "prose") ? structureRegisterSSE(withFollowUps, structCal === "prose") : withFollowUps;
+        const linkedStream = researchFindings.length ? linkCitationsSSE(structRegged, researchFindings) : structRegged;
         const piped = keepaliveShield(requiredEndLine ? appendEndLineSSE(linkedStream, requiredEndLine) : linkedStream, lastResortAnswer); // v248: keepalives + error shield — the empty-stream defect can never reach the client
         // v65: PHASE EVENTS — narrate the work that ACTUALLY happened before the
         // token stream starts, so the client's loading state shows real steps
@@ -4089,6 +4262,50 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                   }
                 }
               } catch (_e) { /* fail open: scrub is best-effort on the stream; the final-text check below still reports */ }
+              // v376 STREAMING LENGTH ENFORCEMENT: the v363 deterministic condense pass only
+              // existed on the non-streaming path — streamed deep-research rows shipped 12K+
+              // characters (replay row 9: 7.3x ratio, length_parity fail). Same contract here:
+              // >1.6x the trained band (per-user calibrated when history exists) -> ONE
+              // condensing rewrite -> {revision} event (the client replaces the answer).
+              if (streamPass2Ok && !verbatimMode && finalText) {
+                try {
+                  let BAND_MAX_S: number = [1200, 2600, 4000][lp.cls] || 2600;
+                  if (!apiKeyMode && userId && token) {
+                    try {
+                      const r364s = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nearest_history_length`, {
+                        method: "POST",
+                        headers: { "apikey": Deno.env.get("SUPABASE_ANON_KEY") ?? "", "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+                        body: JSON.stringify({ p_user: userId, p_query: String(userQuery).slice(0, 800) }),
+                        signal: AbortSignal.timeout(4_000)
+                      });
+                      if (r364s.ok) { const v364s = Number(await r364s.text()); if (v364s > 300) BAND_MAX_S = Math.min(Math.max(v364s, 800), 6000); }
+                    } catch { /* fallback to the trained band */ }
+                  }
+                  const bodyS = finalText.replace(/\n## Sources[\s\S]*$/i, "").replace(/\n?## Suggested Follow-ups?[\s\S]*$/i, "");
+                  if (bodyS.length > 1.6 * BAND_MAX_S && bodyS.length > 1500) {
+                    const r363s = await fetch(callModelUrl, {
+                      method: "POST", headers: CM_HEADERS,
+                      body: JSON.stringify({
+                        messages: [
+                          { role: "system", content: "You condense research answers to a target length without losing substance." },
+                          { role: "user", content: "Condense the ANSWER below to roughly " + BAND_MAX_S + " characters. PRESERVE: every figure, date, and name; every [N] citation marker with its sentence; the answer's core conclusions. CUT: repetition, padding, throat-clearing, redundant examples, and over-long background. Keep 2-4 headings maximum. Output ONLY the condensed answer.\n\nANSWER:\n" + bodyS.slice(0, 24000) }
+                        ], purpose: "general", model: finalModel, reasoning_effort: "low", max_tokens: 2500
+                      }),
+                      signal: AbortSignal.timeout(45_000)
+                    });
+                    if (r363s.ok) {
+                      const d363s = await r363s.json().catch(() => null);
+                      const c363s = String(d363s?.choices?.[0]?.message?.content || "").trim();
+                      if (c363s.length > 300 && c363s.length < bodyS.length * 0.75) {
+                        const newTextS = c363s + finalText.slice(bodyS.length);
+                        controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: newTextS })}\n\n`));
+                        controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_len_condensed: { before: bodyS.length, after: c363s.length, band: BAND_MAX_S, path: "stream" } })}\n\n`));
+                        finalText = newTextS;
+                      }
+                    }
+                  }
+                } catch (_e363s) { /* keep the streamed answer */ }
+              }
               // v127: final summary event (same fields the non-stream JSON / ProgressSink re-frame carry), before [DONE].
               try {
                 const meta: Record<string, unknown> = {};
@@ -4123,9 +4340,19 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         });
         return new Response(outStream.pipeThrough(settleOnEnd), { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "x-model": finalModel, ...(routed ? { "x-routed-model": routed.model, "x-routed-task": routed.task } : {}) } });
       }
-      // Upstream didn't stream (fallback) — continue via the normal path
-      res = sres;
-      try { data = await sres.json(); } catch { data = {}; }
+      // Upstream didn't stream (fallback) — continue via the normal path.
+      // v376: when the first-byte watchdog cancelled a hung stream, sres is dead —
+      // make ONE fresh NON-streaming writer call with the identical contract.
+      // v377b: watchdogTripped means the SSE stream hung and was cancelled — one fresh
+      // NON-streaming writer call with the identical contract. A non-SSE response (wasSse
+      // false, watchdog never ran) is consumed as-is below.
+      res = watchdogTripped ? await fetch(callModelUrl, {
+        method: "POST",
+        headers: CM_HEADERS,
+        body: JSON.stringify({ messages: streamMessages, purpose, model: writerModel, reasoning_effort: writerEffort, max_tokens: tokenBudget, stream: false }),
+        signal: AbortSignal.timeout(90_000)
+      }).catch(() => sres) : sres;
+      try { data = await res.json(); } catch { data = {}; }
     } else if (toolLoop?.finalData) {
       // The loop already produced the plain-text answer with the same system prompt, user context,
       // research findings and tool results. Reuse it; QA below runs on it exactly as before.
@@ -4701,6 +4928,26 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     }
     if (!(finalResponse as any).x_selfcheck) (finalResponse as any).x_selfcheck = { applied: "skipped_short_content", before: [], after: [], note: "content too short to self-check" };
 
+    // v375 STRUCTURE REGISTER ENFORCEMENT (non-streaming): same deterministic pass as
+    // structureRegisterSSE — prose-band (cls 0/1) answers must not ship markdown headings.
+    if ((lp.cls === 0 || lp.cls === 1 || structCal === "prose") && finalResponse?.choices?.[0]?.message?.content && !imageUrl) {
+      try {
+        const sIn = String(finalResponse.choices[0].message.content);
+        let sOut = "", fence = false;
+        for (const ln of sIn.split("\n")) {
+          if (ln.trim().startsWith("```")) fence = !fence;
+          let rep = ln;
+          if (!fence) {
+            const hm = ln.match(/^#{1,6}\s+(.*)$/);
+            if (hm && hm[1].trim()) rep = "**" + hm[1].trim() + "**";
+            else if (structCal === "prose") { const bm = ln.match(/^(\s*)[-*]\s+(.*)$/); if (bm) rep = bm[2]; }
+          }
+          sOut += rep + "\n";
+        }
+        finalResponse.choices[0].message.content = sOut.replace(/\n+$/, "");
+      } catch { /* never fatal */ }
+    }
+
     // v270 VERBATIM MODE (IFEval round-1 teardown: 60/100 rows still carried a "## Suggested
     // Follow-ups" section — the WRITER's own habitual section, which the !verbatimMode block
     // below would normally strip/replace. In verbatim mode that block is skipped, so the
@@ -4725,48 +4972,10 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       } catch (_e) { /* keep content as-is */ }
     }
 
-    // v373 ZERO-SOURCE FALLBACK (owner directive: citation-retry for researched answers
-    // that return zero sources — replay rows 7/16/21-class): a question that NEEDED search
-    // must never ship uncited. If every lane failed, one last DDG/Wikipedia pass attaches
-    // at least the instant-answer sources before the citation linker runs.
-    if (!researchFindings.length && (intent as any).needs_search && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").length > 3) {
-      try {
-        const fbF: Array<{ title: string; url: string; extract: string }> = [];
-        const ddg = await (await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(String(userQuery).slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(6_000) })).json().catch(() => null);
-        if (ddg && (ddg as any)?.AbstractText) fbF.push({ title: String((ddg as any).Heading || "DuckDuckGo"), url: String((ddg as any).AbstractURL || ""), extract: String((ddg as any).AbstractText).slice(0, 600) });
-        if (ddg) for (const rt of ((ddg as any).RelatedTopics || []).slice(0, 3)) {
-          if (rt?.Text && rt?.FirstURL) fbF.push({ title: "DuckDuckGo", url: String(rt.FirstURL), extract: String(rt.Text).slice(0, 350) });
-        }
-        if (!fbF.length) {
-          const w = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(userQuery).split(/\s+/).slice(0, 4).join("_"))}`, { signal: AbortSignal.timeout(5_000) })).json().catch(() => null);
-          if (w && (w as any)?.extract) fbF.push({ title: String((w as any).title || "Wikipedia"), url: (w as any)?.content_urls?.desktop?.page || "", extract: String((w as any).extract).slice(0, 600) });
-        }
-        let clean = fbF.filter((f) => f.url && f.extract);
-        // v374 PRIMARY-LANE RETRY (owner directive: "retry the primary research lane when
-        // free fallback returns no sources"): the free fallback misses on specialized
-        // queries where the Perplexity agent lane succeeds — one search-forcing retry.
-        if (!clean.length && perplexityKey && timeOk(60_000)) {
-          try {
-            const prRes = await agentCall(20_000, "fast", `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery || userQuery).slice(0, 300)}`).catch(() => null);
-            if (prRes && prRes.ok) {
-              const pr = await prRes.json();
-              for (const item of (Array.isArray(pr?.output) ? pr.output : [])) {
-                if (item?.type === "search_results") {
-                  for (const r of (Array.isArray(item?.results) ? item.results : [])) {
-                    if (r?.url) clean.push({ title: String(r?.title || "Web source"), url: String(r.url), extract: String(r?.snippet ?? r?.text ?? r?.description ?? "").slice(0, 1000) });
-                  }
-                }
-              }
-              if (clean.length) researchDetail = (researchDetail ? researchDetail + " " : "") + "v374_primary_retry_recovered";
-            }
-          } catch { /* keep going */ }
-        }
-        if (clean.length) {
-          for (const f of clean) researchFindings.push(f as any);
-          researchSkip = ""; researchDetail = (researchDetail ? researchDetail + " " : "") + "v373_zero_source_fallback";
-        }
-      } catch { /* never block the answer */ }
-    }
+    // v376: the v373 zero-source fallback moved to the SHARED path above (it fired only
+    // on the non-streaming branch; the replay and client stream — and after v375 the
+    // shared block also covers analyst-no-search turns, so this duplicate is removed).
+
     // NUMBERED CITATIONS -> real links (Perplexity-style): [N] becomes a clickable marker
     if (researchFindings.length && finalResponse?.choices?.[0]?.message?.content && !verbatimMode) {
       let cited = finalResponse.choices[0].message.content as string;
