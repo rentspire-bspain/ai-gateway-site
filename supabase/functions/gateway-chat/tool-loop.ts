@@ -38,7 +38,7 @@ import { UrlProvenance, buildLeakIndex, makeUrlPolicy, Taint, wrapUntrusted, all
 const MAX_TOOL_ROUNDS = 6;            // max model calls that may request tools
 const MAX_CALLS_PER_ROUND = 4;        // extra parallel calls in one round are answered with a "skipped" error
 const TOOL_TIMEOUT_MS = 10_000;       // hard per-tool wall clock
-const DEFAULT_BUDGET_MS = 50_000;     // whole-loop wall clock (env TOOL_LOOP_BUDGET_MS)
+const DEFAULT_BUDGET_MS = 25_000;     // whole-loop wall clock (env TOOL_LOOP_BUDGET_MS). v381b: 50s->25s — the loop was the last unbounded pre-writer stage (replay rows 9/10/11/15 at 49-98s first token). Evidence gathered before the budget ends is kept.
 const MODEL_CALL_TIMEOUT_MS = 45_000; // single call-model round trip upper bound
 const MIN_REMAINING_FOR_ROUND_MS = 8_000;
 const TOOL_RESULT_CHARS = 3_000;      // per tool result sent back to the model
