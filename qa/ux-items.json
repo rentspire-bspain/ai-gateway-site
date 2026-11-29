@@ -1,5 +1,5 @@
 {
- "version": 59,
+ "version": 60,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -2519,14 +2519,14 @@
     "GH": "R",
     "ST": "G",
     "CT": "G",
-    "DG": "R"
+    "DG": "G"
    },
    "evidence": "[batch 48, 2026-11-28] Live (Apify lane): comptrove.com/privacy 200 — CCPA/CPRA + state-matrix rights section, GPC honored, export/deletion with 30-day SLA (3,322 chars); comptrove.com/terms 200 — refunds/reversals section (2,731 chars); clean URLs via vercel.json rewrites; footer links fixed from dead #/ anchors to the real pages. rentspire-comps PR #150; deploy 3487ebd.",
    "fix": "Draft with counsel; link from signup and checkout",
    "notes": {
     "CT": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): comptrove.com/terms -> 404.",
     "ST": "[batch 50, 2026-11-28] Live (Apify lane): terminal.spaincos.com/privacy 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion with 30-day SLA; /terms 200 with refunds/reversals section; clean-URL rewrites. spain-terminal-shell PR #702.",
-    "DG": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): doorgraph.com/terms serves only the sign-in shell.",
+    "DG": "[batch 51, 2026-11-28] Live: doorgraph.com/terms.html serves the full service terms (rooms/viewers/evidence, revocation with audit-trail preservation, legal holds, survival; counsel-review flag preserved on operator identity). Apify-verified 200 with content checks. information-central PR #92; deploy dpl_Ea9RWt.",
     "GH": "[batch 51, 2026-11-28] GH APP IS NOW LIVE AND MEASURED: minutegig.com DNS was parked at GoDaddy (3.33.130.190/15.197.148.33 — owner-authorized A-record fix to 76.76.21.21 via the GoDaddy API), no Vercel project existed (502 — owner-authorized project creation 'gig-hub' + domain + deploy from main, dpl_5qnQhiW). Live via Apify: single-page app serves the shell on every path — /privacy, /terms, and unknown paths all return 200 with the same 5,881-char shell; no privacy/terms pages, no 404 handling."
    }
   },
