@@ -16,6 +16,7 @@ Usage: python3 qa/bv-parity-replay.py [--n 10] [--seed 20261125] [--threads 1]
 Writes qa-reports/parity-replay-<date>.md and prints a WTD pass-rate.
 """
 import argparse, json, os, random, re, sys, time, datetime
+META = {}
 sys.path.insert(0, os.path.dirname(__file__))
 import prelaunch
 
@@ -53,7 +54,9 @@ def sample_threads(n, seed):
     rows = sql("""
         select thread_id, min(created_at) t0, count(*) filter (where role='user') u,
                count(*) filter (where role='assistant') a
-        from messages_archive group by thread_id
+        from messages_archive
+        where coalesce(reason, '') not like 'memory-on%'
+        group by thread_id
         having count(*) filter (where role='user') >= 2
            and count(*) filter (where role='assistant') >= 2
            and count(*) <= 80
@@ -139,10 +142,11 @@ def ask(tok, prompt, tid):
         # v375 metric fix: the gateway emits the canonical list as a `sources` SSE event
         # (line ~4020 of gateway-chat) — it never emits `search_results`. Counting only
         # `search_results` graded every researched row as zero-source. Both keys counted.
-        src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
+        if "x_meta" in d: META["v"] = d["x_meta"]
+    src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
     dt = time.time() - t0
     return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": ttfb or dt,
-            "srcs": src_count}
+            "srcs": src_count, "meta": META.get("v")}
 
 def score(orig, mine):
     o, m = orig[0], (mine.get("answer") or "")
@@ -153,6 +157,11 @@ def score(orig, mine):
     # section against their exported answer body failed structure/length parity in
     # both directions. Strip it from our body before all body checks.
     m = re.sub(r"\n?##\s*Suggested Follow-ups?[\s\S]*$", "", m)
+    # v383b: the "## Sources" list is a UI element (citation parity is checked separately
+    # via the sources SSE event + inline markers); Perplexity's exported originals carry
+    # their citations inline, not as a trailing Sources section. Counting our Sources
+    # heading as "structure" failed every researched prose-original row.
+    m = re.sub(r"\n?##\s*Sources[\s\S]*$", "", m)
     checks = {}
     checks["nonempty"] = len(m) > 30
     ratio = (len(m) / max(len(orig[1]), 1))
@@ -213,7 +222,13 @@ def main():
         results.append({"tid": tid, "prompt": prompt[:80], "checks": checks,
                         "ratio": round(len(mine.get('answer',''))/max(len(orig_ans),1), 2),
                         "dt": round(mine["dt"], 1), "srcs": mine["srcs"]})
-        print(f"[{i+1}/{len(tids)}] {'PASS' if all(checks.values()) else 'FAIL'} "
+        md = ((mine.get("meta") or {}).get("x_research") or {})
+        extra = ""
+        if not all(checks.values()):
+            extra = f"DETAIL={md.get('detail')} "
+            for ln in re.sub(r"\n?##\s*Suggested Follow-ups?[\s\S]*$", "", mine.get("answer", "")).split("\n"):
+                if re.match(r"^#{1,4} ", ln) or re.match(r"^\s*[-*] ", ln): extra += "OFFEND>" + ln[:70] + " "
+        print(f"[{i+1}/{len(tids)}] {'PASS' if all(checks.values()) else 'FAIL'} " + extra + " "
               f"ratio={results[-1].get('ratio')} {sorted(k for k,v in checks.items() if not v)}", flush=True)
     graded = [r for r in results if "checks" in r]
     cold = [r for r in results if r.get("followup_cold")]

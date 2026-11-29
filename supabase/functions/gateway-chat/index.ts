@@ -1376,6 +1376,23 @@ function structureRegisterSSE(src: ReadableStream<Uint8Array>, flattenBullets = 
   });
 }
 
+// v383b: apply the structure register to FULL TEXT (pass-2 revision bodies — self-check,
+// credential scrub, length condense — which bypass the SSE transform above).
+function applyStructureRegister(text: string, flattenBullets: boolean): string {
+  let out = "", fence = false;
+  for (const ln of text.split("\n")) {
+    if (ln.trim().startsWith("```")) fence = !fence;
+    let rep = ln;
+    if (!fence) {
+      const hm = ln.match(/^#{1,6}\s+(.*)$/);
+      if (hm && hm[1].trim()) rep = "**" + hm[1].trim() + "**";
+      else if (flattenBullets) { const bm = ln.match(/^(\s*)[-*]\s+(.*)$/); if (bm) rep = bm[2]; }
+    }
+    out += rep + "\n";
+  }
+  return out.replace(/\n+$/, "");
+}
+
 function openAIStreamFilter(src: ReadableStream<Uint8Array>, model: string): ReadableStream<Uint8Array> {
   const enc = new TextEncoder(), dec = new TextDecoder();
   const id = "chatcmpl-" + crypto.randomUUID().replace(/-/g, "").slice(0, 24), created = Math.floor(Date.now() / 1000);
@@ -4001,15 +4018,21 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // when no similar history exists.
     let structCal = "";
     if (!apiKeyMode && userId && token) {
-      try {
-        const r377 = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nearest_history_structure`, {
-          method: "POST",
-          headers: { "apikey": Deno.env.get("SUPABASE_ANON_KEY") ?? "", "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
-          body: JSON.stringify({ p_user: userId, p_query: String(userQuery).slice(0, 800) }),
-          signal: AbortSignal.timeout(4_000)
-        });
-        if (r377.ok) { const v377 = (await r377.text()).trim().replace(/^"|"$/g, ""); if (v377 === "prose" || v377 === "structured") structCal = v377; }
-      } catch { /* trained default */ }
+      // v383: 8s timeout + one retry — under replay load (back-to-back rows persisting
+      // turns) the 4s single attempt timed out silently and the default register ran,
+      // failing memory-on rows. The calibration result is surfaced in x_research.detail.
+      for (let att377 = 0; att377 < 2 && !structCal; att377++) {
+        try {
+          const r377 = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/nearest_history_structure`, {
+            method: "POST",
+            headers: { "apikey": Deno.env.get("SUPABASE_ANON_KEY") ?? "", "Authorization": `Bearer ${token}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ p_user: userId, p_query: String(userQuery).slice(0, 800) }),
+            signal: AbortSignal.timeout(8_000)
+          });
+          if (r377.ok) { const v377 = (await r377.text()).trim().replace(/^"|"$/g, ""); if (v377 === "prose" || v377 === "structured") structCal = v377; }
+        } catch { /* retry once, then trained default */ }
+      }
+      if (structCal) researchDetail = (researchDetail ? researchDetail + " " : "") + "structcal:" + structCal;
     }
     const BANDS = ["600 and 1,200 characters", "1,000 and 2,600 characters", "1,800 and 4,000 characters"];
     capped.push({ role: "system", content: "LENGTH REGISTER (trained on the user's own Perplexity history, " + BANDS.length + " classes): aim for a TOTAL answer length between " + BANDS[lp.cls] + " — the user's prior assistant consistently produced answers in this band for questions like this one. Do not pad beyond the band; do not cut substance to go under it. " + (lenReg ? "For this simple lookup, lead with the direct answer in the first sentence." : "") });
@@ -4258,7 +4281,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       userQuery: String(userQuery), timeoutMs: budget
                     });
                     if (sc.applied !== "none" && sc.text.trim().length >= 40) {
-                      const scText = unwindDoubleEncodedUrls(sc.text);
+                      const scText = applyStructureRegister(unwindDoubleEncodedUrls(sc.text), structCal === "prose");
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: scText })}\n\n`));
                       finalText = scText.trim();
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_selfcheck: { applied: sc.applied, before: sc.issues_before.map((i) => i.kind), after: sc.issues_after.map((i) => i.kind), note: sc.note } })}\n\n`));
@@ -4306,7 +4329,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       body: JSON.stringify({
                         messages: [
                           { role: "system", content: "You condense research answers to a target length without losing substance." },
-                          { role: "user", content: "Condense the ANSWER below to roughly " + BAND_MAX_S + " characters. PRESERVE: every figure, date, and name; every [N] citation marker with its sentence; the answer's core conclusions. CUT: repetition, padding, throat-clearing, redundant examples, and over-long background. Keep 2-4 headings maximum. Output ONLY the condensed answer.\n\nANSWER:\n" + bodyS.slice(0, 24000) }
+                          { role: "user", content: "Condense the ANSWER below to roughly " + BAND_MAX_S + " characters. PRESERVE: every figure, date, and name; every [N] citation marker with its sentence; the answer's core conclusions. CUT: repetition, padding, throat-clearing, redundant examples, and over-long background. " + (structCal === "prose" ? "Write flowing PROSE — no headings, no bullet lists." : "Keep 2-4 headings maximum.") + " Output ONLY the condensed answer.\n\nANSWER:\n" + bodyS.slice(0, 24000) }
                         ], purpose: "general", model: finalModel, reasoning_effort: "low", max_tokens: 2500
                       }),
                       signal: AbortSignal.timeout(45_000)
@@ -4315,7 +4338,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       const d363s = await r363s.json().catch(() => null);
                       const c363s = String(d363s?.choices?.[0]?.message?.content || "").trim();
                       if (c363s.length > 300 && c363s.length < bodyS.length * 0.75) {
-                        const newTextS = c363s + finalText.slice(bodyS.length);
+                        const newTextS = applyStructureRegister(c363s, structCal === "prose") + finalText.slice(bodyS.length);
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: newTextS })}\n\n`));
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_len_condensed: { before: bodyS.length, after: c363s.length, band: BAND_MAX_S, path: "stream" } })}\n\n`));
                         finalText = newTextS;

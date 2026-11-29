@@ -54,6 +54,16 @@ Deno.serve(async (req) => {
       return json({ ok: true, signed_out: n }, 200, cors);
     }
     if (bodyJson.action === "csv_export") { await audit("csv_export", String(bodyJson.tab || "")); return json({ ok: true }, 200, cors); }
+    // v383 ANOMALY RULES (enterprise batch 2): console-editable thresholds, every save audited.
+    if (bodyJson.action === "save_anomaly_rules" && bodyJson.rules && typeof bodyJson.rules === "object") {
+      const clean: Record<string, unknown> = {};
+      const num = (k: string, d: number) => { const v = Number((bodyJson.rules as any)[k]); if (Number.isFinite(v) && v > 0) clean[k] = v; else clean[k] = d; };
+      num("cost_mult", 3); num("cost_floor", 2); num("burst_mult", 5); num("burst_floor", 30); num("warden_fail", 5);
+      clean.new_device = (bodyJson.rules as any).new_device !== false;
+      const up = await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { method: "PATCH", headers: H, body: JSON.stringify({ value: JSON.stringify(clean), updated_at: new Date().toISOString() }) });
+      await audit("save_anomaly_rules", "anomaly_rules", { rules: clean, ok: up.ok });
+      return json({ ok: up.ok, rules: clean }, 200, cors);
+    }
     await audit(bodyJson.user ? "console_load_dossier" : "console_load", String(bodyJson.user || ""), { tab_hint: true });
 
     // analytics: signups + activity by day (last 30 days)
@@ -102,11 +112,14 @@ Deno.serve(async (req) => {
     }
     }
     // v382 ENTERPRISE BATCH: audit trail + active sessions
-    const [auditLog, activeSessions] = await Promise.all([
+    const [auditLog, activeSessions, anomalies] = await Promise.all([
       rpc("admin_audit_log", { p_limit: 200 }),
       rpc("admin_active_sessions"),
+      rpc("admin_anomalies"),
     ]);
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions }, 200, cors);
+    let anomalyRules: any = {};
+    try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }
