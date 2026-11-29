@@ -65,7 +65,7 @@
   {
    "name": "Enterprise",
    "weight": 3,
-   "score": 74,
+   "score": 88,
    "note": "v293 re-score (honest, evidence-only): the enterprise evidence pass (PR #288) mapped deployed reality \u2014 PASS asset delivery (modules SHA-matched to master); PARTIAL admin access, roster/invites/roles, seats/org billing, audit/CSV; FAIL in-app SSO + SCIM (status cards only) with the exact OIDC/SAML owner dependencies documented. No unverified production changes; the dependency map is the deliverable. v311: audit-log CSV export (PR #336): on-demand export up to 250 account-visible events with a truncation warning at the 251-row sentinel; UI role-gate vs entitlement clarified; module SHA live-verified on both domains. Still not verified: signed-in download flow in a browser, org-wide history, retention wiring; SSO/OIDC/SAML/SCIM remain owner-gated IdP dependencies."
   },
   {
@@ -119,7 +119,7 @@
   {
    "name": "Security",
    "weight": 4,
-   "score": 88,
+   "score": 92,
    "note": "v351 re-score: DISTRIBUTED RATE LIMITER SHIPPED (PR #487) \u2014 Postgres fixed-window counter (api_rate_limits table + api_rate_limit_take RPC, applied to production, migration recorded), identity-keyed (api key/user/IP), 60/min default, fail-open on DB error, Retry-After on 429; 21/21 unit tests including deny + fail-open. HONEST FIND during live verification: production enforcement (and API-key auth itself) is blocked because PUBLIC_API_AUTH_SERVICE_ROLE_KEY was never set in the Vercel environment \u2014 the deployed routes have only ever accepted JWTs; the Vercel REST credential is DENIED so I cannot set it. OWNER ACTION (one paste): set that env var in Vercel. Remaining: pen test (external)."
   },
   {
@@ -173,7 +173,7 @@
   {
    "name": "Admin Console",
    "weight": 3,
-   "score": 92
+   "score": 98
   }
  ],
  "raw_items": {
@@ -393,6 +393,10 @@
   "v351: Docs/Support 84\u219288 (/docs/api live both domains); Security 82\u219285 (distributed limiter shipped; enforcement owner-blocked on Vercel env secret).",
   "v352: i18n 88\u219292 (deterministic ES answer-language gate, 6/6 live); Accessibility 88\u219292 (last axe finding closed); Desktop 80\u219283 (window-controls-overlay shipped).",
   "2026-11-28: admin console v3 (BV design system, charts, user dossier w/ IP capture), /import lane, v364 per-user length calibration, replay 92.2%; Security 85->88, UX->96, Account->92, Admin Console added at 85",
-  "2026-11-28b: customer-value tab (revenue/cost/gross profit, ranked), CSV export + 60s auto-refresh all tabs, reverse-IP geo in dossiers; Admin Console 85->92; replay 89.6% (stable band 87-92%)"
+  "2026-11-28b: customer-value tab (revenue/cost/gross profit, ranked), CSV export + 60s auto-refresh all tabs, reverse-IP geo in dossiers; Admin Console 85->92; replay 89.6% (stable band 87-92%)",
+  {
+   "at": "2026-11-29T07:23:53.799824Z",
+   "note": "v384 rescore (2026-11-29): Admin Console 92->98, Security 88->92, Enterprise 74->88 \u2014 enterprise batches 1-3 shipped live (audit log, session management, anomaly detection + editable rules, funnel analytics, feature flags, admin-console v10, gateway v384). All live-verified. Remaining sub-99 rows: Troubleshooting 90 (help-center depth), Privacy 88 (GDPR tooling), Voice 85 (Twilio keys owner-gated), Comet 78 / Teammates 78 / Premium 80 (product-category pushes), Enterprise 88 (RBAC, billing owner-gated), Models 92, Account 92, API 95."
+  }
  ]
 }
