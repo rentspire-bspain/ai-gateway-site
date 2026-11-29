@@ -93,7 +93,16 @@ Deno.serve(async (req) => {
       try {
         const ips = ((detail.dossier || {}).ips || []).map((x: any) => String(x.ip || "")).filter((x: string) => /^\d+\.\d+\.\d+\.\d+$/.test(x)).slice(0, 8);
         if (ips.length) {
-          const geo = await (await fetch(`http://ip-api.com/batch?fields=status,country,regionName,city,isp,org,query`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ips), signal: AbortSignal.timeout(6_000) })).json().catch(() => []);
+          // E02 triage 2026-11-29: ip-api.com free tier is HTTP-only (HTTPS returns 403); switched to
+          // https://ipwho.is (HTTPS, free, no key), responses mapped to the original ip-api field
+          // shape so consumers are unchanged. Best-effort enrichment, never blocks the dossier.
+          const geo = (await Promise.all(ips.map((ip: string) =>
+            fetch(`https://ipwho.is/${ip}`, { signal: AbortSignal.timeout(6_000) })
+              .then((r: any) => r.json()).catch(() => null)
+          ))).filter(Boolean).map((g: any) => g && g.success ? {
+            status: "success", country: g.country, regionName: g.region, city: g.city,
+            isp: g.connection?.isp ?? "", org: g.connection?.org ?? "", query: g.ip,
+          } : null)).filter(Boolean);
           if (Array.isArray(geo)) (detail.dossier as any).geo = geo;
         }
       } catch { /* enrichment never blocks the dossier */ }
