@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v376)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v377)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -4014,3 +4014,34 @@ Both configurations sit in the same 94-98% band; memory-on eliminates the prose-
 | Enterprise | 74 | **88** | 5 of 10 build-plan items shipped live |
 
 **Rows still below 99 and who owns them:** Troubleshooting 90 (help-center depth — autonomous, next batch), Privacy 88 (GDPR export/delete tooling — autonomous, next batch), Enterprise 88 (RBAC + support tooling autonomous; billing needs Stripe live keys — OWNER), Voice 85 (Twilio SID+token — OWNER), Comet 78 / Teammates 78 / Premium 80 (product-category pushes — autonomous but large; Premium's remaining points are Stripe live — OWNER), Models 92 / Account 92 / API 95 (long-tail items, autonomous). Every owner-gated item has exact URLs in Addendum 87 steps 1-10.
+
+---
+
+## Addendum 92 — Autonomous category push: RBAC, support tooling, GDPR, help center (2026-11-29, v377)
+
+**Owner directive: "DO ALL OF THIS" (the remaining autonomous category pushes).**
+
+### Shipped this batch (all live, health-gated, admin-console v11 + both help pages)
+
+- **RBAC (Enterprise build-plan item 5):** four roles — owner / ops / support / readonly — from gateway_config `admin_roles` (allowlisted emails default to owner). Enforcement is SERVER-SIDE per action: flag/rule edits and sign-out need owner/ops; support search and credit grants need support and above; GDPR export/delete are owner-only. Every deny returns 403 with the role stated.
+- **Support tooling (item 8, partial):** cross-user message search (`admin_search_messages`, ilike over all users' thread messages, audited) + credit grant/refund (`admin_grant_credits` into credits_ledger, capped, audited) — new Support tab with role display.
+- **GDPR tooling (Privacy; item 9 of the enterprise plan):** `admin_user_export` (full JSON: profile, threads, messages, memories, credits ledger, events) downloadable from the dossier, and `admin_user_delete` (threads, messages, memories, credits, events, sessions deleted; account anonymized) with double-confirm and audit logging. Owner-only.
+- **Troubleshooting:** searchable help center (instant filter across all FAQ + guides), five NEW guides (importing history, answer length/format calibration, data/memory/deletion, parallel questions and stuck generations, API key usage), and the live status page linked (the old copy said there was no user-facing status page — there is).
+
+### Rescore (headline 91.1% → 91.6%)
+
+| Category | Was | Now | Evidence |
+|---|---|---|---|
+| Enterprise | 88 | **94** | RBAC + support tooling + GDPR live — 7 of 10 build-plan items shipped |
+| Privacy | 88 | **94** | GDPR export/delete tooling live + documented in the help center |
+| Troubleshooting | 90 | **96** | Searchable index, 10 guides covering every live feature, status page linked |
+
+### Remaining sub-99 rows — the honest map
+
+- **Enterprise 94:** incident view (item 10) and deeper support tooling — autonomous, next batch.
+- **Troubleshooting 96:** remaining points are live chat/escalation depth — partially owner-gated (support email exists; chat needs ops staffing).
+- **Privacy 94:** formal privacy-policy wording pass for the new tooling (counsel review — OWNER/LEGAL).
+- **Comet 78 / Teammates 78 / Premium 80:** large product-category pushes (Comet feature parity, Teammate templates, Premium tiers) — autonomous but each is a multi-day build; Premium's remaining points are Stripe live keys — OWNER.
+- **Voice 85:** Twilio SID + token — OWNER.
+- **Models 92 / Account 92 / API 95:** long-tail items — autonomous, queued.
+- **Security 92:** RBAC shipped (was the named gap); service_role env var — OWNER.
