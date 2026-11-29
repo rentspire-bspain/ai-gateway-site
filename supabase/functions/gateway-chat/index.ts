@@ -2522,7 +2522,7 @@ Question: "${userQuery}"`;
             // v121 SPEED: tighter timeouts — a slow first call fails fast into the "fast"-effort retry
             // instead of burning 30-45s. (First call at the routed effort; retry always at "fast".)
             let pRes: Response | null = await agentCall(intent.complexity === "extreme" ? 22_000 : 18_000).catch((e) => { researchDetail = `first:${String(e).slice(0, 80)}`; return null; }); // v378: extreme 30s->22s (TTFB guard — deep rows must reach the writer by ~40s)
-            if ((!pRes || !pRes.ok) && timeOk(20_000)) { // v379 TTFB guard: skip the slow-lane retry entirely once 20s elapsed
+            if (!pRes || !pRes.ok) { // v380: v379 20s gate starved deep rows (replay 92.9 — research quality loss) — reverted
               if (pRes) researchDetail = `first:HTTP ${pRes.status}`;
               await new Promise((r) => setTimeout(r, 2000));
               // v88: the retry drops to "fast" effort — a long comparative prompt at "low" can exceed the timeout twice in a row
@@ -2577,7 +2577,7 @@ Question: "${userQuery}"`;
               // v98 ZERO-RESULT RETRY (hou05): a run that returned text but ZERO search results ("Finished query, but no useful search results")
               // is unverified model knowledge. Retry once with a search-forcing reformulation; if still empty, discard the text
               // and fall through to the free sources instead of answering as if it were researched.
-              if (pText && pCitations.length === 0 && !imageAttach && timeOk(26_000)) { // v379: 45s->26s — hard pre-writer cap — TTFB guard (replay latency failures >45s first token)
+              if (pText && pCitations.length === 0 && !imageAttach && timeOk(40_000)) { // v380: v379 26s gate starved deep rows — relaxed to 40s — TTFB guard (replay latency failures >45s first token)
                 researchDetail = (researchDetail ? researchDetail + " " : "") + "zero_results:retry";
                 const retryRes = await agentCall(18_000, effort === "fast" ? "low" : effort, `Use web search and cite sources. Find current, specific facts for: ${String(researchQuery).slice(0, 300)}`).catch(() => null); // v376: 25s->18s (TTFB guard)
                 if (retryRes && retryRes.ok) {
