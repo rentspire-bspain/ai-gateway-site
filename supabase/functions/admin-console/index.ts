@@ -24,6 +24,11 @@ Deno.serve(async (req) => {
     if (!me.ok) return json({ error: "invalid token" }, 401, cors);
     const user = await me.json();
     const email = String(user.email || "").toLowerCase();
+    // v387c FIX (found by live eval-bot verification 2026-11-29): the v385 RBAC block used
+    // H before its const declaration (temporal dead zone) — every admin load threw
+    // "Cannot access 'H' before initialization" and 500ed the console. H now declared
+    // before first use. This was the owner-visible "bugging out like crazy" defect.
+    const H = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
     // 2) check the admin allowlist in gateway_config
     const cfg = await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.admin_emails`, { headers: { apikey: SERVICE, Authorization: `Bearer ${SERVICE}` } })).json();
     const admins: string[] = (() => { try { return JSON.parse(String((cfg[0] || {}).value || "[]")); } catch (_e) { return []; } })();
@@ -36,7 +41,6 @@ Deno.serve(async (req) => {
     try { myRole = String((JSON.parse(String((rolesCfg[0] || {}).value || "{}")) || {})[email] || "owner"); } catch (_e) { /* owner */ }
     const can = (...r: string[]) => r.includes(myRole);
     const adminRoles = (() => { try { return JSON.parse(String((rolesCfg[0] || {}).value || "{}")) || {}; } catch (_e) { return {}; } })();
-    const H = { apikey: SERVICE, Authorization: `Bearer ${SERVICE}`, "Content-Type": "application/json" };
 
     // v382 ENTERPRISE AUDIT LOG (owner directive: first enterprise-console batch): every
     // admin action lands in the append-only audit_events table (RLS on, no policies —
@@ -180,7 +184,7 @@ Deno.serve(async (req) => {
     // resolves independently; failures come back as [] with the error logged in
     // source_errors so the UI degrades one tab at a time instead of dying.
     const safe = async <T,>(p: Promise<T>): Promise<T | []> => { try { return await p; } catch (_e) { return []; } };
-    const [auditLog, activeSessions, anomalies, funnel, incidents, deploys, billing] = await Promise.all([
+    const [auditLog, activeSessions, anomalies, funnel, incidents, billing, deploys] = await Promise.all([
       safe(rpc("admin_audit_log", { p_limit: 200 })),
       safe(rpc("admin_active_sessions")),
       safe(rpc("admin_anomalies")),
