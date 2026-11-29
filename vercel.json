@@ -36,11 +36,10 @@
         "X-Content-Type-Options": "nosniff",
         "X-Frame-Options": "DENY",
         "Referrer-Policy": "strict-origin-when-cross-origin",
-        "Permissions-Policy": "camera=(), microphone=(self), geolocation=()",
+        "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()",
         "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'none'; form-action 'self'; upgrade-insecure-requests",
         "Strict-Transport-Security": "max-age=63072000; includeSubDomains",
         "Origin-Agent-Cluster": "?1",
-        "Permissions-Policy": "camera=(), microphone=(self), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), interest-cohort=()",
         "X-Permitted-Cross-Domain-Policies": "none",
         "Cross-Origin-Opener-Policy": "same-origin",
         "Cross-Origin-Resource-Policy": "same-origin"
@@ -133,13 +132,37 @@
       "src": "/status",
       "dest": "/api/bv-render?page=status"
     },
-        {
-      "src": "/(support|quickstart|changelog|billing-guide)/?$",
-      "dest": "/api/bv-render?page=$1"
-    },
-{
+    {
       "src": "/status/$",
       "dest": "/api/bv-render?page=status"
+    },
+    {
+      "src": "/support",
+      "dest": "/api/bv-render?page=support"
+    },
+    {
+      "src": "/support/$",
+      "dest": "/api/bv-render?page=support"
+    },
+    {
+      "src": "/quickstart",
+      "dest": "/api/bv-render?page=quickstart"
+    },
+    {
+      "src": "/quickstart/$",
+      "dest": "/api/bv-render?page=quickstart"
+    },
+    {
+      "src": "/changelog/$",
+      "dest": "/api/bv-render?page=changelog"
+    },
+    {
+      "src": "/billing-guide",
+      "dest": "/api/bv-render?page=billing-guide"
+    },
+    {
+      "src": "/billing-guide/$",
+      "dest": "/api/bv-render?page=billing-guide"
     },
     {
       "src": "/es/help/?",
@@ -168,9 +191,6 @@
     {
       "src": "/es/offline/?",
       "dest": "/api/bv-render?page=es-offline"
-    },
-    {
-      "handle": "filesystem"
     }
   ],
   "headers": [
