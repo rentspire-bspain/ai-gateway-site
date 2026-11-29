@@ -2041,7 +2041,12 @@ Question: "${userQuery}"`;
     }
     if (!creditTier) creditTier = { min: 5, max: 5 };  // legacy default: 5 (search tier)
     const creditCost = creditTier.max;   // reserve = tier max; settle = actual (<= max)
-    const chargeable = !incognito && !FREE_PURPOSE.has(String(purpose || ""));
+    // v395 UNLIMITED @SPAINCOS.COM (owner directive 2026-11-30: "GIVE UNLIMITED CREDITS
+    // TO ANY @SPAINCOS.COM EMAIL"): internal-domain emails bypass the credit reserve and
+    // the daily spend ceiling entirely — no ledger rows, no 402s, no caps. The daily-cap
+    // exemption below is kept for clarity.
+    const UNLIMITED_DOMAIN = /@spaincos\.com$/i.test(String(userEmail || ""));
+    const chargeable = !incognito && !FREE_PURPOSE.has(String(purpose || "")) && !UNLIMITED_DOMAIN;
     // v234 PER-USER DAILY SPEND CEILING (owner directive 2026-11-15): every non-exempt user
     // (external Boundview-style accounts; the site is invite-only today) gets a daily
     // model+research cost ceiling, tracked in user_daily_spend and checked BEFORE credits
@@ -2052,7 +2057,7 @@ Question: "${userQuery}"`;
     // call-model's user_id attribution. Fails OPEN (table unreachable = no cap) so a
     // billing-infra hiccup can never break chat.
     const DAILY_SPEND_CEILING_USD = Number(Deno.env.get("DAILY_SPEND_CEILING_USD") || "3");
-    const CAP_EXEMPT = ["bspain@spaincos.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase());
+    const CAP_EXEMPT = UNLIMITED_DOMAIN || ["bspain@spaincos.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase());
     const MODE_COST_EST: Record<string, number> = { quick: 0.002, search: 0.01, deep: 0.15, agent: 0.12 };
     const requestCostEst = MODE_COST_EST[requestMode] ?? (model_council === true ? 0.03 : 0.01);
     if (chargeable && !CAP_EXEMPT && userId) {
