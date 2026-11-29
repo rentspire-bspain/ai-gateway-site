@@ -114,8 +114,22 @@ Deno.serve(async (req) => {
       const ins = await fetch(`${SB}/rest/v1/org_allowlist`, { method: "POST", headers: H, body: JSON.stringify({ email: em }) });
       const okIns = ins.ok || ins.status === 409;
       const up = await fetch(`${SB}/rest/v1/invite_requests?email=eq.${encodeURIComponent(em)}`, { method: "PATCH", headers: H, body: JSON.stringify({ status: "approved" }) });
-      await audit("approve_invite", em, { allowed: okIns, request_updated: up.ok });
-      return json({ ok: okIns && up.ok }, 200, cors);
+      // v393 SELF-SERVE APPROVAL EMAIL: the moment the owner approves, the new user
+      // gets their 6-digit sign-in code by email (auth-email-relay — the same path the
+      // site's "Send email code instead" uses; verify auto-creates their account).
+      let emailed = false;
+      if (okIns) {
+        try {
+          const em2 = await fetch(`${SB}/functions/v1/auth-email-relay`, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "send", email: em }),
+            signal: AbortSignal.timeout(20_000),
+          });
+          emailed = em2.ok;
+        } catch (_e) { /* the user can still request a code from the site */ }
+      }
+      await audit("approve_invite", em, { allowed: okIns, request_updated: up.ok, sign_in_code_emailed: emailed });
+      return json({ ok: okIns && up.ok, sign_in_code_emailed: emailed }, 200, cors);
     }
     if (bodyJson.action === "deny_invite" && bodyJson.email) {
       if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
