@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -3778,11 +3778,15 @@ window.__guestRemaining = null;
     try {
       const bar = document.createElement("div");
       bar.id = "guestBar";
-      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(91,140,255,0.14);border-bottom:1px solid rgba(91,140,255,0.4);color:var(--fg,#E8ECF4);font-size:13px;padding:6px 14px;text-align:center";
+      // v389 GUEST BAR FIX (owner report): solid high-contrast background, and the page is
+      // padded DOWN by the bar's height so nothing is covered.
+      const BAR_H = 36;
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#1F4FD8;border-bottom:2px solid #FFD666;color:#fff;font-size:13.5px;font-weight:600;padding:" + Math.round((BAR_H-20)/2) + "px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.35)";
+      try { document.body.style.paddingTop = BAR_H + "px"; const app = document.getElementById("app") || document.body; } catch (e) {}
       bar.innerHTML = 'Guest mode — up to <b>5 questions a day</b>. <a href="#" id="guestSignup" style="text-decoration:underline">Create an account</a> to keep your threads and get more.';
       document.body.appendChild(bar);
       const su = bar.querySelector("#guestSignup");
-      if (su) su.onclick = (ev) => { ev.preventDefault(); window.__guest = false; const o2 = document.getElementById("authOverlay"); if (o2) o2.style.display = "flex"; };
+      if (su) su.onclick = (ev) => { ev.preventDefault(); window.__guest = false; try { document.body.style.paddingTop = ""; } catch (e) {} const gb = document.getElementById("guestBar"); if (gb) gb.remove(); const o2 = document.getElementById("authOverlay"); if (o2) o2.style.display = "flex"; };
     } catch (e) {}
     try { const c = document.querySelector(".composer textarea"); if (c) c.focus(); } catch (e) {}
   };
@@ -5346,9 +5350,13 @@ async function performSearchInner(query) {
   }
   
   // Check auth
+  // v389 GUEST GATE FIX (owner report 2026-11-29: "NO SIGN UP/LOGIN errors"): guest mode
+  // was never consulted here — every guest ask died with "Sign in required" before the
+  // send path (which fully supports guest asks with the gateway-enforced daily cap).
   const wasSignedIn = !!currentUser;
   const authed = await checkAuth();
-  if (!authed) {
+  const guestActive = window.__guest === true && !wasSignedIn;
+  if (!authed && !guestActive) {
     // never a silent no-op: show the gate AND say why where the answer would have rendered
     const msg = wasSignedIn ? AuthGuard.EXPIRED_MSG : "Sign in to ask a question.";
     AuthGuard.expire(msg);

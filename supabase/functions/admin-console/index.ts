@@ -124,6 +124,14 @@ Deno.serve(async (req) => {
       await audit("deny_invite", em, { request_updated: up.ok });
       return json({ ok: up.ok }, 200, cors);
     }
+    // v390 T1 SELF-TEST (owner directive 2026-11-29): pings every source the console
+    // loads (16 sources: all backing RPCs, gateway_config, auth.sessions) with latency.
+    // Any P1 regression (dropped/renamed RPC) shows here in seconds instead of a dead tab.
+    if (bodyJson.action === "selftest") {
+      const rows = await (await fetch(`${SB}/rest/v1/rpc/admin_selftest`, { method: "POST", headers: H, body: "{}" })).json().catch(() => []);
+      await audit("console_selftest", "admin-console", { sources: (rows || []).length, failed: (rows || []).filter((x: any) => !x.ok).length });
+      return json({ ok: true, results: rows || [] }, 200, cors);
+    }
     // v383 ANOMALY RULES (enterprise batch 2): console-editable thresholds, every save audited.
     if (bodyJson.action === "save_anomaly_rules" && bodyJson.rules && typeof bodyJson.rules === "object") {
       if (!can("owner", "ops")) return json({ error: "forbidden for role " + myRole }, 403, cors);
