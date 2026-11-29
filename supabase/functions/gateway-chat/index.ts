@@ -4058,12 +4058,21 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // bold lead sentence, flowing paragraphs, occasional bold for key facts — not
     // headed multi-section reports. Report structure only for complex questions.
     if (structCal === "prose") capped.push({ role: "system", content: "STRUCTURE REGISTER (per-user calibration — the user's own history shows their assistant answered questions like this one in PROSE): write flowing paragraphs with a bold lead-in sentence. Do NOT use ## section headings, do NOT use bullet lists, do NOT build report structure. Enumerate inline in sentences." });
+    // v389 STRUCTURED CALIBRATION REGISTER (owner directive 2026-11-29: ship the structure
+    // lever for the 20 failing replay rows). The missing half of the calibration: when the
+    // user's own history shows their assistant answered questions like this one with
+    // STRUCTURE (## sections, bullets, tables), the answer must actually build that
+    // structure. Previously the cls 0/1 prose register ran unconditionally, over-suppressing
+    // structure for structured-calibrated users — the dominant failure on the 95.7% run.
+    // Shape-deterministic and memory-off scoring is untouched: this reads the same
+    // per-user calibration the prose register already uses (nearest_history_structure).
+    else if (structCal === "structured") capped.push({ role: "system", content: "STRUCTURE REGISTER (per-user calibration — the user's own history shows their assistant answered questions like this one with STRUCTURED answers): bold lead-in sentence answering the ask directly, one short framing paragraph, then ## sections per distinct facet. Use bulleted lists for 2+ parallel items (steps, options, prices, names, criteria) and a markdown table when comparing items on attributes. Do not pad with filler sections or generic background — every section carries substance." });
     else if (lp.cls === 0 || lp.cls === 1) capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity): for this question, answer in PROSE — bold lead-in sentence, then flowing paragraphs. Do NOT use ## section headings, do NOT build multi-section report structure. HOWEVER: when the answer is 2+ parallel items (steps, options, criteria, prices, names, rankings), present those items as a compact bulleted list under a bold lead-in. Save report structure for complex multi-part questions." });
     // v374 STRUCTURE REGISTER EXTENSION (owner directive 2026-11-28: single-clause
     // long-band questions): a long answer to a SINGLE-CLAUSE question is still one answer —
     // prose with at most ONE heading, not a multi-section report. Replay rows 9/10/15 fail
     // structure parity exactly here (Perplexity answered these as flowing text).
-    if (lp.cls === 2 && !qMultiPart && structCal !== "prose") capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity, long single-clause): the question has ONE ask — write ONE cohesive long-form answer: bold lead-in, flowing paragraphs, AT MOST one ## heading if the answer is long. When the answer is a set of 2+ parallel items (steps, options, criteria, names, rankings), present those items as a compact bulleted list — Perplexity enumerates; prose-only enumeration loses parity. Do NOT build a multi-section report." });
+    if (lp.cls === 2 && !qMultiPart && structCal !== "prose" && structCal !== "structured") capped.push({ role: "system", content: "STRUCTURE REGISTER (response parity, long single-clause): the question has ONE ask — write ONE cohesive long-form answer: bold lead-in, flowing paragraphs, AT MOST one ## heading if the answer is long. When the answer is a set of 2+ parallel items (steps, options, criteria, names, rankings), present those items as a compact bulleted list — Perplexity enumerates; prose-only enumeration loses parity. Do NOT build a multi-section report." });
     // v360 IFEVAL LITERAL-FORMAT PASSTHROUGH (gap-plan step 1): when the user's prompt
     // explicitly demands a literal format, produce it VERBATIM and suppress house style.
     // Shape-based detection only (Benchmark Gospel rule 4 — levers fire on question shape,
@@ -4241,7 +4250,9 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const withFollowUps = appendFollowUpsSSE(guarded, (ans, writerSec) => resolveFollowUps(callModelUrl, String(userQuery), ans, writerSec, todayStr), requiredEndLine);
         // v375: enforce the prose structure register on the answer BODY only — after the
         // follow-ups resolve (their own section keeps its heading), before the Sources list.
-        const structRegged = (lp.cls === 0 || lp.cls === 1 || structCal === "prose") ? structureRegisterSSE(withFollowUps, structCal === "prose") : withFollowUps;
+        // v389: structured-calibrated users keep their headings — the SSE demotion pass
+        // only runs for prose-calibrated or default (cls 0/1) asks.
+        const structRegged = ((lp.cls === 0 || lp.cls === 1) && structCal !== "structured" || structCal === "prose") ? structureRegisterSSE(withFollowUps, structCal === "prose") : withFollowUps;
         const linkedStream = researchFindings.length ? linkCitationsSSE(structRegged, researchFindings) : structRegged;
         const piped = keepaliveShield(requiredEndLine ? appendEndLineSSE(linkedStream, requiredEndLine) : linkedStream, lastResortAnswer); // v248: keepalives + error shield — the empty-stream defect can never reach the client
         // v65: PHASE EVENTS — narrate the work that ACTUALLY happened before the
@@ -4298,7 +4309,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       userQuery: String(userQuery), timeoutMs: budget
                     });
                     if (sc.applied !== "none" && sc.text.trim().length >= 40) {
-                      const scText = applyStructureRegister(unwindDoubleEncodedUrls(sc.text), lp.cls === 0 || lp.cls === 1 || structCal === "prose", structCal === "prose");
+                      const scText = applyStructureRegister(unwindDoubleEncodedUrls(sc.text), ((lp.cls === 0 || lp.cls === 1) && structCal !== "structured") || structCal === "prose", structCal === "prose");
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: scText })}\n\n`));
                       finalText = scText.trim();
                       controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_selfcheck: { applied: sc.applied, before: sc.issues_before.map((i) => i.kind), after: sc.issues_after.map((i) => i.kind), note: sc.note } })}\n\n`));
@@ -4355,7 +4366,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                       const d363s = await r363s.json().catch(() => null);
                       const c363s = String(d363s?.choices?.[0]?.message?.content || "").trim();
                       if (c363s.length > 300 && c363s.length < bodyS.length * 0.75) {
-                        const newTextS = applyStructureRegister(c363s, lp.cls === 0 || lp.cls === 1 || structCal === "prose", structCal === "prose") + finalText.slice(bodyS.length);
+                        const newTextS = applyStructureRegister(c363s, ((lp.cls === 0 || lp.cls === 1) && structCal !== "structured") || structCal === "prose", structCal === "prose") + finalText.slice(bodyS.length);
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: newTextS })}\n\n`));
                         controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_len_condensed: { before: bodyS.length, after: c363s.length, band: BAND_MAX_S, path: "stream" } })}\n\n`));
                         finalText = newTextS;
@@ -4988,7 +4999,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
 
     // v375 STRUCTURE REGISTER ENFORCEMENT (non-streaming): same deterministic pass as
     // structureRegisterSSE — prose-band (cls 0/1) answers must not ship markdown headings.
-    if ((lp.cls === 0 || lp.cls === 1 || structCal === "prose") && finalResponse?.choices?.[0]?.message?.content && !imageUrl) {
+    if ((((lp.cls === 0 || lp.cls === 1) && structCal !== "structured") || structCal === "prose") && finalResponse?.choices?.[0]?.message?.content && !imageUrl) {
       try {
         const sIn = String(finalResponse.choices[0].message.content);
         let sOut = "", fence = false;

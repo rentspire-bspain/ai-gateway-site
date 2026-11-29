@@ -67,7 +67,7 @@ a { color: var(--citation-text); }
 </style>
 </head>
 <body>
-<header><div class="hwrap"><h1>Superadmin Console</h1><div><span class="mut" id="who"></span>&nbsp;&nbsp;<button id="csv">Export CSV</button> <button id="refresh">Refresh</button> <button id="autorefresh" title="Auto-refreshes every 60 seconds">Auto: on</button> <button id="logout">Sign out</button></div></div></header>
+<header><div class="hwrap"><h1>Superadmin Console</h1><div><span class="mut" id="who"></span>&nbsp;&nbsp;<button id="csv">Export CSV</button> <button id="refresh">Refresh</button> <button id="selftest" style="margin-left:6px">Run self-test</button> <button id="autorefresh" title="Auto-refreshes every 60 seconds">Auto: on</button> <button id="logout">Sign out</button></div></div></header>
 <div id="login">
   <h2 style="font-family:var(--font-serif);font-size:24px;margin-bottom:8px">Admin sign-in</h2>
   <p class="mut" style="margin-bottom:16px;font-size:14px">Sign in with your admin account.</p>
@@ -339,6 +339,17 @@ document.addEventListener("DOMContentLoaded", async () => {
   };
   $("#logout").onclick = async () => { await sb.auth.signOut(); location.reload(); };
   $("#refresh").onclick = () => load();
+  // v390 T1: run-self-test button (16 sources, latency + pass/fail per source)
+  $("#selftest").onclick = async () => {
+    const btn = $("#selftest"); btn.textContent = "Testing…"; btn.disabled = true;
+    try {
+      const { st, d } = await adminAction({ action: "selftest" });
+      const res = st === 200 ? (d.results || []) : [];
+      const bad = res.filter(x => !x.ok);
+      alert(bad.length ? "SELF-TEST: " + bad.length + " of " + res.length + " sources FAILED:\n" + bad.map(x => x.source + " — " + x.detail).join("\n") : "SELF-TEST: all " + res.length + " sources healthy (" + Math.round(res.reduce((n,x)=>n+ +x.ms,0)/Math.max(1,res.length)) + "ms avg).");
+    } catch (e) { alert("Self-test error: " + String(e).slice(0, 150)); }
+    btn.textContent = "Run self-test"; btn.disabled = false;
+  };
   let AUTO = true, lastTab = () => $(".tab.on") ? $(".tab.on").dataset.t : "users";
   $("#autorefresh").onclick = () => { AUTO = !AUTO; $("#autorefresh").textContent = "Auto: " + (AUTO ? "on" : "off"); };
   setInterval(() => { if (AUTO && !document.hidden) { const t = curTab; const u = D && D.user_detail ? D.user_detail.user_id : null; load(u && t === "dossier" ? u : undefined).then(() => {}); } }, 60000);
