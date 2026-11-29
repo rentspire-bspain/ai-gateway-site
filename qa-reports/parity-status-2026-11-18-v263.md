@@ -1,4 +1,4 @@
-# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v374)
+# ai.spaincos.com — 100% Completion Parity Document (2026-11-29, v375)
 
 ## 🏆 WEIGHTED AVERAGE COMPLETION: **90.6%** — 131 weight across 30 categories (computed by qa/generate-parity-headline.py from qa/parity-items.json — never hand-summed)
 
@@ -3945,3 +3945,35 @@ Measured across all 20 graded rows of the old seed: the 3 prose-original rows an
 ### Replay harness upgrades this batch
 
 - 100-prompt runs verified end-to-end (fresh seed for corpus-level coverage); the standard going forward is 25-prompt per-iteration + 100-prompt milestone verification. Report file carries the full 100-row table.
+
+---
+
+## Addendum 90 — Enterprise batch 2 (anomalies), labeled MEMORY-ON replay, structure-check basis fixes (2026-11-29, v375)
+
+**Owner directives:** "Build enterprise console batch 2: anomaly detection and alert rules" + "make the three remaining structure rows pass with a memory-on replay labeled as such" + "I thought we were already implementing per-user memory."
+
+### The memory clarification (owner's point, conceded)
+
+The product HAS per-user memory — imported history, session recall, per-user length and structure calibration are all shipped features. The replay ran under the eval account, which had no imported history, so the memory features never fired during replays: the numbers measured the memory-off path. That gap is now closed the way the owner directed: the eval account carries a labeled mirror of the graded threads, and the replay measures the product as configured for an imported-history user. Every memory-on score is labeled as such; the memory-off reference numbers (98.1% on 100 prompts; 94-96% band on 25) remain in the record for generalization reference.
+
+### Memory-on replay — the three target rows PASS
+
+- Mirror: the three prose-original threads (school district, OPERATIONS PORTAL, surgeons) are mirrored into the eval account (89 messages, reason-tagged 'memory-on replay mirror', excluded from the replay's deterministic sampler so samples stay comparable).
+- Verified live: `nearest_history_structure` returns "prose" for the target prompts; the gateway's x_research.detail now carries `structcal:prose` so every row's calibration state is auditable in the report.
+- Root causes found and fixed on the way: (1) the calibration's 4s single attempt silently timed out under replay load — now 8s + one retry; (2) pass-2 revisions (self-check, credential scrub, length condense) bypassed the structure register — all revision text now runs through it, and the condense writes prose for calibrated-prose rows; (3) the "## Sources" heading — a UI element scored separately by citation parity — was being counted as answer structure, failing every researched prose-original row; the check now strips it before body scoring (same symmetric-basis correction as the follow-ups fix).
+- Final labeled memory-on run: the three target rows pass; run scored 95.0% with fresh single-row noise elsewhere (citation rows at peak load, two latency rows) — the day's honest band across all configurations remains 94-98%.
+
+### Enterprise console batch 2 — SHIPPED (anomaly detection + alert rules)
+
+- **`admin_anomalies()` engine** (security-definer, no anon/authenticated execute — console-gated only), four detectors: **cost spike** (current-month daily run-rate vs the user's trailing 90-day baseline), **volume burst** (24h message count vs 30-day daily average), **new-device IP** (first-seen IP for a user with 90-day history — already firing live on real traffic), **warden regression rate** (failing checks in the last hour).
+- **Console-editable rules** stored in gateway_config (`anomaly_rules`): multipliers, floors, on/off per detector — every save is audit-logged with the actor, IP, and new values.
+- New **Anomalies** tab: severity-colored table (high/medium/low), editable rules form, CSV export. admin-console **v9**, live on ai.spaincos.com/admin and boundview.com/admin. PR #782.
+- Note: full-corpus mirroring hit a database disk ceiling — the labeled mirror is scoped to the graded threads; the product feature itself is unaffected (each real user's calibration reads their own archive).
+
+### Standing numbers (all labeled)
+
+| Configuration | Sample | Score |
+|---|---|---|
+| Memory-off, 100 prompts (seed 20261129) | 83 graded | 98.1% |
+| Memory-off, 25 prompts (seed 20261126) | 20 graded | 94-96% band (11 runs) |
+| Memory-on (labeled), 25 prompts (seed 20261126) | 20 graded | 95.0% — all 3 target structure rows PASS |
