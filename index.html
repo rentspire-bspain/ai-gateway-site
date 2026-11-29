@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA=' ; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -4315,7 +4315,10 @@ function extractSources(text) {
 
 // v74: one pattern strips the model's "Suggested Follow-ups" section from the
 // visible answer AND feeds the related pills (heading may be ##–####, bold, colon).
-const FOLLOWUP_SECTION_RE = /\n?[ \t]*#{2,4}[ \t]*\**[ \t]*Suggested[ \t]+Follow[- ]?ups?\b[^\n]*(?:\n[\s\S]*)?$/i;
+// v392 (owner complaint 2026-11-29: "next steps results suck — nothing like Perplexity"):
+// the gateway often emits the section BOLD (**Suggested Follow-ups**) not as a ## heading —
+// the heading-only regex missed it and fell through to template garbage.
+const FOLLOWUP_SECTION_RE = /\n?[ \t]*(?:#{2,4}[ \t]*\**[ \t]*|\*\*)Suggested[ \t]+Follow[- ]?ups?\b[^\n]*(?:\n[\s\S]*)?$/i;
 function splitFollowups(answer) {
   const text = String(answer || "");
   const m = text.match(FOLLOWUP_SECTION_RE);
@@ -4368,25 +4371,43 @@ function generateRelated(query, answer) {
   // (a) the model's own suggested follow-ups win, used as written
   const suggested = extractSuggestedFollowups(answer);
   if (suggested) return suggested;
-  // (b) fallback (v361, owner complaint 2026-11-27: "next steps are generic and have no
-  // relevance to the prior response/chain"): when the model's own follow-ups are missing,
-  // ANCHOR the pills to this turn's query and answer instead of showing static templates.
-  const subject = String(query || "").replace(/[?.!]+$/, "").trim().split(/\s+/).slice(0, 7).join(" ");
+  // (b) fallback (v392 rewrite — owner complaint: template pills stuffing the raw prompt
+  // are "nothing like Perplexity"). Perplexity's related questions anchor to the ANSWER's
+  // entities. We build subjects from the answer's ## headings and bold phrases first;
+  // the raw query is only used as a last resort, lower-cased and trimmed.
+  const body = splitFollowups(String(answer || "")).body;
+  const entities = [];
+  const pushEnt = (t) => {
+    t = String(t || "").replace(/^#+\s*/, "").replace(/\*+/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[:\-–—]\s*$/, "").trim();
+    if (t && t.length >= 4 && t.length <= 60 && !entities.some(e => e.toLowerCase() === t.toLowerCase())) entities.push(t);
+  };
+  for (const m of body.matchAll(/^#{2,4}[ \t]+(.+)$/gm)) pushEnt(m[1]);
+  for (const m of body.matchAll(/\*\*([^*\n]{4,60})\*\*/g)) pushEnt(m[1]);
+  const ents = entities.slice(0, 3);
+  if (ents.length) {
+    const out = [];
+    if (ents[0]) out.push(`Tell me more about ${lowerFirst(ents[0])}`);
+    if (ents[1]) out.push(`What are the trade-offs of ${lowerFirst(ents[1])}?`);
+    if (ents[2]) out.push(`Compare ${lowerFirst(ents[2])} with the alternatives`);
+    if (out.length >= 2) return out;
+  }
+  const q = String(query || "").replace(/[?.!]+$/, "").trim();
+  const subject = q ? q.split(/\s+/).slice(0, 8).join(" ") : "";
   if (subject.length > 10) {
+    const s = subject.charAt(0) + subject.slice(1).toLowerCase();
     return [
-      `Go deeper: ${subject}`,
-      `What are the main risks or trade-offs with ${subject}?`,
-      `Give me a concrete example of ${subject}`,
-      `What changed recently about ${subject}?`
+      `Go deeper: ${s}`,
+      `What are the main risks or trade-offs with ${s}?`,
+      `Give me a concrete example of ${s}`
     ];
   }
   return [
     `Summarize the key points in a 5-row table`,
     `Rank the main risks and trade-offs by severity`,
-    `Build a step-by-step action plan with owners and dates`,
-    `Draft a one-page brief from the full answer`
+    `Build a step-by-step action plan with owners and dates`
   ];
 }
+function lowerFirst(t) { t = String(t || "").trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
 
 
 // v75: Perplexity-style citation chips. Builds one master source list
