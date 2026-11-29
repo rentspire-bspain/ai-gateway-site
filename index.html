@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' ; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA='  'sha256-+6Yp5Dj0RyND4BwJ69KBXEjmjYeMho5CUELmNB+8LC4=' 'sha256-1apJbOYkwNoBDpXZbLH9I8beGke7eUQ0QTU+dZstj/M=' 'sha256-qxcAnRUYb7hwQHKBTf6ysnZy94y/cYy++R12TBRc9xI='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -1932,8 +1932,16 @@ body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
       <button class="auth-btn" id="authVerify">Verify code</button>
       <button class="auth-btn-secondary" id="authBack">Back</button>
     </div>
+    <div id="authSignup" style="display:none">
+      <div class="auth-input-group">
+        <input class="auth-input" id="signupEmail" type="email" placeholder="you@boundview.com" autocomplete="email">
+      </div>
+      <button class="auth-btn" id="signupRequestBtn">Request invitation</button>
+      <button class="auth-link" id="signupBackBtn" type="button">Back to sign in</button>
+    </div>
     <div class="auth-error" id="authError"></div>
     <p class="auth-note">Invite-only access &mdash; we'll email a 6-digit code to authorized accounts.</p>
+      <button class="auth-link" id="createAccountBtn" type="button" style="margin-top:4px">Create an account</button>
     <button class="auth-btn-secondary" id="guestBtn" style="display:none;margin-top:14px">Try BoundView without an account</button>
     <div class="auth-conn-pitch" aria-label="Connected context overview">
       <p class="auth-conn-lead"><strong>Connected context:</strong> search live web sources alongside your own messages, files, and inbox &mdash; cited in every answer, user-owned under row-level security, deletable anytime.</p>
@@ -3644,6 +3652,7 @@ async function checkAuth() {
       const sub = document.querySelector(".auth-subtitle");
       if (sub) sub.textContent = "This site is private. Sign in with an authorized account.";
       authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {};
       return false;
     }
     currentUser = data.session.user;
@@ -3747,7 +3756,8 @@ const accountMenu = (function () {
   const row = document.getElementById("userRow");
   row.setAttribute("role", "button"); row.tabIndex = 0;
   row.setAttribute("aria-haspopup", "menu"); row.setAttribute("aria-expanded", "false");
-  const go = () => { if (currentUser) accountMenu.open(); else authOverlay.style.display = "flex"; };
+  const go = () => { if (currentUser) accountMenu.open(); else authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {}; };
   row.onclick = go;
   row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
 })();
@@ -3768,15 +3778,47 @@ window.__guestRemaining = null;
     try {
       const bar = document.createElement("div");
       bar.id = "guestBar";
-      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:rgba(91,140,255,0.14);border-bottom:1px solid rgba(91,140,255,0.4);color:var(--fg,#E8ECF4);font-size:13px;padding:6px 14px;text-align:center";
+      // v389 GUEST BAR FIX (owner report): solid high-contrast background, and the page is
+      // padded DOWN by the bar's height so nothing is covered.
+      const BAR_H = 36;
+      bar.style.cssText = "position:fixed;top:0;left:0;right:0;z-index:9999;background:#1F4FD8;border-bottom:2px solid #FFD666;color:#fff;font-size:13.5px;font-weight:600;padding:" + Math.round((BAR_H-20)/2) + "px 14px;text-align:center;box-shadow:0 2px 8px rgba(0,0,0,0.35)";
+      try { document.body.style.paddingTop = BAR_H + "px"; const app = document.getElementById("app") || document.body; } catch (e) {}
       bar.innerHTML = 'Guest mode — up to <b>5 questions a day</b>. <a href="#" id="guestSignup" style="text-decoration:underline">Create an account</a> to keep your threads and get more.';
       document.body.appendChild(bar);
       const su = bar.querySelector("#guestSignup");
-      if (su) su.onclick = (ev) => { ev.preventDefault(); window.__guest = false; const o2 = document.getElementById("authOverlay"); if (o2) o2.style.display = "flex"; };
+      if (su) su.onclick = (ev) => { ev.preventDefault(); window.__guest = false; try { document.body.style.paddingTop = ""; } catch (e) {} const gb = document.getElementById("guestBar"); if (gb) gb.remove(); const o2 = document.getElementById("authOverlay"); if (o2) o2.style.display = "flex"; };
     } catch (e) {}
     try { const c = document.querySelector(".composer textarea"); if (c) c.focus(); } catch (e) {}
   };
 })();
+// v391 ACCOUNT CREATION (owner directive: no visible way to create an account).
+// Safe by design: files a pending invitation request the OWNER approves in the
+// superadmin console — no anonymous grant of sign-in rights.
+document.getElementById("createAccountBtn").onclick = () => {
+  document.getElementById("authStep1").style.display = "none";
+  document.getElementById("authSignup").style.display = "block";
+  const se = document.getElementById("signupEmail"); if (se) se.focus();
+};
+document.getElementById("signupBackBtn").onclick = () => {
+  document.getElementById("authSignup").style.display = "none";
+  document.getElementById("authStep1").style.display = "block";
+};
+document.getElementById("signupRequestBtn").onclick = async () => {
+  const err = document.getElementById("authError");
+  const email = String(document.getElementById("signupEmail").value || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err.textContent = "Enter a valid email address.";
+  err.textContent = "";
+  try {
+    const { error } = await sb.rpc("request_invite", { p_email: email });
+    if (error) throw error;
+    err.style.color = "var(--brand,#14646B)";
+    err.textContent = "Request received — we'll email you an invitation once approved. Watch your inbox.";
+    document.getElementById("signupRequestBtn").textContent = "Request sent ✓";
+  } catch (e) {
+    err.style.color = "";
+    err.textContent = "Could not send the request — please retry in a minute.";
+  }
+};
 document.getElementById("authPasswordBtn").onclick = async () => {
   const err = document.getElementById("authError");
   err.textContent = "";
@@ -4277,7 +4319,10 @@ function extractSources(text) {
 
 // v74: one pattern strips the model's "Suggested Follow-ups" section from the
 // visible answer AND feeds the related pills (heading may be ##–####, bold, colon).
-const FOLLOWUP_SECTION_RE = /\n?[ \t]*#{2,4}[ \t]*\**[ \t]*Suggested[ \t]+Follow[- ]?ups?\b[^\n]*(?:\n[\s\S]*)?$/i;
+// v392 (owner complaint 2026-11-29: "next steps results suck — nothing like Perplexity"):
+// the gateway often emits the section BOLD (**Suggested Follow-ups**) not as a ## heading —
+// the heading-only regex missed it and fell through to template garbage.
+const FOLLOWUP_SECTION_RE = /\n?[ \t]*(?:#{2,4}[ \t]*\**[ \t]*|\*\*)Suggested[ \t]+Follow[- ]?ups?\b[^\n]*(?:\n[\s\S]*)?$/i;
 function splitFollowups(answer) {
   const text = String(answer || "");
   const m = text.match(FOLLOWUP_SECTION_RE);
@@ -4316,7 +4361,8 @@ function extractSuggestedFollowups(text) {
   const items = section.replace(/^\s+/, "").split(/\n+/).slice(1)
     .map(l => l.replace(/^[\s>*•-]*/, "").replace(/^\d+[.)]\s*/, "").trim())
     .map(followupCommand)
-    .filter(l => l.length > 8 && l.length < 200);
+    // v392b: never surface the Sources heading (or any markdown heading) as a chip
+    .filter(l => l.length > 8 && l.length < 200 && !/^#{1,6}\s/.test(l) && !/^sources?$/i.test(l));
   return items.length ? items.slice(0, 4) : null;
 }
 // Threads saved before v74 stored template pills that echoed the raw prompt
@@ -4330,25 +4376,43 @@ function generateRelated(query, answer) {
   // (a) the model's own suggested follow-ups win, used as written
   const suggested = extractSuggestedFollowups(answer);
   if (suggested) return suggested;
-  // (b) fallback (v361, owner complaint 2026-11-27: "next steps are generic and have no
-  // relevance to the prior response/chain"): when the model's own follow-ups are missing,
-  // ANCHOR the pills to this turn's query and answer instead of showing static templates.
-  const subject = String(query || "").replace(/[?.!]+$/, "").trim().split(/\s+/).slice(0, 7).join(" ");
+  // (b) fallback (v392 rewrite — owner complaint: template pills stuffing the raw prompt
+  // are "nothing like Perplexity"). Perplexity's related questions anchor to the ANSWER's
+  // entities. We build subjects from the answer's ## headings and bold phrases first;
+  // the raw query is only used as a last resort, lower-cased and trimmed.
+  const body = splitFollowups(String(answer || "")).body;
+  const entities = [];
+  const pushEnt = (t) => {
+    t = String(t || "").replace(/^#+\s*/, "").replace(/\*+/g, "").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/[:\-–—]\s*$/, "").trim();
+    if (t && t.length >= 4 && t.length <= 60 && !entities.some(e => e.toLowerCase() === t.toLowerCase())) entities.push(t);
+  };
+  for (const m of body.matchAll(/^#{2,4}[ \t]+(.+)$/gm)) pushEnt(m[1]);
+  for (const m of body.matchAll(/\*\*([^*\n]{4,60})\*\*/g)) pushEnt(m[1]);
+  const ents = entities.slice(0, 3);
+  if (ents.length) {
+    const out = [];
+    if (ents[0]) out.push(`Tell me more about ${lowerFirst(ents[0])}`);
+    if (ents[1]) out.push(`What are the trade-offs of ${lowerFirst(ents[1])}?`);
+    if (ents[2]) out.push(`Compare ${lowerFirst(ents[2])} with the alternatives`);
+    if (out.length >= 2) return out;
+  }
+  const q = String(query || "").replace(/[?.!]+$/, "").trim();
+  const subject = q ? q.split(/\s+/).slice(0, 8).join(" ") : "";
   if (subject.length > 10) {
+    const s = subject.charAt(0) + subject.slice(1).toLowerCase();
     return [
-      `Go deeper: ${subject}`,
-      `What are the main risks or trade-offs with ${subject}?`,
-      `Give me a concrete example of ${subject}`,
-      `What changed recently about ${subject}?`
+      `Go deeper: ${s}`,
+      `What are the main risks or trade-offs with ${s}?`,
+      `Give me a concrete example of ${s}`
     ];
   }
   return [
     `Summarize the key points in a 5-row table`,
     `Rank the main risks and trade-offs by severity`,
-    `Build a step-by-step action plan with owners and dates`,
-    `Draft a one-page brief from the full answer`
+    `Build a step-by-step action plan with owners and dates`
   ];
 }
+function lowerFirst(t) { t = String(t || "").trim(); return t ? t.charAt(0).toLowerCase() + t.slice(1) : t; }
 
 
 // v75: Perplexity-style citation chips. Builds one master source list
@@ -5287,9 +5351,13 @@ async function performSearchInner(query) {
   }
   
   // Check auth
+  // v389 GUEST GATE FIX (owner report 2026-11-29: "NO SIGN UP/LOGIN errors"): guest mode
+  // was never consulted here — every guest ask died with "Sign in required" before the
+  // send path (which fully supports guest asks with the gateway-enforced daily cap).
   const wasSignedIn = !!currentUser;
   const authed = await checkAuth();
-  if (!authed) {
+  const guestActive = window.__guest === true && !wasSignedIn;
+  if (!authed && !guestActive) {
     // never a silent no-op: show the gate AND say why where the answer would have rendered
     const msg = wasSignedIn ? AuthGuard.EXPIRED_MSG : "Sign in to ask a question.";
     AuthGuard.expire(msg);
@@ -6081,7 +6149,8 @@ function wireCodeCopy(scope) {
   // v158 INSTANT GATE: if there is no cached session, show the login overlay NOW (synchronously)
   // instead of after the getSession+allowlist round-trips — the screen appears in 0s, and the
   // async checkAuth below hides it again if a valid session actually exists.
-  try { if (!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token") && !/[?&]share=/.test(location.search)) authOverlay.style.display = "flex"; } catch (e) {}
+  try { if (!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token") && !/[?&]share=/.test(location.search)) authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {}; } catch (e) {}
   const authP = checkAuth();
   // the module scripts are classic (blocking) scripts that patch renderAnswer etc.; wait for them (DOMContentLoaded)
   // before rendering a restored thread so it goes through the patched path — NOT for the network.
