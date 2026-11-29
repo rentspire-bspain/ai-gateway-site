@@ -28,7 +28,15 @@ def main() -> int:
     if not csp_m:
         print("FAIL: no CSP meta tag found")
         return 1
-    hashes = set(re.findall(r"'sha256-([^']+)'", csp_m.group(1)))
+    # v391 HARDENING (post-incident 2026-11-29: a hash appended to the wrong CSP directive
+    # — form-action instead of script-src — passed the old "anywhere in the policy" check
+    # and JS-killed the app in production for ~40 minutes). The gate now checks the
+    # script-src directive specifically.
+    script_src_m = re.search(r"script-src ([^;]+)", csp_m.group(1))
+    if not script_src_m:
+        print("FAIL: no script-src directive in CSP")
+        return 1
+    hashes = set(re.findall(r"'sha256-([^']+)'", script_src_m.group(1)))
     blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
     if not blocks:
         print("FAIL: no inline script blocks found")

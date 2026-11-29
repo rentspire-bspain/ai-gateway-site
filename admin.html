@@ -100,6 +100,11 @@ async function supSearch() {
   if (st !== 200) alert("Search failed: " + JSON.stringify(d).slice(0, 120));
   renderSafe(curTab);
 }
+async function inviteAct(kind, email) {
+  const { st, d } = await adminAction({ action: kind + "_invite", email });
+  alert(st === 200 && d.ok ? (kind === "approve" ? "Invitation approved — " + email + " can now sign in." : "Request denied.") : "Failed: " + JSON.stringify(d).slice(0, 120));
+  load();
+}
 async function grant() {
   const amt = +$("#gamt").value; if (!amt) return alert("Enter a credit amount (positive or negative).");
   const { st, d } = await adminAction({ action: "grant_credits", user: $("#guser").value, amount: amt, reason: $("#greason").value });
@@ -236,7 +241,7 @@ function render(t) {
     rows = "<div class='chart'><h3>Cross-user message search</h3><div style='display:flex;gap:8px'><input class='search' id='supq' placeholder='Search all users\' messages…' style='flex:1'><button class='primary' onclick='supSearch()'>Search</button></div>" +
       (D.role ? "<p class='mut'>Your role: <b>" + D.role + "</b> — actions are enforced server-side per role.</p>" : "") + "</div><p></p>" +
       (sup.length ? "<table><tr>"+th("User")+th("Thread")+th("Role")+th("Message")+th("When")+"</tr>" + sup.map(x => "<tr><td><b>"+(x.email||"—")+"</b></td><td class='mut'>"+String(x.thread_title||"—").slice(0,40)+"</td><td class='mut'>"+(x.role||"—")+"</td><td>"+String(x.content||"").slice(0,180)+"</td><td class='mut'>"+when(x.created_at)+"</td></tr>").join("") + "</table>" : "<p class='mut'>Run a search to see matching messages across all users (audited).</p>") +
-      "<div class='chart' style='margin-top:18px'><h3>Grant credits</h3><div style='display:flex;gap:8px'><select id='guser' class='search' style='flex:1'>" + (D.users||[]).map(u => "<option value='"+u.user_id+"'>"+u.email+"</option>").join("") + "</select><input class='search' id='gamt' type='number' placeholder='±credits' style='width:120px'><input class='search' id='greason' placeholder='Reason' style='flex:1'><button class='primary' onclick='grant()'>Grant</button></div><p class='mut'>Both actions are audit-logged. Server-side role enforcement: support and above.</p></div>";
+      "<div class='chart' style='margin-top:18px'><h3>Grant credits</h3><div style='display:flex;gap:8px'><select id='guser' class='search' style='flex:1'>" + (D.users||[]).map(u => "<option value='"+u.user_id+"'>"+u.email+"</option>").join("") + "</select><input class='search' id='gamt' type='number' placeholder='±credits' style='width:120px'><input class='search' id='greason' placeholder='Reason' style='flex:1'><button class='primary' onclick='grant()'>Grant</button></div><p class='mut'>Both actions are audit-logged. Server-side role enforcement: support and above.</p></div>" + "<div class='chart' style='margin-top:18px'><h3>Pending account requests</h3>" + ((D.invite_requests||[]).length ? "<table><tr>"+th("Email")+th("Requested")+th("")+th("")+"</tr>" + (D.invite_requests||[]).map(x => "<tr><td><b>"+x.email+"</b></td><td class='mut'>"+when(x.created_at)+"</td><td><button onclick='inviteAct(\"approve\", "+JSON.stringify(JSON.stringify(x.email))+")'>Approve</button></td><td><button onclick='inviteAct(\"deny\", "+JSON.stringify(JSON.stringify(x.email))+")'>Deny</button></td></tr>").join("") + "</table>" : "<p class='mut'>No pending requests. The site's Create-account form files requests here.</p>") + "</div>";
   } else if (t === "incidents") {
     const inc = D.incidents || [], deps = (D.deploys || []).slice().sort((a,b)=>new Date(a.updated_at)-new Date(b.updated_at));
     const closed = inc.filter(x => !x.open);

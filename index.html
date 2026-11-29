@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' ; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-tss/hUm0+G/SZiUAew9OQa3jfl9mlLauda/j3zpIVLU=' 'sha256-JkP+AmScOGvaGq6YGr3VPd2esWlailc7Ih41wUShoh4=' 'sha256-awrUxp/8yF09zIqg9R+DBua/ET+82mE1Zco/XFw0Y+M=' 'sha256-/suYy9M39qmjxeSFZqoEGZ6I2AkGsEUsFChq0pxLjZY=' 'sha256-KhRdsAMOudj/M/rrkiiEbbmnNlVHET4UskAZyPZ2WO8=' 'sha256-wXqtIWLf91O86NXe7ysmRHTic1QB99Xiy5AUnK2CG0k=' 'sha256-gR0GNT9ttH8N7Zww/irMxbe3uKap3fHzjDAlxMHFpQA=' ; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob: https:; connect-src 'self' https://bnxermyboeigvwonfrzx.supabase.co https://geocoding-api.open-meteo.com https://api.open-meteo.com https://www.google.com; worker-src 'self' blob:; frame-src https://adscendmedia.com https://*.adscendmedia.com https://ayetstudios.com https://*.ayetstudios.com; media-src 'self' blob: data: https:; object-src 'none'; base-uri 'none'; form-action 'self'">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
@@ -1932,8 +1932,16 @@ body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
       <button class="auth-btn" id="authVerify">Verify code</button>
       <button class="auth-btn-secondary" id="authBack">Back</button>
     </div>
+    <div id="authSignup" style="display:none">
+      <div class="auth-input-group">
+        <input class="auth-input" id="signupEmail" type="email" placeholder="you@boundview.com" autocomplete="email">
+      </div>
+      <button class="auth-btn" id="signupRequestBtn">Request invitation</button>
+      <button class="auth-link" id="signupBackBtn" type="button">Back to sign in</button>
+    </div>
     <div class="auth-error" id="authError"></div>
     <p class="auth-note">Invite-only access &mdash; we'll email a 6-digit code to authorized accounts.</p>
+      <button class="auth-link" id="createAccountBtn" type="button" style="margin-top:4px">Create an account</button>
     <button class="auth-btn-secondary" id="guestBtn" style="display:none;margin-top:14px">Try BoundView without an account</button>
     <div class="auth-conn-pitch" aria-label="Connected context overview">
       <p class="auth-conn-lead"><strong>Connected context:</strong> search live web sources alongside your own messages, files, and inbox &mdash; cited in every answer, user-owned under row-level security, deletable anytime.</p>
@@ -3644,6 +3652,7 @@ async function checkAuth() {
       const sub = document.querySelector(".auth-subtitle");
       if (sub) sub.textContent = "This site is private. Sign in with an authorized account.";
       authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {};
       return false;
     }
     currentUser = data.session.user;
@@ -3747,7 +3756,8 @@ const accountMenu = (function () {
   const row = document.getElementById("userRow");
   row.setAttribute("role", "button"); row.tabIndex = 0;
   row.setAttribute("aria-haspopup", "menu"); row.setAttribute("aria-expanded", "false");
-  const go = () => { if (currentUser) accountMenu.open(); else authOverlay.style.display = "flex"; };
+  const go = () => { if (currentUser) accountMenu.open(); else authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {}; };
   row.onclick = go;
   row.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } };
 })();
@@ -3777,6 +3787,34 @@ window.__guestRemaining = null;
     try { const c = document.querySelector(".composer textarea"); if (c) c.focus(); } catch (e) {}
   };
 })();
+// v391 ACCOUNT CREATION (owner directive: no visible way to create an account).
+// Safe by design: files a pending invitation request the OWNER approves in the
+// superadmin console — no anonymous grant of sign-in rights.
+document.getElementById("createAccountBtn").onclick = () => {
+  document.getElementById("authStep1").style.display = "none";
+  document.getElementById("authSignup").style.display = "block";
+  const se = document.getElementById("signupEmail"); if (se) se.focus();
+};
+document.getElementById("signupBackBtn").onclick = () => {
+  document.getElementById("authSignup").style.display = "none";
+  document.getElementById("authStep1").style.display = "block";
+};
+document.getElementById("signupRequestBtn").onclick = async () => {
+  const err = document.getElementById("authError");
+  const email = String(document.getElementById("signupEmail").value || "").trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return err.textContent = "Enter a valid email address.";
+  err.textContent = "";
+  try {
+    const { error } = await sb.rpc("request_invite", { p_email: email });
+    if (error) throw error;
+    err.style.color = "var(--brand,#14646B)";
+    err.textContent = "Request received — we'll email you an invitation once approved. Watch your inbox.";
+    document.getElementById("signupRequestBtn").textContent = "Request sent ✓";
+  } catch (e) {
+    err.style.color = "";
+    err.textContent = "Could not send the request — please retry in a minute.";
+  }
+};
 document.getElementById("authPasswordBtn").onclick = async () => {
   const err = document.getElementById("authError");
   err.textContent = "";
@@ -6081,7 +6119,8 @@ function wireCodeCopy(scope) {
   // v158 INSTANT GATE: if there is no cached session, show the login overlay NOW (synchronously)
   // instead of after the getSession+allowlist round-trips — the screen appears in 0s, and the
   // async checkAuth below hides it again if a valid session actually exists.
-  try { if (!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token") && !/[?&]share=/.test(location.search)) authOverlay.style.display = "flex"; } catch (e) {}
+  try { if (!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token") && !/[?&]share=/.test(location.search)) authOverlay.style.display = "flex";
+    try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {}; } catch (e) {}
   const authP = checkAuth();
   // the module scripts are classic (blocking) scripts that patch renderAnswer etc.; wait for them (DOMContentLoaded)
   // before rendering a restored thread so it goes through the patched path — NOT for the network.

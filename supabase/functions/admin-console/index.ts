@@ -105,6 +105,25 @@ Deno.serve(async (req) => {
       await audit("save_feature_flags", "feature_flags", { flags: clean, ok: up.ok });
       return json({ ok: up.ok, flags: clean }, 200, cors);
     }
+    // v391 INVITE REQUESTS: the visible account-creation path on the site files a pending
+    // request (request_invite RPC, anon-callable, grants NOTHING). The owner approves here —
+    // this is the only path onto org_allowlist. Fully audited.
+    if (bodyJson.action === "approve_invite" && bodyJson.email) {
+      if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const em = String(bodyJson.email).toLowerCase().slice(0, 200);
+      const ins = await fetch(`${SB}/rest/v1/org_allowlist`, { method: "POST", headers: H, body: JSON.stringify({ email: em }) });
+      const okIns = ins.ok || ins.status === 409;
+      const up = await fetch(`${SB}/rest/v1/invite_requests?email=eq.${encodeURIComponent(em)}`, { method: "PATCH", headers: H, body: JSON.stringify({ status: "approved" }) });
+      await audit("approve_invite", em, { allowed: okIns, request_updated: up.ok });
+      return json({ ok: okIns && up.ok }, 200, cors);
+    }
+    if (bodyJson.action === "deny_invite" && bodyJson.email) {
+      if (!can("owner", "ops", "support")) return json({ error: "forbidden for role " + myRole }, 403, cors);
+      const em = String(bodyJson.email).toLowerCase().slice(0, 200);
+      const up = await fetch(`${SB}/rest/v1/invite_requests?email=eq.${encodeURIComponent(em)}`, { method: "PATCH", headers: H, body: JSON.stringify({ status: "denied" }) });
+      await audit("deny_invite", em, { request_updated: up.ok });
+      return json({ ok: up.ok }, 200, cors);
+    }
     // v383 ANOMALY RULES (enterprise batch 2): console-editable thresholds, every save audited.
     if (bodyJson.action === "save_anomaly_rules" && bodyJson.rules && typeof bodyJson.rules === "object") {
       if (!can("owner", "ops")) return json({ error: "forbidden for role " + myRole }, 403, cors);
