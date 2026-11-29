@@ -98,7 +98,7 @@ async function supSearch() {
   const { st, d } = await adminAction({ action: "support_search", query: q });
   window.__supportResults = st === 200 ? (d.results || []) : [];
   if (st !== 200) alert("Search failed: " + JSON.stringify(d).slice(0, 120));
-  render(curTab);
+  renderSafe(curTab);
 }
 async function grant() {
   const amt = +$("#gamt").value; if (!amt) return alert("Enter a credit amount (positive or negative).");
@@ -144,7 +144,7 @@ async function signout(uid) {
   load();
 }
 const $ = (s) => document.querySelector(s);
-const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["support","Support"],["incidents","Incidents"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
+const TABS = [["value","Customer value"],["users","Users"],["dossier","User dossier"],["sessions","Sessions"],["anomalies","Anomalies"],["funnel","Funnel"],["flags","Flags"],["support","Support"],["incidents","Incidents"],["audit","Audit log"],["searches","Recent searches"],["activity","Activity"],["retention","Retention"],["billing","Billing (Stripe)"],["usage","Usage & cost"],["health","Warden health"],["alerts","Alerts"]];
 const fmt = (n) => Number(n || 0).toLocaleString();
 const when = (t) => t ? new Date(t).toLocaleString() : "—";
 
@@ -155,7 +155,7 @@ async function load(detailUser) {
   if (!r.ok) { $("#pane").innerHTML = '<p class="bad">' + r.status + " — " + (await r.text()).slice(0, 300) + "</p>"; return; }
   D = await r.json();
   if (detailUser) curTab = "dossier";
-  renderKpis(); render(detailUser ? "dossier" : curTab);
+  renderKpis(); renderSafe(detailUser ? "dossier" : curTab);
 }
 function renderKpis() {
   const act = D.activity_30d || [], dau = D.dau_30d || [], users = D.users || [];
@@ -180,6 +180,10 @@ function barsvg(rows, valFn, labelFn, w, rowH) {
       '<rect x="130" y="' + (i*rowH+4) + '" width="' + bw + '" height="' + (rowH-9) + '" rx="4" fill="#14646B"/>' +
       '<text x="' + (134+bw) + '" y="' + (i*rowH+15) + '" font-size="11.5" fill="#0F1111">' + fmt(v) + '</text>'; }).join("") + '</svg>';
 }
+// v387b resilience: one bad tab must never blank the whole console (owner-reported
+// "bugging out" 2026-11-29). Every render goes through renderSafe, which traps branch
+// errors into an inline error card naming the tab.
+function renderSafe(t) { try { render(t); } catch (e) { try { $("#pane").innerHTML = "<p class='bad'>Tab '" + t + "' failed to render — " + String(e).slice(0, 200) + ". Other tabs still work; Refresh retries.</p>"; } catch (_e2) {} } }
 function render(t) {
   $("#tabs").innerHTML = TABS.map(([id,label]) => '<div class="tab'+(id===t?" on":"")+'" data-t="'+id+'">'+label+"</div>").join("");
   const q = ($("#q") ? $("#q").value : "").toLowerCase();
@@ -257,6 +261,18 @@ function render(t) {
     rows = "<div class='kpis'>" + kpis.map(x=>"<div class='kpi'><h3>"+x[0]+"</h3><div class='big'>"+x[1]+"</div></div>").join("") + "</div>" + tl +
       "<table><tr>"+th("Check")+th("Started")+th("Recovered")+th("Duration")+th("State")+th("Repairs")+th("Detail")+"</tr>" +
       inc.map(x => "<tr><td><b>"+x.name+"</b></td><td class='mut'>"+when(x.started_at)+"</td><td class='mut'>"+when(x.recovered_at)+"</td><td class='num'>"+(x.duration_s>=60?Math.round(x.duration_s/60)+"m":x.duration_s+"s")+"</td><td style='color:"+(x.open?"var(--error)":"#14646B")+"'><b>"+(x.open?"OPEN":"recovered")+"</b></td><td class='num'>"+(x.repairs||0)+"</td><td class='mut'>"+String(x.detail||"").slice(0,60)+"</td></tr>").join("") + "</table>";
+  } else if (t === "billing") {
+    const B = D.billing || {}, r = B.rows || [];
+    const rev = r.filter(x=>x.kind==="purchase").reduce((n,x)=>n+(+x.value||0),0);
+    const spend = r.filter(x=>x.kind==="credit_spend").reduce((n,x)=>n+(-x.value||0),0);
+    const mode = B.stripe_mode || "not configured";
+    const testMode = mode === "TEST MODE";
+    rows = "<div class='kpis'>" + [["Gross revenue (events)", "$"+rev.toFixed(2)], ["Purchases", r.filter(x=>x.kind==="purchase").length], ["Credits spent", Math.round(spend)], ["Stripe key", mode]].map(x=>"<div class='kpi'><h3>"+x[0]+"</h3><div class='big'>"+x[1]+"</div></div>").join("") + "</div>" +
+      "<div class='chart'><h3>Stripe integration status</h3>" +
+      "<p>Checkout function: <b style='color:"+(testMode?"#14646B":(mode==="LIVE"?"#B45309":"var(--error)"))+"'>"+mode+"</b> · Webhook: <b>"+(B.webhook||"not configured")+"</b></p>" +
+      "<p class='mut'>"+(mode==="not configured" ? "No card can be charged and nothing is faked. Add STRIPE_SECRET_KEY (sk_test… for safe test mode) and STRIPE_WEBHOOK_SECRET in Supabase project secrets — this tab and /checkout activate immediately with no redeploy." : (testMode ? "Running against Stripe test mode — safe, no real charges. Paste test-card 4242 4242 4242 4242 on checkout to exercise the full flow end-to-end." : "LIVE mode active."))+"</p></div><p></p>" +
+      "<table><tr>"+th("Type")+th("Item")+th("Amount")+th("When")+"</tr>" +
+      (r.length ? r.slice(0,200).map(x=>"<tr><td><b>"+(x.kind==="purchase"?"purchase":"credit spend")+"</b></td><td>"+x.label+"</td><td class='num'>"+(x.kind==="purchase"?"$"+(+x.value||0).toFixed(2):Math.round(-x.value)+" cr")+"</td><td class='mut'>"+when(x.at)+"</td></tr>").join("") : "<tr><td colspan='4' class='mut'>No purchase or credit-spend events yet.</td></tr>") + "</table>";
   } else if (t === "audit") {
     const ev = D.audit_log || [];
     rows = "<table><tr>"+th("Time")+th("Actor")+th("Action")+th("Target")+th("IP")+th("Detail")+"</tr>" +
@@ -310,9 +326,9 @@ function render(t) {
       (D.warden_alerts||[]).map(a => "<tr><td class='mut'>"+when(a.run_at)+"</td><td>"+a.kind+"</td><td><b>"+a.name+"</b></td><td class='mut'>"+String(a.detail||"").slice(0,220)+"</td><td>"+(a.issue_url?"<a href='"+a.issue_url+"' target='_blank'>view issue</a>":"—")+"</td></tr>").join("") + "</table>";
   }
   $("#pane").innerHTML = rows;
-  if ($("#q")) $("#q").oninput = () => render(curTab);
+  if ($("#q")) $("#q").oninput = () => renderSafe(curTab);
   if ($("#seg")) $("#seg").onchange = () => render("value");
-  document.querySelectorAll(".tab").forEach(el => el.onclick = () => { curTab = el.dataset.t; render(curTab); });
+  document.querySelectorAll(".tab").forEach(el => el.onclick = () => { curTab = el.dataset.t; renderSafe(curTab); });
 }
 document.addEventListener("DOMContentLoaded", async () => {
   const sess = (await sb.auth.getSession()).data.session;

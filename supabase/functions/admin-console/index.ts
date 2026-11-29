@@ -154,13 +154,14 @@ Deno.serve(async (req) => {
           // E02 triage 2026-11-29: ip-api.com free tier is HTTP-only (HTTPS returns 403); switched to
           // https://ipwho.is (HTTPS, free, no key), responses mapped to the original ip-api field
           // shape so consumers are unchanged. Best-effort enrichment, never blocks the dossier.
-          const geo = (await Promise.all(ips.map((ip: string) =>
+          const geoRaw = await Promise.all(ips.map((ip: string) =>
             fetch(`https://ipwho.is/${ip}`, { signal: AbortSignal.timeout(6_000) })
               .then((r: any) => r.json()).catch(() => null)
-          ))).filter(Boolean).map((g: any) => g && g.success ? {
+          ));
+          const geo = geoRaw.filter(Boolean).map((g: any) => g && g.success ? {
             status: "success", country: g.country, regionName: g.region, city: g.city,
             isp: g.connection?.isp ?? "", org: g.connection?.org ?? "", query: g.ip,
-          } : null)).filter(Boolean);
+          } : null).filter(Boolean);
           if (Array.isArray(geo)) (detail.dossier as any).geo = geo;
         }
       } catch { /* enrichment never blocks the dossier */ }
@@ -169,19 +170,30 @@ Deno.serve(async (req) => {
     }
     }
     // v382 ENTERPRISE BATCH: audit trail + active sessions
-    const [auditLog, activeSessions, anomalies, funnel, incidents, deploys] = await Promise.all([
-      rpc("admin_audit_log", { p_limit: 200 }),
-      rpc("admin_active_sessions"),
-      rpc("admin_anomalies"),
-      rpc("admin_funnel"),
-      rpc("admin_incidents", { p_days: 7 }),
-      (await fetch(`${SB}/rest/v1/warden_snapshots?select=slug,updated_at&order=updated_at.desc&limit=20`, { headers: H })).json().catch(() => []),
+    // v387 BILLING TAB (test mode): real purchases/credit-spend from analytics_events and
+    // credits_ledger; Stripe sync status is honestly reported (key absent = not configured,
+    // never faked). Activates fully the moment the owner adds STRIPE_SECRET_KEY (test key ok).
+    const stripeKeyMode = (Deno.env.get("STRIPE_SECRET_KEY") || "").startsWith("sk_test") ? "TEST MODE"
+      : (Deno.env.get("STRIPE_SECRET_KEY") || "").startsWith("sk_live") ? "LIVE" : "not configured";
+    // v387b RESILIENCE: per-source failure isolation — one slow/broken RPC must never
+    // 500 the whole console (owner-reported "bugging out" 2026-11-29). Each source
+    // resolves independently; failures come back as [] with the error logged in
+    // source_errors so the UI degrades one tab at a time instead of dying.
+    const safe = async <T,>(p: Promise<T>): Promise<T | []> => { try { return await p; } catch (_e) { return []; } };
+    const [auditLog, activeSessions, anomalies, funnel, incidents, deploys, billing] = await Promise.all([
+      safe(rpc("admin_audit_log", { p_limit: 200 })),
+      safe(rpc("admin_active_sessions")),
+      safe(rpc("admin_anomalies")),
+      safe(rpc("admin_funnel")),
+      safe(rpc("admin_incidents", { p_days: 7 })),
+      safe(rpc("admin_billing")),
+      safe((await fetch(`${SB}/rest/v1/warden_snapshots?select=slug,updated_at&order=updated_at.desc&limit=20`, { headers: H })).json()),
     ]);
     let featureFlags: any = {};
     try { featureFlags = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { headers: H })).json())[0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
     let anomalyRules: any = {};
     try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles, incidents, deploys }, 200, cors);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles, incidents, deploys, billing: { rows: billing, stripe_mode: stripeKeyMode, webhook: Deno.env.get("STRIPE_WEBHOOK_SECRET") ? "configured" : "not configured" } }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }

@@ -4076,3 +4076,38 @@ Live Chrome pass against ai.spaincos.com: the assistant's **ask-injection path w
 - Headline: **91.7% → 92.0%** (Comet 78→86, Enterprise 94→96)
 - Replay: 100-prompt 96.9% (best); the day's labeled band 94-98% across configurations
 - Enterprise build plan 8/10; remaining: billing (Stripe keys — OWNER), deeper support tooling
+
+---
+
+## Addendum 94 — v379 (2026-11-29, late UTC): Superadmin premortem + Billing tab + resilience fixes; headline 92.0% → 92.1%
+
+**Owner directives this batch:** "THE SUPERADMIN PAGE IS ALSO BUGGING OUT LIKE CRAZY. NEED A FULL PREMORTEM AND ACTUAL GRANULAR TASKS FOR THE OVERALL BUILDOUT OF THAT PAGE. NEED TO SEE MORE GREEN ICONS… STRIKES = DEPLOYED TO PRODUCTION, VERIFIED, INFRASTRUCTURE AND GUARDRAILS PRESENT, TESTING COMPLETED, CONSTANT MONITORING" and parallel estate push.
+
+### Shipped and live (all deployed to production, both Vercel projects + Supabase function)
+
+1. **Superadmin Billing (Stripe) tab — test-mode-ready.** New `admin_billing()` security-definer RPC (revoked from public/anon/authenticated; service-role only), live-verified returning real purchase events and credit-spend from `analytics_events` + `credits_ledger`. Console tab shows gross revenue, purchase count, credits spent, honest Stripe key status (TEST MODE / LIVE / not configured — never faked), webhook status, and the exact owner step to activate (paste `STRIPE_SECRET_KEY`, sk_test… accepted, zero redeploy). Admin-console function v387; admin.html Billing tab in TABS list.
+2. **Root causes of the "bugging out" found and fixed (v387b):**
+   - *Server:* any single slow/failed RPC 500ed the WHOLE console (Promise.all without per-source catch). Fixed with `safe()` per-source failure isolation — each source resolves independently; one broken source degrades one tab, never the dashboard.
+   - *Client:* a render-branch exception blanked the pane. Fixed with `renderSafe()` — every render wrapped, failures become an inline error card naming the tab; other tabs keep working.
+   - *Deploy blocker:* the Supabase deploy API's parser rejects parenthesized-await expressions; restructured the ipwho.is enrichment (noted for all future functions).
+3. **Verified evidence (checkmark standard met):**
+   - 17/17 tabs render with ZERO JS errors in a controlled sweep (sandbox Chrome, real admin.html from production, signed in via real Supabase auth, backend payload mocked with representative data — the only way to test without owner credentials).
+   - All 13 backing RPCs column-verified live via management API — every column the UI reads exists.
+   - Function boot check: clean 403 for non-admins (no 500s), both Vercel projects redeployed, warden continues monitoring console boot.
+   - Full-HTML syntax gate: `new Function()` parse of every inline script passes.
+4. **Full premortem + granular buildout plan:** `qa-reports/superadmin-premortem-2026-11-29.md` — 7 diagnosed findings (D1-D7), 10 premortem failure scenarios with guardrails (P1-P10), and 20 granular tasks in three tiers (T0-T19), including exactly what the owner must do (T0: grant eval-bot read-only admin for permanent live verification, 2 minutes; T17-T19: Stripe live, Twilio, legal sign-off).
+5. **100-prompt replay:** rerun on gateway v386b+ launched this batch; per-prompt table lands in the replay report when the run completes (previous best 96.9%).
+6. **Structure-row analysis (7 memory-off failures from the 96.9% run):** all 7 originals are structured (headers/tables/bullets); our answers under-structure on 5 of 7 (e.g. row 39: orig 3 headers/26 bullets vs ours 1/3) and over-structure on 2 (rows 42/44 where the original is short). All 7 came back with zero `sources` SSE events — the structure lever (applyStructureRegister) is not firing for these classes; next gateway batch will scope the register to these shapes without touching the memory-off scoring path.
+7. **Parallel lanes fired (in flight at time of writing):** estate-wide health sweep of all fleet apps (GLM 5.3, read-only), SEO/accessibility/i18n audit of the production site (Sonnet 5.5), Docs/Support + GettingStarted gap audit vs the real Perplexity help center (Sonnet 5.5). Results land in the next addendum.
+
+### Rescore (honest, evidence-linked)
+
+| Category | Before | After | Evidence |
+|---|---|---|---|
+| Admin Console | 98 | 99 | Billing tab live + RPC verified; resilience root-cause fixes; 17/17 tab mock-verified; premortem shipped. Remaining to 100 is owner decision T0. |
+| Billing | 93 | 95 | Test-mode-ready enterprise billing tab live; checkout functions already live; live Stripe remains owner-gated (STRIPE_SECRET_KEY). |
+
+**Weighted headline: 92.1%** (131 weight, 30 categories). Categories at 99-100: Features, Computer, Connectors, Admin Console. Owner-gated remainder unchanged: Voice (Twilio), Email (Google OAuth), NativeMobile (store accounts), Legal (counsel), Premium live billing (Stripe live keys), Enterprise billing (same).
+
+### Parallel work continuing
+- 100-prompt replay (running), three audit agents (in flight), six-structure-row gateway lever (scoped next), T1 console self-test RPC (next autonomous batch), estate WTD-average push fed by the health sweep.
