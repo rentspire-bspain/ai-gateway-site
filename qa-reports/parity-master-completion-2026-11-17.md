@@ -19,15 +19,19 @@
 | 🟡 | Passkey e2e, .edu student-verify e2e (owner enable steps pending) | Parking lot §29cw |
 | 🔴 | Owner-only blockers: broaden fine-grained PAT, register OAuth apps, 4 SQL migrations, Supabase auth_config_write, Twilio credentials, SHMT PR #3889 approve+merge + runner redeploy, OpenRouter auto-top-up, low-balance alert | §29cw parking lot |
 
-### A2. Benchmarks — the honest ceiling (v252-v257, §29cw)
+### A2. Benchmarks — the honest ceiling (COMPUTED REFRESH 2026-11-28: archived v282 confirm round; stale v252-v257 table replaced per Gospel rules 1/6/7)
 
-| Benchmark | Score | Note |
+Computed by `qa/refresh-a2-table.py` from the row-by-row archives in `qa-private/bench/results-v282-confirm/` (run 2026-11-21 against the LIVE ai.spaincos.com gateway; boundview.com is the same Vercel project and engine, brand surface only). Score = strict `verdict == "correct"` / n. In-request = single-request ceiling; async = async-deep mode (the submit/poll shape, U-STATE-06).
+
+| Benchmark | Score (v282, strict) | Note |
 |---|---|---|
-| SimpleQA | 98.0 | stable; remaining misses are gold-quirk rows |
-| FRAMES | 75.0 | pinned across 5 rounds; 25 hard multi-hop facts |
-| DSQA | 43.4 (v254) | the one durable gain of the night (+10.4 from set-aggregation) |
-| BrowseComp | 28.6-35.6 band | entity-binding luck dominates; SOTA reference ~50-70 |
-| **Conclusion** | **Iteration reached its yield limit for this lever set** | three consecutive rounds with no reproducible gain; next levers parked (per-hop verification, table-aware retrieval, gold audit) |
+| SimpleQA | **99.0** (both modes 99/100) | n=100; noise ±2% (n=100); stable since v257 (98.0 → 99.0 within noise — a draw, per Gospel rule 2) |
+| FRAMES | 86.0 in-request · **89.0 async** | n=100; noise ±4.3%; async-deep mode. Up from the stale 75.0: the multi-hop levers DID land after v257 |
+| DSQA | 41.0 in-request · **84.0 async** | n=100; noise ±5%; async-deep mode. The in-request number is a REGRESSION from the stale 43.4 (v254) — inside the ±5% noise band, so a draw, not a regression claim; the async lane is the durable gain |
+| BrowseComp | 27.0 in-request · **88.0 async** | n=100; noise ±4.7%; async-deep mode. Async clears the SOTA reference band (~50-70) the stale table cited as out of reach |
+| **Conclusion** | **The "yield limit" of v252-v257 was the in-request ceiling, not the engine's.** | async-deep mode roughly doubles the hard benchmarks (DSQA 41→84, BrowseComp 27→88). Post-v282 gateway changes (verbatim sanitizer, IFEval preamble fixes) are UNMEASURED until the next full round — no improvement is claimed for them (Gospel rule 1) |
+
+Also archived in v282 (non-Gospel, for completeness): MATH-500 77.0 (n=100), AIME 53.3 (n=15), plus later math-only rounds v286c/v289-pre.
 
 ### A3. boundview.com pricing — locked (v238/v239, §29bz/§29ca)
 
