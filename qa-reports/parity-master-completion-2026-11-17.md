@@ -200,7 +200,7 @@ Pollfish (Prodege; web plugin + API, revenue share, S2S callbacks) · **inBrain*
 **2026-11-20 · v262 · append directly after PART D of `parity-master-completion-2026-11-17.md` (v261).** This part turns "is the experience flawless for every user?" into a working QA instrument: every line carries an item ID, a pass benchmark, a **WTD AVG factor** (weighted-average weight), a status, evidence, and fix/repair guidance. It uses the same convention as the v261 headline: a weighted sum divided by total weight, computed by a script and never hand-summed.
 
 **Headline (computed by `qa/generate-ux-headline.py` from `qa/ux-items.json`):**
-**Part E portfolio UX readiness, strict: 26.3%** (app-weighted; unmeasured counts as 0; v59 — batch 51: MinuteGig live for the first time, DG terms built, CT FTC disclosures) · **measured-only: 46.8%** · 204✅ / 214🟡 / 175🔴 / 784⚪ across 386 line items. Per-app strict: BV 48.8% · TT 32.5% · AG 46.9% · GH 11.3% · ST 11.0% · CT 5.2% · DG 3.7%.
+**Part E portfolio UX readiness, strict: 26.3%** (app-weighted; unmeasured counts as 0; v60 — batch 51 verified: DG terms live, CT FTC disclosures live) · **measured-only: 47.4%** · 205✅ / 214🟡 / 174🔴 / 784⚪ across 386 line items. Per-app strict: BV 48.8% · TT 32.5% · AG 46.9% · GH 11.3% · ST 11.0% · CT 5.2% · DG 3.7%.
 **How to read the number.** The v261 headline (90.4%) measures *capability parity*. Part E measures *experience readiness* and is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The score rises by fixing 🔴 items and by measuring ⚪ items; both are tracked separately so measuring never hides a failure.
 
 > **Evidence basis and limits.** Statuses come from (1) files in the workspace (`ai-gateway-site`, `offerwall-tasks-tab`, `gig-hub-mockup`, pricing model, memory notes) and (2) live server-side probes run 2026-11-20 against boundview.com, ai.spaincos.com, comptrove.com, rentspire.com and minutegig.com (headers, robots, sitemap, manifest, privacy, 404 behavior). No browser, device or screen-reader testing was possible in this environment, so those checks are ⚪ or marked from code only. Spain Terminal, Comptrove and DoorGraph source code is not in this workspace; their statuses come from memory notes and the SHMT roadmap and are mostly ⚪ by design.
@@ -2094,3 +2094,12 @@ This queue is ~250 of the 620 white cells in CT/ST/DG/GH and converts most curre
 - 📄 **U-TRU-05 CT** — FTC material-connection disclosures added adjacent to the 50% affiliate-rebate offers on the two Comptrove marketing pages. rentspire-comps PR #151, pending merge.
 
 **Headline after batch: strict 26.3% / measured-only 46.8% (v59)** — session arc since batch 24: 20.2% → 26.3%. GH coverage begins converting the 108 GH white cells.
+
+
+### Batch 51 live verification (2026-11-28, register v60)
+
+- ✅ **U-TRU-02 (DG, w10)** — doorgraph.com/terms.html live and Apify-verified (rooms/viewers/evidence handling, revocation + audit-trail preservation, legal holds, survival; counsel flag preserved). PR #92; deploy dpl_Ea9RWt.
+- ✅ **U-TRU-05 (CT, w10)** — FTC material-connection disclosures live and Apify-verified adjacent to the affiliate-rebate offers on both Comptrove marketing pages. rentspire-comps PR #151.
+- ✅ **GH (minutegig) live for the first time** (DNS + gig-hub project + deploy, owner-authorized); first GH cells measured (batch 51, v59): U-TRU-01/02/04 GH and U-STATE-07 GH measured 🔴 — the app is a shell on every path with no legal pages and no 404 handling; these are the next H1 build targets, and the GH legal-pack playbook is a direct replay of batches 48–51.
+
+**Headline after batch: strict 26.3% / measured-only 47.4% (v60)** — session arc since batch 24: 20.2% → 26.3%; measured-only arc 42.5% → 47.4%.
