@@ -171,7 +171,8 @@
       help: "Or paste a Slack user token (xoxp-) or bot token (xoxb-) from your app’s OAuth & Permissions page.",
       hosts: ["slack.com"],
       permissions: ["Search messages", "Read channel history", "Post messages (user token; only with your request)"],
-      note: "Ask in chat: “search Slack for the vendor invoice”. Uses your own Slack user token, read-only in chat."
+      note: "Ask in chat: “search Slack for the vendor invoice”. Uses your own Slack user token, read-only in chat.",
+      useCase: "Use it to: reconstruct any decision — “what did the team conclude about the vendor swap?” — with the exact messages to back it up."
     },
     {
       id: "dropbox", name: "Dropbox", logo: "D", kind: "oauth",
@@ -180,14 +181,16 @@
       help: "Or paste a token: Dropbox App Console > your app > Settings > Generated access token (short-lived), or a full access token.",
       hosts: ["www.dropbox.com", "dropbox.com"],
       permissions: ["List files and folders", "Read file contents (text)"],
-      note: "Ask in chat: “list my Dropbox files”, “read /notes/todo.txt”."
+      note: "Ask in chat: “list my Dropbox files”, “read /notes/todo.txt”.",
+      useCase: "Use it to: find any file by meaning, not by filename — then attach it to an email or drop it into an answer with full context."
     },
     {
       id: "outlook", name: "Outlook", logo: "O", kind: "oauth",
       registrationUrl: "https://entra.microsoft.com",
       hosts: ["login.microsoftonline.com"],
       permissions: ["Read mail (Mail.Read)", "Read calendar events (Calendars.Read)"],
-      note: "External-user connector (boundview) \u2014 the owner uses Gmail. Ask in chat: \u201csummarize unread Outlook messages\u201d."
+      note: "External-user connector (boundview) \u2014 the owner uses Gmail. Ask in chat: \u201csummarize unread Outlook messages\u201d.",
+      useCase: "Use it to: pull the complete thread on any situation — every relevant email and meeting, organized into one briefing."
     },
     {
       id: "github", name: "GitHub", logo: "H", kind: "oauth",
@@ -196,28 +199,32 @@
       help: "Or paste a fine-grained personal access token, read-only (github.com/settings/personal-access-tokens: Contents, Issues, Pull requests, Metadata = Read).",
       hosts: ["github.com"],
       permissions: ["Search code, issues and repos", "Read issues and pull requests", "Private repo read access (repo scope)"],
-      note: "Ask in chat: “open issues in my repo”, “search my code for fetchUser”."
+      note: "Ask in chat: “open issues in my repo”, “search my code for fetchUser”.",
+      useCase: "Use it to: interrogate your codebase in plain English — open issues, review threads, search every repo at once."
     },
     {
       id: "render", name: "Render", logo: "R", kind: "key",
       keyLabel: "Render API key",
       help: "Render dashboard > Account Settings > API Keys > Create API Key.",
       permissions: ["List services", "Deploy status", "Service events/logs"],
-      note: "Ask in chat: “what’s the deploy status of my Render services”."
+      note: "Ask in chat: “what’s the deploy status of my Render services”.",
+      useCase: "Use it to: watch your infra in plain English — deploy status, events and logs without opening a dashboard."
     },
     {
       id: "supabase", name: "Supabase", logo: "B", kind: "key",
       keyLabel: "Supabase access token",
       help: "supabase.com/dashboard/account/tokens > Generate new token.",
       permissions: ["List projects", "Project health"],
-      note: "Ask in chat: “list my Supabase projects”, “is my project healthy”."
+      note: "Ask in chat: “list my Supabase projects”, “is my project healthy”.",
+      useCase: "Use it to: check project health and inventory across every project in one ask."
     },
     {
       id: "vercel", name: "Vercel", logo: "V", kind: "key",
       keyLabel: "Vercel access token",
       help: "vercel.com/account/settings/tokens > Create a token.",
       permissions: ["List projects", "Deployment status + logs"],
-      note: "Ask in chat: “list my Vercel projects”, “what deployed today”."
+      note: "Ask in chat: “list my Vercel projects”, “what deployed today”.",
+      useCase: "Use it to: know what shipped, what broke and when — “what deployed today?”"
     }
   ];
 
@@ -546,6 +553,8 @@
       ul.appendChild(li);
     });
     c.appendChild(ul);
+    // v407 use-case line (owner directive: subtle in-product marketing — what you can DO)
+    if (P.useCase) { var uc = el("p", "cn-usecase", P.useCase); uc.style.cssText = "margin:8px 0 0;font-size:13px;font-weight:600;color:#14646B"; c.appendChild(uc); }
     c.appendChild(el("p", "cn-note", P.note + " Credentials are encrypted on the server and never sent to your browser."));
     return c;
   }
@@ -654,6 +663,7 @@
       ul.appendChild(li);
     });
     c.appendChild(ul);
+    { var guc = el("p", "cn-usecase", "Use it to: pull and organize the complete context on any situation — every relevant email, calendar event and Drive document, gathered into one answer you can act on (send, schedule, attach) with your approval."); guc.style.cssText = "margin:8px 0 0;font-size:13px;font-weight:600;color:#14646B"; c.appendChild(guc); }
     c.appendChild(el("p", "cn-note", "Ask in chat: “what’s on my calendar Friday”, “find the email from my landlord”, “find the lease spreadsheet in my Drive”. If you connected Google earlier, press Reconnect once to add Drive and Sheets. Emails and events are always shown as a preview and only sent or created after you press Approve. Your Google token is encrypted on the server and never sent to your browser."));
     return c;
   }
