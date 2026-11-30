@@ -1415,9 +1415,9 @@ button.council-badge:hover, button.council-badge:focus-visible { border-color:va
 .conn-more-col h4 { margin:0 0 6px; font-size:12.5px; color:var(--text-muted, #5D6660); text-transform:uppercase; letter-spacing:.04em; }
 .conn-more-col ul { margin:0; padding-left:2px; font-size:13.5px; list-style:none; }
 .conn-more-col li { margin:0; line-height:1.45; }
-.conn-row-ics { display:inline-flex; align-items:center; gap:4px; margin-bottom:3px; }
+.conn-row-ics { display:inline-flex; align-items:center; gap:9px; margin-bottom:4px; }
 .conn-row-ic { flex:0 0 auto; }
-.conn-pending-tag { font-size:10.5px; border:1px dashed var(--accent, #14646B); color:var(--accent, #14646B); border-radius:999px; padding:1px 7px; margin-right:2px; white-space:nowrap; }
+.conn-pending-tag { font-size:10.5px; border:1px dashed var(--accent, #14646B); color:var(--accent, #14646B); border-radius:999px; padding:2px 8px; white-space:nowrap; align-self:center; }
 .conn-row { display:block; padding:7px 8px; margin:4px -8px; border-radius:8px; color:var(--text, #0F1111); text-decoration:none; }
 .conn-row:hover { background:rgba(20,100,107,.07); text-decoration:none; }
 .conn-row .conn-row-t { color:var(--text, #0F1111); font-weight:650; font-size:14px; }
@@ -1453,7 +1453,7 @@ button.council-badge:hover, button.council-badge:focus-visible { border-color:va
   color: var(--text);
 }
 .conn-tag { margin-left: auto; }
-.landing-conn-q { color: var(--text-muted); display: block; margin: 0; }
+.landing-conn-q { color: var(--text-muted); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin: 0; min-height: 36px; }
 .conn-brand-ic { display: inline-flex; align-items: center; flex: 0 0 auto; }
 @media (max-width: 680px) {
   .landing-conn-grid { grid-template-columns: 1fr; }
@@ -1892,7 +1892,7 @@ body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
           <p class="landing-conn-lead"><strong>Connected context:</strong> search the live web alongside your own messages, files, and inbox &mdash; cited in every answer. <a href="/docs.html#connected-context">Live matrix &amp; privacy &rarr;</a></p>
           <div class="landing-conn-grid">
             <div class="landing-conn-item">
-              <span class="landing-conn-head"><span class="conn-brand-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 5.457v13.909c0 1.484-1.208 2.688-2.698 2.688H2.698A2.685 2.685 0 0 1 .01 19.366V5.457L12 12.87 24 5.457z"/><path fill="#C5221F" d="M24 5.457v1.325L12 13.4 0 6.782V5.457C0 3.973 1.208 2.77 2.698 2.77h3.806L12 7.916l5.496-5.146h3.806A2.685 2.685 0 0 1 24 5.457z"/><path fill="#fff" d="M12 12.87 24 5.457v13.909c0 .45-.112.874-.31 1.247L12 12.87z"/><path fill="#F1F1F1" d="M12 12.87.31 20.613A2.67 2.67 0 0 1 0 19.366V5.457L12 12.87z"/></svg></span><span>Ask your own inbox</span><span class="conn-tag pending">Pending</span></span>
+              <span class="landing-conn-head"><span class="conn-brand-ic"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 5.457v13.909c0 1.484-1.208 2.688-2.698 2.688H2.698A2.685 2.685 0 0 1 .01 19.366V5.457c0-1.484 1.208-2.688 2.688-2.688h2.918L12 9.298l6.394-6.529h2.918A2.685 2.685 0 0 1 24 5.457zM2.698 7.129v12.132l4.817-6.066zM21.302 19.26V7.129l-4.817 6.066zM8.283 5.457l3.546 3.546 3.546-3.546-1.964-1.964H10.23z"/></svg></span><span>Ask your own inbox</span><span class="conn-tag pending">Pending</span></span>
               <span class="landing-conn-q">&ldquo;What did my accountant say about the Q3 invoices?&rdquo;</span>
             </div>
             <div class="landing-conn-item">
