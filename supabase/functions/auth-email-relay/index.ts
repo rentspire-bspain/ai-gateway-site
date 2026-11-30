@@ -106,9 +106,10 @@ Deno.serve(async (req) => {
     if (action === "signup") {
       const password = String(body?.password || "");
       if (password.length < 8) return new Response(JSON.stringify({ error: "Choose a password of at least 8 characters." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
-      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at&email=eq.${email}&created_at=gte.${new Date(Date.now() - 3600_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
-      const recent = rl.ok ? (await rl.json()) as any[] : [];
-      if (Array.isArray(recent) && recent.length >= 10) return new Response(JSON.stringify({ error: "Too many attempts — try again later." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      // v400e (owner directive: REMOVE the "too many attempts" wall on signup):
+      // no per-email signup rate check — createUser is idempotent (422 on an
+      // existing email) and costs nothing. Email-flood protection lives on the
+      // code-send cadence (1/60s, 10/day per email), not on account creation.
       const cu = await fetch(`${SB_URL}/auth/v1/admin/users`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, email_confirm: false }),
