@@ -161,6 +161,37 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Wrong code — check the email and try again." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
       }
       await fetch(`${SB_URL}/rest/v1/auth_codes?id=eq.${row.id}`, { method: "PATCH", headers: svcHeaders, body: JSON.stringify({ used: true }), signal: AbortSignal.timeout(6_000) });
+      // v400g SIGNUP VERIFY — PASSWORD GRANT PATH (no magiclink): Supabase's
+      // magiclink generate_link WIPES encrypted_password, and an admin password
+      // update REVOKES fresh sessions — the two fight each other. During signup
+      // we hold the user's chosen password, so: set password + confirm email in
+      // ONE admin update, then mint the session with a plain password grant.
+      // No magiclink, no wipe, no revocation.
+      if (typeof body?.password === "string" && body.password.length >= 8) {
+        try {
+          const lu = await fetch(`${SB_URL}/auth/v1/admin/users?page=1&per_page=1&email=${encodeURIComponent(email)}`, { headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}` }, signal: AbortSignal.timeout(10_000) });
+          const users = lu.ok ? ((await lu.json()) as any)?.users || [] : [];
+          const uid = users[0]?.id;
+          if (uid) {
+            const up = await fetch(`${SB_URL}/auth/v1/admin/users/${uid}`, {
+              method: "PUT", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
+              body: JSON.stringify({ password: body.password, email_confirm: true }),
+              signal: AbortSignal.timeout(15_000)
+            });
+            if (up.ok) {
+              const pg = await fetch(`${SB_URL}/auth/v1/token?grant_type=password`, {
+                method: "POST", headers: { "apikey": ANON, "Content-Type": "application/json" },
+                body: JSON.stringify({ email, password: body.password }),
+                signal: AbortSignal.timeout(15_000)
+              });
+              if (pg.ok) {
+                const sessPw = await pg.json();
+                return new Response(JSON.stringify({ ok: true, session: { access_token: sessPw.access_token, refresh_token: sessPw.refresh_token, expires_in: sessPw.expires_in, user: sessPw.user } }), { headers: { ...cors, "Content-Type": "application/json" } });
+              }
+            }
+          }
+        } catch (_e) { /* fall through to the magiclink path */ }
+      }
       // mint the session server-side: admin magic link -> exchange (never trust a client-asserted identity)
       const gl = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
@@ -196,20 +227,6 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Code verified but the session exchange failed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       }
       const sess = await vf.json();
-      // v400 PASSWORD PRESERVATION: Supabase's magiclink exchange CLEARS the
-      // user's saved password (verified live: encrypted_password null after a
-      // code sign-in). During signup the client passes the user's chosen
-      // password (in-memory only) so it can be re-applied right after the
-      // session mint — "login with the password I saved" keeps working.
-      if (typeof body?.password === "string" && body.password.length >= 8 && sess?.user?.id) {
-        try {
-          await fetch(`${SB_URL}/auth/v1/admin/users/${sess.user.id}`, {
-            method: "PUT", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
-            body: JSON.stringify({ password: body.password }),
-            signal: AbortSignal.timeout(15_000)
-          });
-        } catch (_e) { /* the session still stands; the user can reset the password by email */ }
-      }
       return new Response(JSON.stringify({ ok: true, session: { access_token: sess.access_token, refresh_token: sess.refresh_token, expires_in: sess.expires_in, user: sess.user } }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
 
