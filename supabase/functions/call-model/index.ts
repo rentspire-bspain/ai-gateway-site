@@ -180,8 +180,13 @@ Deno.serve(async (req) => {
       // Ledger the exact billed cost (skip if the fallback chain served a free model instead).
       if (data?.model && !isFree(String(data.model))) logPaid(data?.usage?.cost ?? null, chosen, ok, data);
     }
-    // Fallback chain (only when the caller did not pin a model/backend): Qwen on Groq (free, works), then Flint.
-    if (!ok && !model && !custom) {
+    // v405b PINNED-MODEL FALLBACK (incident 2026-11-30: the gateway pins z-ai/glm-5.3 as the
+    // Auto writer; when that lane 401/429'd, the old `!model` guard skipped the fallback chain
+    // entirely and the raw error reached users as "Provider message: unauthorized"). The caller
+    // pinning a model is a PREFERENCE, not a contract to fail: on upstream error we now run the
+    // same chain (Qwen free, Flint free, then the v405 paid cap fallback below). Only a custom
+    // self-hosted backend keeps the old strict behavior.
+    if (!ok && !custom) {
       const chain = [DEFAULTS.summary, DEFAULTS.flint].filter((m) => m !== chosen);
       for (const fb of chain) {
         try {
@@ -198,7 +203,7 @@ Deno.serve(async (req) => {
     // same backbone the v231b gateway degradation already trusts. Gated by the spend
     // tripwire (DAILY_PAID_CALL_CAP / MONTHLY_SPEND_CAP above) so it can never runaway-
     // spend; the meter object + ops ledger below account for it exactly like any paid call.
-    if (!ok && !model && !custom && !budgetExceeded) {
+    if (!ok && !custom && !budgetExceeded) {
       // Spend guard: when the primary model was FREE, the caps above were never evaluated.
       // Check the monthly ledger here so the paid reroute can never blow past MONTHLY_SPEND_CAP.
       let maySpend = true;
