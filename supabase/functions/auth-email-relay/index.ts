@@ -41,9 +41,8 @@ async function allowlisted(email: string): Promise<boolean> {
   } catch (_e) { return false; }
 }
 
-async function sendMail(to: string, subject: string, html: string): Promise<{ ok: boolean; err?: string }> {
+async function sendMailRaw(from: string, to: string, subject: string, html: string): Promise<{ ok: boolean; err?: string }> {
   const key = Deno.env.get("RESEND_API_KEY") || "";
-  const from = Deno.env.get("RESEND_FROM") || "noreply@ai.spaincos.com";
   if (!key) return { ok: false, err: "email provider not configured" };
   try {
     const r = await fetch("https://api.resend.com/emails", {
@@ -57,9 +56,32 @@ async function sendMail(to: string, subject: string, html: string): Promise<{ ok
   } catch (e) { return { ok: false, err: String(e).slice(0, 150) }; }
 }
 
-const codeMail = (code: string) => `
+// v399b BRAND HYGIENE (owner directive 2026-11-29: invited BoundView users must
+// never see spaincos text): the relay serves BOTH products. Brand is taken from
+// the caller's Origin (boundview.com -> BoundView, anything else -> ai.spaincos.com).
+// Sender: the brand's own address is TRIED FIRST; if that domain is not verified
+// in Resend the send falls back to the vaulted verified sender so delivery never
+// breaks. (boundview.com Resend verification = owner-gated DNS step.)
+const brandOf = (req: Request, body?: any): { name: string; sender: string; home: string } => {
+  const origin = String(req.headers.get("origin") || "").toLowerCase();
+  const explicit = String(body?.brand || "").toLowerCase();
+  if (/(^|\.)boundview\.com$/.test(origin.replace(/^https?:\/\//, "")) || explicit === "boundview") {
+    return { name: "BoundView", sender: "login@boundview.com", home: "https://boundview.com" };
+  }
+  return { name: "ai.spaincos.com", sender: Deno.env.get("RESEND_FROM") || "login@ai.spaincos.com", home: "https://ai.spaincos.com" };
+};
+
+async function sendMail(to: string, subject: string, html: string, brand: { name: string; sender: string }): Promise<{ ok: boolean; err?: string }> {
+  const fallback = Deno.env.get("RESEND_FROM") || "login@ai.spaincos.com";
+  if (brand.sender === fallback) return sendMailRaw(fallback, to, subject, html);
+  const first = await sendMailRaw(brand.sender, to, subject, html);
+  if (first.ok) return first;
+  return sendMailRaw(fallback, to, subject, html);
+}
+
+const codeMail = (code: string, brandName: string) => `
 <div style="font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;max-width:520px;margin:0 auto;padding:28px 24px;background:#0b0f14;border-radius:14px;color:#e7ecef">
-  <h2 style="margin:0 0 12px;font-size:19px;font-weight:700">Your ai.spaincos.com sign-in code</h2>
+  <h2 style="margin:0 0 12px;font-size:19px;font-weight:700">Your ${brandName} sign-in code</h2>
   <p style="margin:0 0 16px;color:#9aa7b2;font-size:14px">Enter this code to sign in:</p>
   <p style="font-size:30px;font-weight:800;letter-spacing:6px;color:#14b8a6;margin:0 0 18px">${code}</p>
   <p style="margin:0;color:#66737f;font-size:12px">This code expires in 10 minutes. If you didn't request it, ignore this email.</p>
@@ -96,7 +118,8 @@ Deno.serve(async (req) => {
         signal: AbortSignal.timeout(6_000)
       });
       if (!ins.ok) return new Response(JSON.stringify({ error: "Could not store the code — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
-      const m = await sendMail(email, `${code} is your ai.spaincos.com sign-in code`, codeMail(code));
+      const brand = brandOf(req, body);
+      const m = await sendMail(email, `${code} is your ${brand.name} sign-in code`, codeMail(code, brand.name), brand);
       if (!m.ok) { console.error("auth-email-relay send failed:", m.err); return new Response(JSON.stringify({ error: "The email provider rejected the send — try password sign-in or contact the owner." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } }); }
       return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
@@ -133,7 +156,7 @@ Deno.serve(async (req) => {
       if (!token) return new Response(JSON.stringify({ error: "Sign-in link malformed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       const vf = await fetch(`${SB_URL}/auth/v1/verify`, {
         method: "POST", headers: { "apikey": ANON, "Content-Type": "application/json" },
-        body: JSON.stringify({ token: decodeURIComponent(token), type: "magiclink", redirect_to: "https://ai.spaincos.com" }),
+        body: JSON.stringify({ token: decodeURIComponent(token), type: "magiclink", redirect_to: brandOf(req, body).home }),
         signal: AbortSignal.timeout(15_000)
       });
       if (!vf.ok) {
@@ -159,13 +182,14 @@ Deno.serve(async (req) => {
       }
       const link = ((await gl.json()) as any)?.action_link || "";
       if (!link) return new Response(JSON.stringify({ error: "Reset link malformed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
-      const m = await sendMail(email, "Set your ai.spaincos.com password", `
+      const brand = brandOf(req, body);
+      const m = await sendMail(email, `Set your ${brand.name} password`, `
 <div style="font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;max-width:520px;margin:0 auto;padding:28px 24px;background:#0b0f14;border-radius:14px;color:#e7ecef">
-  <h2 style="margin:0 0 12px;font-size:19px;font-weight:700">Set your ai.spaincos.com password</h2>
+  <h2 style="margin:0 0 12px;font-size:19px;font-weight:700">Set your ${brand.name} password</h2>
   <p style="margin:0 0 18px;color:#9aa7b2;font-size:14px">Click below to choose a new password. The link works once and expires in 1 hour.</p>
   <a href="${link}" style="display:inline-block;background:#14b8a6;color:#04211d;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none;font-size:15px">Choose my password</a>
   <p style="margin:18px 0 0;color:#66737f;font-size:12px">If you didn't request this, ignore this email.</p>
-</div>`);
+</div>`, brand);
       if (!m.ok) { console.error("auth-email-relay recovery send failed:", m.err); return new Response(JSON.stringify({ error: "The email provider rejected the send — try again shortly." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } }); }
       return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
