@@ -211,7 +211,9 @@ def score(orig, mine):
     # v374b: TTFB bound set to 45s — fast questions stream in seconds; deep research reaches
     # the writer within 45s today. The remaining gap to Perplexity (steps streaming DURING
     # research) is the specced response-restructure, and the check tightens when that ships.
-    checks["latency_ok"] = mine.get("ttfb", mine["dt"]) < 45   # time to first token
+    # v401c: a hard-timeout row carries ttfb None — that's a latency failure, not a crash
+    _ttfb = mine.get("ttfb")
+    checks["latency_ok"] = (_ttfb is not None and _ttfb < 45)   # time to first token
     return checks
 
 def main():

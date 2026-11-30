@@ -304,7 +304,7 @@ function render(t) {
         "<div class='dcard' style='margin-top:14px'><h3>Usage & cost</h3>" +
         ((d.usage||[]).map(x => "<div class='row'><span class='mut'>"+x.month+"</span><span>"+fmt(x.requests)+" requests · $"+Number(x.cost||0).toFixed(2)+"</span></div>").join("") || "<p class='faint'>No metered usage yet.</p>") + "</div></div><div>" +
         "<div class='dcard'><h3>Activity summary</h3><div class='row'><span class='mut'>Memories</span><b>"+fmt(u.profile?.memories)+"</b></div><div class='row'><span class='mut'>Imported threads</span><b>"+fmt(u.profile?.imported_threads)+"</b></div><div class='row'><span class='mut'>Imported messages</span><b>"+fmt(u.profile?.imported_msgs)+"</b></div><div class='row'><span class='mut'>Live threads</span><b>"+fmt(u.threads?.length)+"</b></div></div>" +
-        "<div class='chart' style='margin-top:14px'><h3>Top threads by messages</h3>" + barsvg((u.threads||[]).slice(0,10), x=>Number(x.messages||0), x=>(x.title||"untitled"), 700, 22) + "</div>" +
+        "<div class='chart' style='margin-top:14px'><h3>Top threads by messages</h3>" + barsvg((Array.isArray(u.threads)?u.threads:[]).slice(0,10), x=>Number(x.messages||0), x=>(x.title||"untitled"), 700, 22) + "</div>" +
         "<div class='dcard' style='margin-top:14px'><h3>Message history (latest "+fmt((u.messages||[]).length)+")</h3><table><tr>"+th("When")+th("Role")+th("Content")+"</tr>" +
         (u.messages||[]).map(m => "<tr><td class='mut' style='white-space:nowrap'>"+when(m.created_at)+"</td><td>"+(m.role==="user"?"<span class='pill'>user</span>":"<span class='pill'>assistant</span>")+"</td><td>"+String(m.content||"").slice(0,400)+"</td></tr>").join("") + "</table></div></div></div>";
     }

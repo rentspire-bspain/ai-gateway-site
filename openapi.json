@@ -1,0 +1,137 @@
+{
+ "openapi": "3.1.0",
+ "info": {
+  "title": "ai.spaincos.com Public API",
+  "version": "1.0.0"
+ },
+ "servers": [
+  {
+   "url": "https://ai.spaincos.com"
+  }
+ ],
+ "components": {
+  "securitySchemes": {
+   "bearer": {
+    "type": "http",
+    "scheme": "bearer"
+   }
+  },
+  "schemas": {
+   "Error": {
+    "type": "object",
+    "properties": {
+     "error": {
+      "type": "object",
+      "properties": {
+       "message": {
+        "type": "string"
+       },
+       "type": {
+        "type": "string"
+       },
+       "code": {
+        "type": "string"
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "security": [
+  {
+   "bearer": []
+  }
+ ],
+ "paths": {
+  "/api/search": {
+   "post": {
+    "summary": "Search",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "query"
+        ],
+        "properties": {
+         "query": {
+          "type": "string",
+          "maxLength": 300
+         },
+         "mode": {
+          "enum": [
+           "quick",
+           "search",
+           "deep"
+          ],
+          "default": "search"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Results"
+     },
+     "401": {
+      "description": "Unauthorized"
+     },
+     "429": {
+      "description": "Rate limited; see Retry-After"
+     }
+    }
+   }
+  },
+  "/api/embeddings": {
+   "post": {
+    "summary": "Embeddings",
+    "requestBody": {
+     "required": true,
+     "content": {
+      "application/json": {
+       "schema": {
+        "type": "object",
+        "required": [
+         "input"
+        ],
+        "properties": {
+         "input": {
+          "oneOf": [
+           {
+            "type": "string"
+           },
+           {
+            "type": "array",
+            "maxItems": 32,
+            "items": {
+             "type": "string"
+            }
+           }
+          ]
+         },
+         "model": {
+          "type": "string",
+          "default": "text-embedding-3-small"
+         }
+        }
+       }
+      }
+     }
+    },
+    "responses": {
+     "200": {
+      "description": "Vectors (1536 dims)"
+     },
+     "503": {
+      "description": "embeddings_not_configured"
+     }
+    }
+   }
+  }
+ }
+}
