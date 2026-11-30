@@ -24,16 +24,38 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SB = prelaunch.SB
 
 def sql(query):
+    # v405 hardening: a management-API hiccup (subprocess timeout) killed the 500-prompt
+    # replay mid-run twice. Retry with backoff; on persistent failure raise so callers
+    # can decide (first_exchange already skips unfetchable prompts).
     open('/tmp/q.json', 'w').write(json.dumps({"query": query}))
     import subprocess
-    out = subprocess.run(
-        ["pplx", "credentials", "run",
+    out = None
+    last_err = None
+    for attempt in range(5):
+        try:
+            out = subprocess.run(
+                ["pplx", "credentials", "run",
+                 "custom-cred:d2732368-0d3a-4666-a914-1a195e4180d9@api.supabase.com",
+                 "--", "sh", "-c",
+                 'curl -s -m 55 -X POST "https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/database/query"'
+                 ' -H "authorization: Bearer $PPLX_CRED_VALUE" -H "content-type: application/json"'
+                 ' --data-binary @/tmp/q.json'],
+                capture_output=True, text=True, timeout=90)
+            break
+        except subprocess.TimeoutExpired as e:
+            last_err = e
+            time.sleep(10 * (attempt + 1))
+    if out is None:
+        raise TimeoutError(f"sql() failed after retries: {last_err}")
+    if out.returncode != 0 or not (out.stdout or "").strip():
+        time.sleep(5)
+        out = subprocess.run(["pplx","credentials","run",
          "custom-cred:d2732368-0d3a-4666-a914-1a195e4180d9@api.supabase.com",
-         "--", "sh", "-c",
-         'curl -s -X POST "https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/database/query"'
+         "--","sh","-c",
+         'curl -s -m 55 -X POST "https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/database/query"'
          ' -H "authorization: Bearer $PPLX_CRED_VALUE" -H "content-type: application/json"'
          ' --data-binary @/tmp/q.json'],
-        capture_output=True, text=True, timeout=60)
+        capture_output=True, text=True, timeout=90)
     for attempt in range(4):
         try:
             return json.loads(out.stdout)
@@ -67,10 +89,16 @@ def sample_threads(n, seed):
     return [r["thread_id"] for r in rows[:n]]
 
 def first_exchange(thread_id):
-    rows = sql(f"""
-        select role, content, sources from messages_archive
-        where thread_id='{thread_id}' order by created_at limit 6
-    """)
+    # v405: a persistent DB hiccup skips this prompt (counted as skipped) instead of
+    # killing the whole 500-prompt run.
+    try:
+        rows = sql(f"""
+            select role, content, sources from messages_archive
+            where thread_id='{thread_id}' order by created_at limit 6
+        """)
+    except Exception as e:
+        print(f"[skip] DB unavailable for {thread_id[:8]}: {str(e)[:80]}", flush=True)
+        return None
     first_user = next((r for r in rows if r["role"] == "user"), None)
     first_asst = next((r for r in rows if r["role"] == "assistant"), None)
     if not first_user or not first_asst:

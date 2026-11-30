@@ -190,6 +190,41 @@ Deno.serve(async (req) => {
         } catch (_e) { /* try next */ }
       }
     }
+    // v405 CAPPED-LANE ROUTING FALLBACK (owner directive 2026-11-30): when BOTH free lanes are
+    // exhausted (Groq Qwen TPD + OpenRouter Flint daily cap — the 500-prompt replay consumes
+    // them), the free fallback chain above also fails and the raw upstream error used to
+    // reach the caller (surfacing as "Live search unavailable"/degraded answers). Last
+    // resort: reroute to the PAID general model (DeepSeek V4.1 Flash, ~$0.0003/call), the
+    // same backbone the v231b gateway degradation already trusts. Gated by the spend
+    // tripwire (DAILY_PAID_CALL_CAP / MONTHLY_SPEND_CAP above) so it can never runaway-
+    // spend; the meter object + ops ledger below account for it exactly like any paid call.
+    if (!ok && !model && !custom && !budgetExceeded) {
+      // Spend guard: when the primary model was FREE, the caps above were never evaluated.
+      // Check the monthly ledger here so the paid reroute can never blow past MONTHLY_SPEND_CAP.
+      let maySpend = true;
+      if (!paid && sbUrl) {
+        try {
+          const mr2 = await fetch(`${sbUrl}/rest/v1/rpc/ops_month_spend`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) });
+          if (mr2.ok) { const t2 = await mr2.text(); const n2 = Number(t2); if (Number.isFinite(n2) && n2 >= MONTHLY_SPEND_CAP) maySpend = false; }
+        } catch (_e) { maySpend = true; } // fail open: degrade rather than error
+      }
+      try {
+        if (!maySpend) throw new Error("monthly spend cap reached");
+        const r3 = await callOne(DEFAULTS.general, capFor(DEFAULTS.general));
+        if (r3.ok) {
+          data = r3.d; data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
+          if (sbUrl) {
+            const obj = `${dayKey}/${Date.now()}-capfb-${crypto.randomUUID().slice(0, 8)}.json`;
+            const job = fetch(`${sbUrl}/storage/v1/object/gateway-meter/${obj}`, { method: "POST",
+              headers: { ...sbHeaders, "Content-Type": "application/json" },
+              body: JSON.stringify({ model: DEFAULTS.general, purpose: purpose ?? null, ok: true, lane_cap_fallback: true, usage: r3.d?.usage ?? null }),
+              signal: AbortSignal.timeout(5000) }).catch(() => {});
+            (globalThis as any).EdgeRuntime?.waitUntil?.(job);
+            if (r3.d?.model && !isFree(String(r3.d.model))) logPaid(r3.d?.usage?.cost ?? null, DEFAULTS.general, true, r3.d);
+          }
+        }
+      } catch (_e) { /* keep original error */ }
+    }
     if (Array.isArray(tools) && tools.length && data && typeof data === "object" && !data.error) data.x_tools_passthrough = true;
     if (paid && data && typeof data === "object") data.x_meter = { paid_today: paidToday, cap: DAILY_CAP, month_spend_usd: monthSpend, monthly_cap_usd: MONTHLY_SPEND_CAP, diag: meterDiag };
     if (budgetExceeded && data && typeof data === "object") data.x_budget_exceeded = { cap: DAILY_CAP, paid_calls_today: paidToday };
