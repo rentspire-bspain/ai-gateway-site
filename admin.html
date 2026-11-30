@@ -180,12 +180,34 @@ function renderKpis() {
 function th(l,c){return "<th"+(c?' class="'+c+'"':"")+">"+l+"</th>";}
 function barsvg(rows, valFn, labelFn, w, rowH) {
   w = w || 760; rowH = rowH || 22;
-  const vals = rows.map(valFn), max = Math.max(...vals, 1);
+  // v406 fix: scale among the actual values — the old Math.max(...vals, 1) floor
+  // made every cent-level profit a 2px sliver (owner screenshot 2026-11-30).
+  const vals = rows.map(valFn); let max = Math.max(...vals); if (!(max > 0)) max = 1;
   return '<svg width="100%" viewBox="0 0 ' + w + ' ' + (rows.length*rowH+8) + '" style="max-width:' + w + 'px" role="img">' +
-    rows.map((r,i) => { const v = vals[i], bw = Math.max(2, Math.round((w-220) * v / max));
-      return '<text x="0" y="' + (i*rowH+15) + '" font-size="11.5" fill="#5D6660" font-family="inherit">' + (labelFn(r)||"").toString().slice(0,26) + '</text>' +
-      '<rect x="130" y="' + (i*rowH+4) + '" width="' + bw + '" height="' + (rowH-9) + '" rx="4" fill="#14646B"/>' +
-      '<text x="' + (134+bw) + '" y="' + (i*rowH+15) + '" font-size="11.5" fill="#0F1111">' + fmt(v) + '</text>'; }).join("") + '</svg>';
+    rows.map((r,i) => { const v = vals[i], bw = Math.max(3, Math.round((w-300) * Math.max(0, v) / max));
+      return '<text x="0" y="' + (i*rowH+15) + '" font-size="11.5" fill="#5D6660" font-family="inherit">' + (labelFn(r)||"").toString().slice(0,28) + '</text>' +
+      '<rect x="230"' y="' + (i*rowH+4) + '" width="' + bw + '" height="' + (rowH-9) + '" rx="4" fill="#14646B"/>' +
+      '<text x="' + (234+bw) + '" y="' + (i*rowH+15) + '" font-size="11.5" fill="#0F1111">' + fmt(v) + '</text>'; }).join("") + '</svg>';
+}
+
+// v406 value-tab table controls: search + column sort + pagination (state survives re-renders)
+let VSORT = { key: "gross_profit_usd", dir: -1 }, VPAGE = 1;
+function thSort(label, key, cls) {
+  const on = VSORT.key === key;
+  return "<th class='"+(cls||"")+"' style='cursor:pointer;user-select:none' onclick=\"VSORT={key:'"+key+"',dir:"+(on && VSORT.dir===-1 ? 1 : -1)+"};renderSafe('value')\" title='Sort by "+label+"'>"+label+(on ? (VSORT.dir===-1 ? " ↓" : " ↑") : " ⇅")+"</th>";
+}
+function valueRows() {
+  const seg = ($("#seg") ? $("#seg").value : "all");
+  const qv = ($("#vq") ? $("#vq").value : "").toLowerCase();
+  let out = (D.user_value || []).filter(x => seg === "all" ? true : seg === "paying" ? Number(x.revenue_usd||0) > 0 : Number(x.revenue_usd||0) <= 0)
+    .filter(x => !qv || (x.email||"").toLowerCase().includes(qv));
+  const k = VSORT.key, d = VSORT.dir;
+  out.sort((a,b) => {
+    const av = k === "email" ? String(a.email||"") : Number(a[k]||0);
+    const bv = k === "email" ? String(b.email||"") : Number(b[k]||0);
+    return (av < bv ? -1 : av > bv ? 1 : 0) * d;
+  });
+  return out.slice(0, VPAGE * 50);
 }
 // v387b resilience: one bad tab must never blank the whole console (owner-reported
 // "bugging out" 2026-11-29). Every render goes through renderSafe, which traps branch
@@ -202,9 +224,13 @@ function render(t) {
     uv = uv.slice();
     const kpis = [["Total revenue", "$" + uv.reduce((n,x)=>n+Number(x.revenue_usd||0),0).toFixed(2)], ["Total cost", "$" + uv.reduce((n,x)=>n+Number(x.cost_usd||0),0).toFixed(2)], ["Gross profit", "$" + uv.reduce((n,x)=>n+Number(x.gross_profit_usd||0),0).toFixed(2)]];
     rows = segCtl + "<p></p><div class='kpis'>" + kpis.map(x=>"<div class='kpi'><h3>"+x[0]+"</h3><div class='big'>"+x[1]+"</div></div>").join("") + "</div>" +
-      "<div class='chart'><h3>Gross profit by customer</h3>" + barsvg(uv.slice(0,12), x=>Math.max(0,Number(x.gross_profit_usd||0))+0.01, x=>x.email, 760, 22) + "</div>" +
-      "<table><tr>"+th("Rank")+th("Email")+th("Revenue","num")+th("Model cost","num")+th("Gross profit","num")+th("Credits spent","num")+th("Neurons earned","num")+"</tr>" +
-      uv.map((x,i)=>"<tr><td class='mut'>"+(i+1)+"</td><td><b>"+x.email+"</b></td><td class='num'>$"+Number(x.revenue_usd||0).toFixed(2)+"</td><td class='num'>$"+Number(x.cost_usd||0).toFixed(2)+"</td><td class='num'><b>$"+Number(x.gross_profit_usd||0).toFixed(2)+"</b></td><td class='num'>"+fmt(x.credits_spent)+"</td><td class='num'>"+fmt(x.neurons_earned)+"</td></tr>").join("") + "</table>";
+      "<div class='chart'><h3>Gross profit by customer</h3>" + ((uv.every(x=>Number(x.gross_profit_usd||0)===0)) ? "<p class='mut' style='padding:8px 0'>No gross-profit data yet for this segment — every customer is at $0.00 (no paid usage to date).</p>" : barsvg(uv.slice().sort((a,b)=>Number(b.gross_profit_usd||0)-Number(a.gross_profit_usd||0)).slice(0,12), x=>Number(x.gross_profit_usd||0), x=>x.email, 760, 22)) + "</div>" +
+      // v406: sortable, searchable, paginated customer table (owner directive 2026-11-30:
+      // "no ability to filter/sort the users within the lower table").
+      "<input class='search' id='vq' placeholder='Search customers by email…' value='" + (($("#vq")?$("#vq").value:"")||"").replace(/'/g,"&#39;") + "'><p></p>" +
+      "<table><tr>"+th("Rank")+thSort("Email","email")+thSort("Revenue","revenue_usd","num")+thSort("Model cost","cost_usd","num")+thSort("Gross profit","gross_profit_usd","num")+thSort("Credits spent","credits_spent","num")+thSort("Neurons earned","neurons_earned","num")+"</tr>" +
+      valueRows().map((x,i)=>"<tr><td class='mut'>"+(i+1)+"</td><td><b>"+x.email+"</b></td><td class='num'>$"+Number(x.revenue_usd||0).toFixed(2)+"</td><td class='num'>$"+Number(x.cost_usd||0).toFixed(2)+"</td><td class='num'><b>$"+Number(x.gross_profit_usd||0).toFixed(2)+"</b></td><td class='num'>"+fmt(x.credits_spent)+"</td><td class='num'>"+fmt(x.neurons_earned)+"</td></tr>").join("") +
+      (valueRows().length > VPAGE * 50 ? "<tr><td colspan='7' style='text-align:center;padding:10px'><button onclick='VPAGE++;renderSafe(\"value\")'>Show more ("+(valueRows().length - VPAGE*50)+" remaining)</button></td></tr>" : "") + "</table>";
   } else if (t === "users") {
     rows = "<input class='search' id='q' placeholder='Search users by email…' value='" + ($("#q")?$("#q").value:"") + "'><p></p><table><tr>" + th("Email") + th("Threads","num") + th("Messages","num") + th("First thread") + th("Last active") + th("") + "</tr>" +
       (D.users||[]).filter(u=>(u.email||"").toLowerCase().includes(q)).map(u =>
@@ -334,6 +360,7 @@ function render(t) {
   }
   $("#pane").innerHTML = rows;
   if ($("#q")) $("#q").oninput = () => renderSafe(curTab);
+  if ($("#vq")) $("#vq").oninput = () => { VPAGE = 1; renderSafe(curTab); };
   if ($("#seg")) $("#seg").onchange = () => render("value");
   document.querySelectorAll(".tab").forEach(el => el.onclick = () => { curTab = el.dataset.t; renderSafe(curTab); });
 }

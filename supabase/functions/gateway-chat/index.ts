@@ -51,7 +51,9 @@ function pplxLaneKey(): string {
     const f = ((globalThis as any).__bvFlags ||= { at: 0, v: {} });
     if (f.v && f.v.perplexity_lane === false) return "";
   } catch (_e) { /* default: enabled */ }
-  return pplxLaneKey() || "";
+  // v406 FIX: v397 accidentally replaced this env read with a self-call (infinite
+  // recursion) — every Perplexity-lane feature silently degraded to "no_perplexity_key".
+  return Deno.env.get("PERPLEXITY_API_KEY") || "";
 }
 /** v279: filter dataset-catalog/viewer URLs out of a search-lane citation list (math rows only). */
 function filterLowQualityCites<T extends { url?: string }>(cites: T[]): { kept: T[]; dropped: number } {
@@ -4890,6 +4892,40 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           fallbackReason = reason2; outStatus = 200;
         } else {
           const em = typeof errObj === "object" ? String(errObj?.message || errObj?.code || "model unavailable") : String(errObj);
+          // v406 FINAL BACKUP LANE (owner directive 2026-11-30: "turn on the
+          // PERPLEXITY_API_KEY as a backup as well now"): before the honest notice,
+          // answer via the Perplexity Agent API. Every ask now has FOUR layers:
+          // free lane -> free chain -> paid cap fallback (call-model) -> findings
+          // digest -> THIS Perplexity lane -> honest notice. Spend-guarded by
+          // SPEND_CEILING_USD (same ceiling deep research uses).
+          let pBackup = "";
+          try {
+            const pk = pplxLaneKey();
+            if (pk) {
+              const usageB = await usageNow();
+              if (usageB.cost < SPEND_CEILING_USD) {
+                const fb = await fetch("https://api.perplexity.ai/v1/agent", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "Authorization": `Bearer ${pk}` },
+                  body: JSON.stringify({
+                    effort: "fast",
+                    input: `Answer the user's question concisely and factually, citing sources where relevant.\n\nUSER QUESTION: ${String(userQuery || "").slice(0, 1200)}`
+                  }),
+                  signal: AbortSignal.timeout(30_000)
+                });
+                if (fb.ok) {
+                  const p = await fb.json();
+                  pBackup = (p?.output || []).filter((o: any) => o?.type === "message").map((o: any) => (o?.content || []).filter((c: any) => c?.type === "output_text").map((c: any) => c?.text || "").join("")).join("\n").trim();
+                }
+              }
+            }
+          } catch (_pb) { pBackup = ""; }
+          if (pBackup) {
+            finalResponse = { id: "gw-upstream-fallback", object: "chat.completion", model: finalResponse?.model || finalModel,
+              choices: [{ index: 0, message: { role: "assistant", content: pBackup }, finish_reason: "stop" }],
+              x_upstream_error_served_fallback: "perplexity_backup_lane" };
+            fallbackReason = "upstream_error_used_perplexity_backup"; outStatus = 200;
+          } else
           finalResponse = { id: "gw-upstream-fallback", object: "chat.completion", model: finalResponse?.model || finalModel,
             choices: [{ index: 0, message: { role: "assistant", content: `The free model lanes are temporarily at their provider rate limits, so this answer could not be generated right now. The paid default lane is unaffected — switch the model selector off the free lane and resend. (Provider message: ${em.slice(0, 220)})` }, finish_reason: "stop" }],
             x_upstream_error_served_fallback: "honest_notice" };
