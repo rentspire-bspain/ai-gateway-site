@@ -60,8 +60,7 @@
     },
     {
       "src": "/verify",
-      "dest": "/verify.html",
-      "status": 307
+      "dest": "/api/bv-render?page=verify"
     },
     {
       "src": "/docs/api",

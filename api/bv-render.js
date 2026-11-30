@@ -142,7 +142,9 @@ module.exports = async (req, res) => {
         res.end(req.method === "HEAD" ? undefined : htmlApi);
         return;
       }
-      const allowed = { terms: 1, privacy: 1, docs: 1, help: 1, status: 1, refund: 1, features: 1, compare: 1, changelog: 1, trust: 1, support: 1, quickstart: 1, "billing-guide": 1 };
+      // v406: /verify routed host-aware here (break-suite found 14 spaincos mentions in the
+      // raw pre-JS HTML on boundview.com/verify — the JS-only guard never runs for crawlers).
+      const allowed = { terms: 1, privacy: 1, docs: 1, help: 1, status: 1, refund: 1, features: 1, compare: 1, changelog: 1, trust: 1, support: 1, quickstart: 1, "billing-guide": 1, verify: 1 };
       if (page === "pricing" && !isBoundViewHost) { res.writeHead(404, headers); res.end("not found"); return; }
       if (page === "pricing") allowed.pricing = 1;
       if (!allowed[page]) { res.writeHead(404, headers); res.end("not found"); return; }
