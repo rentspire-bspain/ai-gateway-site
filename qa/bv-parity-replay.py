@@ -127,7 +127,8 @@ def ask(tok, prompt, tid):
     src_count = 0
     bytes_seen = 0
     overrun = False
-    for line in r:
+    try:
+      for line in r:
         bytes_seen += len(line)
         if bytes_seen > BYTE_CAP or (time.time() - t0) > WALL_CAP:
             overrun = True
@@ -159,6 +160,11 @@ def ask(tok, prompt, tid):
         # (line ~4020 of gateway-chat) — it never emits `search_results`. Counting only
         # `search_results` graded every researched row as zero-source. Both keys counted.
         if "x_meta" in d: META["v"] = d["x_meta"]
+    except Exception as _to:
+      # v401b: a stalled stream raises socket TimeoutError from the blocking read —
+      # recorded as a hard timeout failure (scored, never kills the run)
+      return {"http": 200, "answer": "", "dt": time.time() - t0, "ttfb": None, "srcs": 0,
+              "overrun": True, "bytes": bytes_seen, "timeout": True}
     src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
     dt = time.time() - t0
     return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": ttfb or dt,
