@@ -236,9 +236,9 @@ test("EXAMPLE_PROMPTS defines 4-6 runnable platform-tailored queries", () => {
   // variety, not just real estate). Spot-check the current set.
   const tags = api.EXAMPLE_PROMPTS.map((x) => x.tag);
   assert.ok(tags.length >= 6, "expected at least 6 distinct example prompts");
-  assert.ok(queries.has("What are the most Earth-like exoplanets discovered so far?"));
-  assert.ok(queries.has("Build a table comparing the top 5 smartphones this year by price, battery, and camera"));
-  assert.ok(queries.has("How do index funds actually work, and why do fees matter so much over 30 years?"));
+  assert.ok(queries.has("Audit my subscriptions: what am I likely overpaying for, and how do I cancel each one?")) // v413b: money-first chips;
+  assert.ok(queries.has("I need a [product] under $500. Compare the top 3 on total cost of ownership and reviews, with sources"));
+  assert.ok(queries.has("What actually changed this week in [my industry]? Only real developments, each with a source"));
 });
 
 test("STEPS defines the 4 compact getting-started tour steps and pplx-onboarded key", () => {
