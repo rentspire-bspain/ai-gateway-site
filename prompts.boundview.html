@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Prompt Library — BoundView</title>
+<meta name="description" content="Copy-paste prompts that save time and money: refunds, subscriptions, coupons, automation, research, and personal-agent workflows. One click to try each in BoundView.">
+<link rel="canonical" href="https://boundview.com/prompts">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Prompt Library">
+<meta property="og:description" content="Copy-paste prompts that save time and money — one click to try each in BoundView.">
+<link rel="icon" href="/icons/boundview-favicon-48.png">
+<style>
+  :root { --ink:#0F1111; --teal:#14646B; --mut:#5D6660; --line:#E4E7E5; --bg:#FAFAF9; }
+  * { box-sizing: border-box; }
+  body { font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); margin: 0; line-height: 1.55; }
+  main { max-width: 880px; margin: 0 auto; padding: 28px 20px 80px; }
+  nav { font-size: 14px; margin-bottom: 18px; }
+  nav a { color: var(--teal); text-decoration: none; margin-right: 14px; }
+  h1 { font-size: 30px; letter-spacing: -.02em; margin: 0 0 6px; }
+  .sub { color: var(--mut); margin: 0 0 26px; font-size: 15.5px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .05em; color: var(--mut); margin: 34px 0 10px; border-bottom: 1px solid var(--line); padding-bottom: 6px; }
+  .card { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 10px 0; }
+  .card h3 { font-size: 16.5px; margin: 0 0 4px; }
+  .why { color: var(--mut); font-size: 13.5px; margin: 0 0 10px; }
+  .prompt { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-size: 14px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; }
+  .row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
+  button, .try { font: inherit; font-size: 13.5px; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--teal); }
+  button { background: #fff; color: var(--teal); }
+  .try { background: var(--teal); color: #fff; text-decoration: none; display: inline-block; }
+  .copied { color: var(--teal); font-size: 13px; align-self: center; }
+  footer { color: var(--mut); font-size: 13px; margin-top: 44px; border-top: 1px solid var(--line); padding-top: 14px; }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="/">BoundView</a><a href="/features">Features</a><a href="/pricing">Pricing</a><a href="/help">Help</a></nav>
+  <h1>Prompt Library</h1>
+  <p class="sub">Most people use a fraction of what an AI assistant can do. Every prompt below is copy-paste ready — press <b>Try it</b> to open it in BoundView already typed for you. Save time, save money, automate the boring parts.</p>
+  <div id="lib"></div>
+  <footer>BoundView · answers with sources · credentials encrypted, actions approved by you · <a href="/features">connectors</a> make the connector-backed prompts work.</footer>
+</main>
+<script>
+// v408 Prompt Library (owner directive 2026-11-30: "useful and easy prompts for users to
+// test out without even thinking" — every category of everyday value, one click to run).
+var SECTIONS = [
+  ["Money & finance", [
+    ["Audit my subscriptions", "List every subscription I likely pay for based on common categories (streaming, cloud storage, software, news, fitness, apps). For each: typical price, how to cancel, and a cheaper or free alternative. Then give me a one-month cancellation calendar.", "People routinely find $20-60/month they forgot about."],
+    ["Get a refund on a bad charge", "Help me write a firm, polite refund request for a charge I dispute. Ask me for: the company, what was charged, why it's wrong, and any prior contact. Draft the email with a clear ask, a deadline, and escalation paths (dispute, BBB, state AG) if they refuse.", "A ready-to-send draft beats staring at a blank complaint form."],
+    ["Negotiate my bills", "Walk me through negotiating my internet/phone/insurance bill: what to say, what retention offers usually exist, and a script for the call. Ask which bill first.", "Retention departments exist to keep you — most people never ask."],
+    ["Build a 30-day money reset", "Give me a 30-day plan to find money I'm losing: subscriptions, late fees, price hikes on renewals, tax deductions I might be missing, and high-yield alternatives for idle cash. Ask about my situation first.", "A checklist turns vague worry into recoverable dollars."],
+    ["Price-drop watchdog plan", "Which of my likely recurring purchases (household, groceries, pet supplies) are worth tracking for price drops, what tools automate that, and what price history should I check before any purchase over $50?", "Never pay full price for things that go on predictable sale cycles."],
+  ]],
+  ["Shopping", [
+    ["Find coupons before I buy", "Before I check out at [STORE], list the current working coupon-code sources, typical discount ranges, and the best cash-back stack (card + portal + code). Cite live sources.", "Codes and portals change weekly — an assistant with live search beats stale coupon sites."],
+    ["Best-value pick under my budget", "I need a [PRODUCT] under $[BUDGET]. Compare the top 3 options on total cost of ownership (not sticker price), durability and reviews. Show me the winner and why, with sources.", "Avoids the cheapest-now, expensive-later trap."],
+    ["Gift finder in 3 questions", "Ask me exactly 3 questions about the person I'm shopping for, then give 5 gift ideas across price bands with links and why each fits. Cite sources.", "Removes the 2-hour browse-and-stall loop."],
+    ["Price-history check", "Is [PRODUCT] actually at a good price right now? Show its typical price range, historical lows if findable, and whether a sale cycle is coming. Cite sources.", "Retailers mark 'deals' up before marking them down."],
+  ]],
+  ["Automation (connectors)", [
+    ["Organize any situation", "Gather everything about [TOPIC — a deal, a dispute, a trip, a person]: relevant emails, calendar events and files across my connected accounts. Organize it into one briefing with what I should do next.", "Requires Google/Dropbox connectors — the 'full context on any situation' workflow."],
+    ["Inbox triage", "Summarize my unread email: what needs action today, what can wait, what's noise. Give me draft replies for the top 3.", "Turns 40 minutes of inbox into 5 minutes of decisions."],
+    ["Find the file, wherever it lives", "Find every file related to [PROJECT] across my Dropbox and Drive, list what each contains, and attach the two most important to an email draft for [PERSON].", "One question instead of five folder hunts."],
+    ["Meeting brief, zero prep", "What do I have coming up this week? For each meeting pull prior emails with the attendees so I walk in prepared.", "Calendar + inbox context, assembled automatically."],
+    ["Reconstruct the decision", "Search Slack and email for everything about [DECISION — 'the vendor swap', 'the pricing change'] and give me the timeline of who decided what, with receipts.", "Ends the 'didn't we agree...?' argument."],
+  ]],
+  ["Research & decisions", [
+    ["The 10-minute deep dive", "Give me a sourced briefing on [TOPIC]: current state, the 3 things insiders know that newcomers don't, and what to watch next. Cite sources.", "A structured read beats 12 open tabs."],
+    ["Compare before I commit", "Compare [A] vs [B] for my situation ([context]). Give a comparison table, the decisive differences, and a recommendation. Sources, please.", "Kills analysis paralysis on purchases, vendors, plans."],
+    ["Explain this document", "I'll paste a contract/policy/lease. Explain it in plain English: what I'm agreeing to, the 3 riskiest clauses, and what to negotiate.", "Documents are written by the other side's lawyers."],
+    ["What changed this week", "What actually changed this week in [industry/topic]? Only real developments, each with a source and why it matters.", "A 5-minute replacement for an hour of feeds."],
+  ]],
+  ["Work & career", [
+    ["Rewrite this email properly", "Rewrite this to be [clearer/tougher/friendlier], keep my key points, and give me a subject line that gets opened. Here it is: [paste].", "Tone fixes in seconds."],
+    ["Prep me for the conversation", "I need to ask [my manager/a client] for [raise/deadline change/refund]. Give me a script, the 3 likely objections, and my responses to each.", "Walk in with the hard part pre-solved."],
+    ["Turn notes into a plan", "Here are my messy meeting notes: [paste]. Turn them into a clean summary, action items with owners, and a follow-up email draft.", "Notes that actually become actions."],
+  ]],
+  ["Life admin", [
+    ["Plan the trip in one prompt", "Plan a [N]-day trip to [PLACE] with a realistic budget: neighborhoods to stay, day-by-day outline, what to book now vs later, and 3 things locals do that tourists miss. Sources.", "Replaces a weekend of blog-skimming."],
+    ["Resolve the bureaucracy", "I need to [task — dispute a ticket, fix a billing error, cancel a service that won't cancel]. Give me the exact steps, the letter/call script, and my escalation options.", "Kafka-proof scripts for maddening processes."],
+    ["Meal plan around my constraints", "Plan 5 dinners for [diet/budget/time constraints], one grocery list, and total estimated cost. Sources for prices.", "Removes the 6pm 'what do we eat' decision."],
+  ]],
+  ["Agents & recurring", [
+    ["Start a personal agent", "I want a standing assistant for [AREA — my subscriptions, my industry, my project]. Set up the brief: what to watch, how often to report, and what format. Start with today's report.", "First step toward a proactive assistant instead of a reactive chat."],
+    ["Weekly money check-in", "Every week, walk me through: subscriptions that renewed, charges that look off, renewals coming up, and one action to save money this week. Ask before doing anything with my accounts.", "Compounding small catches, every week."],
+    ["Learn my preferences", "From now on, remember: [your preferences — 'I prefer direct language', 'I'm pescatarian', 'budget first']. Apply them automatically and tell me when you did.", "The assistant gets smarter about you every session."],
+  ]],
+];
+var lib = document.getElementById("lib");
+var esc = function (s) { return s.replace(/&/g, "&" + "amp;").replace(/</g, "&" + "lt;"); };
+SECTIONS.forEach(function (sec) {
+  var h = document.createElement("h2"); h.textContent = sec[0]; lib.appendChild(h);
+  sec[1].forEach(function (p) {
+    var c = document.createElement("div"); c.className = "card";
+    c.innerHTML = "<h3>" + esc(p[0]) + "</h3><p class='why'>" + esc(p[2]) + "</p><div class='prompt'>" + esc(p[1]).replace(/\[(.+?)\]/g, "<b>[$1]</b>") + "</div><div class='row'><a class='try' href='/?prompt=" + encodeURIComponent(p[1]) + "'>Try it</a><button>Copy</button></div>";
+    c.querySelector("button").onclick = function () {
+      navigator.clipboard.writeText(p[1]).then(function () {
+        var d = document.createElement("span"); d.className = "copied"; d.textContent = "Copied — paste it in BoundView";
+        c.querySelector(".row").appendChild(d); setTimeout(function () { d.remove(); }, 2400);
+      });
+    };
+    lib.appendChild(c);
+  });
+});
+</script>
+</body>
+</html>

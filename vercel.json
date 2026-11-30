@@ -190,6 +190,10 @@
     {
       "src": "/es/offline/?",
       "dest": "/api/bv-render?page=es-offline"
+    },
+    {
+      "src": "/prompts",
+      "dest": "/prompts.boundview.html"
     }
   ],
   "headers": [
