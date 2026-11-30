@@ -225,6 +225,15 @@ Deno.serve(async (req) => {
     // resolves independently; failures come back as [] with the error logged in
     // source_errors so the UI degrades one tab at a time instead of dying.
     const safe = async <T,>(p: Promise<T>): Promise<T | []> => { try { return await p; } catch (_e) { return []; } };
+    // v399e INVITE REQUESTS IN DASH (owner directive: full invite-flow demo): the
+    // console UI renders Pending account requests from D.invite_requests, but the
+    // dash payload never included it — the Support tab showed "No pending requests"
+    // while requests sat pending in the table. Pending-only, newest first.
+    let inviteRequests: any[] = [];
+    try {
+      inviteRequests = await (await fetch(`${SB}/rest/v1/invite_requests?select=email,note,created_at&status=eq.pending&order=created_at.desc&limit=50`, { headers: H })).json();
+      if (!Array.isArray(inviteRequests)) inviteRequests = [];
+    } catch (_e) { /* Support tab degrades alone */ }
     const [auditLog, activeSessions, anomalies, funnel, incidents, billing, deploys] = await Promise.all([
       safe(rpc("admin_audit_log", { p_limit: 200 })),
       safe(rpc("admin_active_sessions")),
@@ -238,7 +247,7 @@ Deno.serve(async (req) => {
     try { featureFlags = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.feature_flags`, { headers: H })).json())[0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
     let anomalyRules: any = {};
     try { anomalyRules = JSON.parse(String(((await (await fetch(`${SB}/rest/v1/gateway_config?key=eq.anomaly_rules`, { headers: H })).json()) [0] || {}).value || "{}")); } catch (_e) { /* defaults */ }
-    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles, incidents, deploys, billing: { rows: billing, stripe_mode: stripeKeyMode, webhook: Deno.env.get("STRIPE_WEBHOOK_SECRET") ? "configured" : "not configured" } }, 200, cors);
+    return json({ admin: email, generated_at: new Date().toISOString(), signups_30d: signups, activity_30d: activity, users, recent_searches: recent, dau_30d: dau, retention: retention, usage: usage, warden_health: wardenHealth, warden_alerts: wardenAlerts, user_detail: detail, user_value: userValue, audit_log: auditLog, active_sessions: activeSessions, anomalies, anomaly_rules: anomalyRules, funnel, feature_flags: featureFlags, role: myRole, admin_roles: adminRoles, incidents, deploys, invite_requests: inviteRequests, billing: { rows: billing, stripe_mode: stripeKeyMode, webhook: Deno.env.get("STRIPE_WEBHOOK_SECRET") ? "configured" : "not configured" } }, 200, cors);
   } catch (e) {
     return json({ error: String(e) }, 500, cors);
   }
