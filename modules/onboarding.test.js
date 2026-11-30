@@ -232,10 +232,13 @@ test("EXAMPLE_PROMPTS defines 4-6 runnable platform-tailored queries", () => {
     queries.add(item.query);
   }
 
-  assert.ok(queries.has("Research Redondo Beach multifamily cap rates with live data"));
-  assert.ok(queries.has("Compare FHA vs conventional loan limits 2026"));
-  assert.ok(queries.has("Build a rent-comp table for Austin TX ZIP 78704"));
-  assert.ok(queries.has("What's in my Comptrove coverage for Maricopa County?"));
+  // v399f: the example grid spans topics and capabilities (owner directive:
+  // variety, not just real estate). Spot-check the current set.
+  const tags = api.EXAMPLE_PROMPTS.map((x) => x.tag);
+  assert.ok(tags.length >= 6, "expected at least 6 distinct example prompts");
+  assert.ok(queries.has("What are the most Earth-like exoplanets discovered so far?"));
+  assert.ok(queries.has("Build a table comparing the top 5 smartphones this year by price, battery, and camera"));
+  assert.ok(queries.has("How do index funds actually work, and why do fees matter so much over 30 years?"));
 });
 
 test("STEPS defines the 4 compact getting-started tour steps and pplx-onboarded key", () => {
