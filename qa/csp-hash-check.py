@@ -22,6 +22,29 @@ ROOT = Path(__file__).resolve().parent.parent
 HTML = ROOT / "index.html"
 
 
+def syntax_gate(blocks) -> bool:
+    """v413 REGRESSION GATE (incident 2026-11-30: a v412 edit ate a closing brace and
+    shipped a syntax error to production, killing every button on the site). Hash
+    equality alone proved nothing — the hash was recomputed over the BROKEN script.
+    Every inline block must also pass node --check."""
+    import subprocess, tempfile, os
+    for i, block in enumerate(blocks):
+        with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as tf:
+            tf.write(block)
+            path = tf.name
+        try:
+            r = subprocess.run(["node", "--check", path], capture_output=True, text=True)
+            if r.returncode != 0:
+                print(f"inline block {i}: SYNTAX ERROR")
+                print(r.stderr[:400])
+                print("FAIL: inline script has a syntax error — the app is JS-dead in every browser.")
+                return False
+            print(f"inline block {i}: syntax OK")
+        finally:
+            os.unlink(path)
+    return True
+
+
 def main() -> int:
     html = HTML.read_text(encoding="utf-8")
     csp_m = re.search(r'Content-Security-Policy" content="([^"]+)"', html)
@@ -38,6 +61,8 @@ def main() -> int:
         return 1
     hashes = set(re.findall(r"'sha256-([^']+)'", script_src_m.group(1)))
     blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
+    if not syntax_gate(blocks):
+        return 1
     if not blocks:
         print("FAIL: no inline script blocks found")
         return 1
@@ -54,7 +79,6 @@ def main() -> int:
         return 1
     print(f"PASS: all {len(blocks)} inline script blocks match the CSP hashes.")
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
