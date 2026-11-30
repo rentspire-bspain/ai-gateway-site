@@ -1548,13 +1548,13 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   // authenticated user id so the ops ledger + meter attribute cost to the user.
   const CM_HEADERS: Record<string, string> = { ...CM_OUT_HEADERS, ...(userId ? { "x-user-id": userId } : {}) }; // v349: outbound call-model token
 
-  // v72: private-site lock — only the owner's account (plus the QA test account)
-  // may call this gateway. Everyone else gets a clean 403.
-  const ALLOWED_EMAILS = ["bspain@spaincos.com", "eval-bot@spaincos.com"];
-  // require a confirmed address (open signup is enabled on the auth project until the migration/dashboard change lands)
+  // v400 OPEN SIGNUPS (owner directive 2026-11-29: "anyone can sign up"): the
+  // hard-coded owner/eval-bot email lock is retired. Any signed-in user with a
+  // CONFIRMED email may use the gateway; the credit reserve + daily caps and the
+  // relay's code cadence limits are the abuse controls. Anonymous lane unchanged.
   const emailConfirmed = apiKeyMode || !!(authUser?.email_confirmed_at || authUser?.confirmed_at);
-  if (!anonymous && (!emailConfirmed || !ALLOWED_EMAILS.includes((anonEmail || userEmail).toLowerCase()))) {
-    return new Response(JSON.stringify({ error: "This site is private." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+  if (!anonymous && !emailConfirmed) {
+    return new Response(JSON.stringify({ error: "Confirm your email (check your inbox for the 6-digit code) to start searching." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
   }
 
   // DEEP RESEARCH POLL (GET): the client polls a background Agent API run by id.
