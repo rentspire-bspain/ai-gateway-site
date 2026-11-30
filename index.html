@@ -6259,6 +6259,9 @@ function wireCodeCopy(scope) {
   // async checkAuth below hides it again if a valid session actually exists.
   try { if (!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token") && !/[?&]share=/.test(location.search)) authOverlay.style.display = "flex";
     try { if (window.BRAND && window.BRAND.isBoundView) { const gb = document.getElementById("guestBtn"); if (gb) gb.style.display = "block"; } } catch (e) {}; } catch (e) {}
+  // v408 Prompt Library prefill: /?prompt=<text> drops the chosen prompt straight into
+  // the landing composer so users can test it without thinking (one click from the library page).
+  try { const pm = location.search.match(/[?&]prompt=([^&]+)/); if (pm) { const li = document.getElementById("landingInput"); if (li) { li.value = decodeURIComponent(pm[1].replace(/\+/g, " ")).slice(0, 2000); li.focus(); } } } catch (_pe) {}
   const authP = checkAuth();
   // the module scripts are classic (blocking) scripts that patch renderAnswer etc.; wait for them (DOMContentLoaded)
   // before rendering a restored thread so it goes through the patched path — NOT for the network.
