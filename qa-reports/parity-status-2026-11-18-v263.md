@@ -4414,3 +4414,18 @@ The v381 PR failed its CSP check (the form-action hash incident) and never merge
 
 ### Rescore (honest)
 No category changes this batch beyond those already recorded; headline 92.4% now correctly displayed at the top of this document.
+
+---
+
+## Addendum 100 — v399 (2026-11-29): security hardening remainder live; 500-prompt replay (relaunched with runaway-stream guard)
+
+**Owner directives this batch:** "WE NEED TO RUN THROUGH 500 PROMPTS. 100 IS NOT ENOUGH"; "Apply the hardening fixes from the security audit and open a PR" (remainder). [PR #853](https://github.com/rentspire-bspain/ai-gateway-site/pull/853) merged to master.
+
+**Shipped this batch:**
+1. **500-prompt replay, diagnosis first:** the first launch stalled 25+ minutes inside prompt #1 (a multi-property payroll/staffing research request) — a single gateway connection streamed ~45MB of SSE and never hit the per-read socket timeout because chunks kept arriving. Root-cause verified: gateway itself healthy (simple prompt: 19s / 14KB). Harness now hard-caps each ask at 300s wall-clock / 5MB stream bytes; overruns score honestly as `stream_terminated` failures (never silently dropped). Run relaunched (seed 20261201, free lanes only, paid lane OFF) — early rows passing.
+2. **Security audit remainder (from parallel-security audit):** exponential client-side login backoff (fix #4); public vulnerability-disclosure section on /trust for both hosts — ai.spaincos.com, boundview.com apex and www — with 72h ack commitment (fixes #6/#17); `sql/audit-append-only.sql` (fix #12) **applied to production with owner sign-off**: UPDATE/DELETE/TRUNCATE revoked and immutability triggers verified live on both `audit_logs` and `audit_events` (both verified insert-only in code first).
+3. **Deploy-path root cause found:** apex boundview.com is served by the git-connected ai-gateway Vercel project (auto-deploy from merged PRs), while www.boundview.com serves the CLI-deployed boundview project — that asymmetry made earlier CLI deploys look "half-live" on the apex. All static changes now flow through PR + merge, which updates both.
+4. **CSP discipline held:** script-hash check passes after the inline login-backoff edit (the class of incident that killed both hosts in the v381 CSP bug).
+
+**Repeatability status:** 96.9% paid-lane best / 96.6% free-lane 100-prompt stands; the 500-prompt free-lane run is in progress and will be reported with a full per-prompt table when complete.
+
