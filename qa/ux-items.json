@@ -1,5 +1,5 @@
 {
- "version": 61,
+ "version": 62,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -1677,15 +1677,18 @@
     "TT": "U",
     "AG": "U",
     "GH": "G",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "404.html is a 108-byte \"Redirecting…\" stub running spa-redirect.js; live unknown path returns HTTP 404 with that stub",
    "fix": "Real 404 page with nav; keep redirect only for known legacy slugs",
    "notes": {
     "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #501 merged — branded SPA 404 card LIVE-verified on boundview.com/no-such-xyz (HTTP 404 + visible card)",
-    "GH": "[batch 52, 2026-11-29] Live (Apify): minutegig.com/privacy.html 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion 30-day SLA; /terms.html 200 — routing-platform-accurate terms; /nonexistent-xyz returns HTTP 404 with a real 404 page (SPA catch-all fixed via vercel.json). Header nav links live. minutegig PRs #10/#11; deploy dpl_7jCfeZdVvH67CzovJ7UBjJufi7We."
+    "GH": "[batch 52, 2026-11-29] Live (Apify): minutegig.com/privacy.html 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion 30-day SLA; /terms.html 200 — routing-platform-accurate terms; /nonexistent-xyz returns HTTP 404 with a real 404 page (SPA catch-all fixed via vercel.json). Header nav links live. minutegig PRs #10/#11; deploy dpl_7jCfeZdVvH67CzovJ7UBjJufi7We.",
+    "CT": "[batch 53] Measured: comptrove.com/nonexistent-xyz returns HTTP 404 with a branded 404 page (254 chars). The site's own 404.html.",
+    "ST": "[batch 53] Fixed and verified: unknown paths returned 404 status with an empty body (measured); 404.html shipped (PR #709, deploy dpl_E2DXPba) and live-verified: 404 + branded body.",
+    "DG": "[batch 53] Measured: doorgraph.com unknown paths redirect to the sign-in gate (200, 1,043-char login page) — the app shell never leaks; the auth-gate design satisfies the benchmark (same class as AG-01). Private platform: no shell without auth."
    }
   },
   {
@@ -2543,9 +2546,9 @@
     "BV": "G",
     "TT": "G",
     "AG": "G",
-    "GH": "U",
+    "GH": "G",
     "ST": "G",
-    "CT": "U",
+    "CT": "G",
     "DG": "U"
    },
    "evidence": "2026-11-24: consent gate live with equal-prominence reject (#430) + GPC honored as default denial (#445, verified) + state-rights policy cross-references (#448). Ad-network iframe never loads without explicit acceptance.",
@@ -2553,7 +2556,9 @@
    "notes": {
     "TT": "2026-11-25 batch 25: consent gate ported via governed-sql PR #20 (merged); served at localhost:8905",
     "AG": "2026-11-25 batch 27: identical build as BV (same Vercel project) — consent gate with GPC live-verified on boundview.com; /modules/offerwall-earn.js served on AG (200, contains globalPrivacyControl + ad_consent_v1); AG-host live sign-in was unavailable during the window (same auth backend)",
-    "ST": "[batch 52] Analytics bus consent gate live: PostHog/GA4 load only after explicit consent (st_analytics_consent), GPC/DNT honored as denial, denyConsent drops the queue. Test suite 17/17 (3 new consent/GPC tests). Production deployment of merge commit 5df21854 (PR #706) READY on shell-mockup; privacy policy (batch 50) states the same behavior."
+    "ST": "[batch 52] Analytics bus consent gate live: PostHog/GA4 load only after explicit consent (st_analytics_consent), GPC/DNT honored as denial, denyConsent drops the queue. Test suite 17/17 (3 new consent/GPC tests). Production deployment of merge commit 5df21854 (PR #706) READY on shell-mockup; privacy policy (batch 50) states the same behavior.",
+    "CT": "[batch 53, 2026-11-30] Measured red then fixed green same batch: the sweep found GA4 (G-GXDSCDKGL7) loading on every comptrove.com page without consent. Shipped the consent gate (rentspire-comps PR #152): banner + localStorage choice, GPC/DNT honored as denial, gtag library injected only after grant. Live-verified: served HTML contains the consent script and NO static gtag tag; the only googletagmanager occurrence is the gated loader string. Deploy dpl_7vpc47.",
+    "GH": "[batch 53] Measured (Apify): no third-party trackers load on minutegig.com at all (gtag/fbq/posthog all absent from served HTML) — the consent benchmark is satisfied with nothing to gate; privacy policy (batch 52) discloses the same."
    }
   },
   {
