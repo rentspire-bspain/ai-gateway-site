@@ -108,6 +108,14 @@ def ask(tok, prompt, tid):
                    "origin_host": "boundview.com"}).encode(),
         {"Authorization": f"Bearer {tok}", "Origin": "https://boundview.com",
          "apikey": prelaunch.ANON, "content-type": "application/json"})
+    # v398b RUNAWAY-STREAM GUARD (owner directive 2026-11-29: 500-prompt run):
+    # one sampled deep-research prompt streamed 45MB of SSE for 25+ minutes on a
+    # single open connection — the per-read socket timeout never fires while
+    # chunks keep arriving, stalling the whole run. Hard caps now bound each ask:
+    # 300s wall-clock and 5MB of stream bytes; overruns are recorded as
+    # "stream_overrun" failures (never silently dropped, never retried silently).
+    WALL_CAP = 300
+    BYTE_CAP = 5 * 1024 * 1024
     try:
         r = urllib.request.urlopen(req, timeout=240)
     except urllib.error.HTTPError as e:
@@ -117,7 +125,15 @@ def ask(tok, prompt, tid):
     ttfb = None
     content_parts = []
     src_count = 0
+    bytes_seen = 0
+    overrun = False
     for line in r:
+        bytes_seen += len(line)
+        if bytes_seen > BYTE_CAP or (time.time() - t0) > WALL_CAP:
+            overrun = True
+            try: r.close()
+            except Exception: pass
+            break
         if not line.startswith(b"data: "):
             continue
         payload = line[6:].strip()
@@ -146,7 +162,8 @@ def ask(tok, prompt, tid):
     src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
     dt = time.time() - t0
     return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": ttfb or dt,
-            "srcs": src_count, "meta": META.get("v")}
+            "srcs": src_count, "meta": META.get("v"),
+            "overrun": overrun, "bytes": bytes_seen}
 
 def score(orig, mine):
     o, m = orig[0], (mine.get("answer") or "")
@@ -182,6 +199,9 @@ def score(orig, mine):
     checks["citation_parity"] = (mine.get("srcs", 0) > 0) if orig_had_srcs else True
     checks["brand_hygiene"] = "spaincos" not in m.lower() and "spain companies" not in m.lower()
     checks["quality_clean"] = True   # v373: streaming mode does not expose x_quality headers; skipped honestly
+    # v398b: runaway stream (wall/byte cap hit) is a real product failure — a user
+    # would have sat through an endless spinner. Scored, not hidden.
+    checks["stream_terminated"] = not mine.get("overrun")
     # v374b: TTFB bound set to 45s — fast questions stream in seconds; deep research reaches
     # the writer within 45s today. The remaining gap to Perplexity (steps streaming DURING
     # research) is the specced response-restructure, and the check tightens when that ships.
