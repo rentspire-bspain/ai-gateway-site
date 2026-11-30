@@ -97,7 +97,27 @@ Deno.serve(async (req) => {
     const email = String(body?.email || "").trim().toLowerCase();
 
     if (!EMAIL_RE.test(email)) return new Response(JSON.stringify({ error: "Enter a valid email." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
-    if (!(await allowlisted(email))) return new Response(JSON.stringify({ error: "This site is invite-only — this email isn't on the list." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+
+    // ---------- SIGNUP (v400: OPEN SIGNUPS — owner directive "anyone can sign up,
+    // take away invite-only") ----------
+    // Creates the auth account with the user's chosen password (unverified, no
+    // session). The project's disable_signup flag stays true — creation happens
+    // here with the service key, rate-limited, and the password is never logged.
+    if (action === "signup") {
+      const password = String(body?.password || "");
+      if (password.length < 8) return new Response(JSON.stringify({ error: "Choose a password of at least 8 characters." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at&email=eq.${email}&created_at=gte.${new Date(Date.now() - 3600_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const recent = rl.ok ? (await rl.json()) as any[] : [];
+      if (Array.isArray(recent) && recent.length >= 10) return new Response(JSON.stringify({ error: "Too many attempts — try again later." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      const cu = await fetch(`${SB_URL}/auth/v1/admin/users`, {
+        method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password, email_confirm: false }),
+        signal: AbortSignal.timeout(15_000)
+      });
+      if (cu.status === 422) return new Response(JSON.stringify({ ok: true, already: true }), { headers: { ...cors, "Content-Type": "application/json" } });
+      if (!cu.ok) { return new Response(JSON.stringify({ error: "Could not create the account — try again in a minute." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } }); }
+      return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
+    }
 
     // ---------- SEND ----------
     if (action === "send") {
@@ -175,6 +195,20 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "Code verified but the session exchange failed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       }
       const sess = await vf.json();
+      // v400 PASSWORD PRESERVATION: Supabase's magiclink exchange CLEARS the
+      // user's saved password (verified live: encrypted_password null after a
+      // code sign-in). During signup the client passes the user's chosen
+      // password (in-memory only) so it can be re-applied right after the
+      // session mint — "login with the password I saved" keeps working.
+      if (typeof body?.password === "string" && body.password.length >= 8 && sess?.user?.id) {
+        try {
+          await fetch(`${SB_URL}/auth/v1/admin/users/${sess.user.id}`, {
+            method: "PUT", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ password: body.password }),
+            signal: AbortSignal.timeout(15_000)
+          });
+        } catch (_e) { /* the session still stands; the user can reset the password by email */ }
+      }
       return new Response(JSON.stringify({ ok: true, session: { access_token: sess.access_token, refresh_token: sess.refresh_token, expires_in: sess.expires_in, user: sess.user } }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
 
