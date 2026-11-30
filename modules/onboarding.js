@@ -93,36 +93,40 @@
     }
   ];
 
+  // v399f (owner directive 2026-11-29: "show a ton of variety and capabilities,
+  // not just real estate"): the example grid is the first thing a new user sees —
+  // it now spans topics (science, cooking, sports, tech, health, finance) and
+  // capabilities (live research, tables, comparisons, artifacts, explainers).
   var EXAMPLE_PROMPTS = [
     {
-      id: "cap-rates",
+      id: "exoplanets",
       tag: "Live research",
-      query: "Research Redondo Beach multifamily cap rates with live data"
+      query: "What are the most Earth-like exoplanets discovered so far?"
     },
     {
-      id: "loan-limits",
-      tag: "Lending",
-      query: "Compare FHA vs conventional loan limits 2026"
+      id: "espresso",
+      tag: "How-to",
+      query: "Explain how to pull a great espresso shot, and what actually changes the taste"
     },
     {
-      id: "rent-comps",
-      tag: "Table \u00b7 Comps",
-      query: "Build a rent-comp table for Austin TX ZIP 78704"
+      id: "phone-comparison",
+      tag: "Table \u00b7 Compare",
+      query: "Build a table comparing the top 5 smartphones this year by price, battery, and camera"
     },
     {
-      id: "comptrove",
-      tag: "Comptrove",
-      query: "What's in my Comptrove coverage for Maricopa County?"
-    },
-    {
-      id: "underwriting-doc",
+      id: "marathon-plan",
       tag: "Artifact \u00b7 Doc",
-      query: "Draft a 50-unit multifamily acquisition underwriting checklist as a Markdown doc"
+      query: "Draft a 12-week beginner marathon training plan as a Markdown doc"
     },
     {
-      id: "hud-fmr",
-      tag: "HUD \u00b7 Macro",
-      query: "Compare FY2026 HUD Fair Market Rents across Phoenix, Dallas, and Tampa"
+      id: "ai-landscape",
+      tag: "Explainer",
+      query: "What's the difference between RAM, VRAM, and storage \u2014 and what actually matters for gaming?"
+    },
+    {
+      id: "index-funds",
+      tag: "Finance",
+      query: "How do index funds actually work, and why do fees matter so much over 30 years?"
     }
   ];
 
