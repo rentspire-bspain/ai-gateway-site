@@ -31,8 +31,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 24px; }
 .kpi h3 { font-size: 11.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 4px; }
 .kpi .big { font-size: 26px; font-weight: 600; letter-spacing: -.02em; font-family: var(--font-sans); }
 .kpi .sub { font-size: 12.5px; color: var(--text-faint); margin-top: 2px; }
-.tabs { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 0; }
-.tab { padding: 7px 14px; border-radius: 999px; cursor: pointer; font-size: 13.5px; color: var(--text-muted); border: 1px solid transparent; }
+.tabs { display: flex; gap: 8px; row-gap: 10px; margin: 14px 0 20px; flex-wrap: wrap; border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.tab { padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: 13.5px; color: var(--text-muted); border: 1px solid transparent; transition: background 0.15s ease; }
 .tab:hover { background: var(--bg-elevated); }
 .tab.on { background: var(--accent-light); color: var(--accent); border-color: var(--accent); font-weight: 600; }
 table { width: 100%; border-collapse: collapse; background: var(--bg-surface); border: 1px solid var(--border); border-radius: var(--radius-sm); overflow: hidden; }
@@ -43,7 +43,9 @@ tr:hover td { background: var(--citation-bg); }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .search { padding: 9px 14px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--bg-input); color: var(--text); width: 300px; font: inherit; font-size: 14px; margin-bottom: 14px; }
 .search:focus { outline: 2px solid var(--accent); }
-button { padding: 6px 14px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--bg-surface); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; }
+button { padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border-light); background: var(--bg-surface); color: var(--text); cursor: pointer; font: inherit; font-size: 13px; margin: 2px; transition: background 0.15s ease, border-color 0.15s ease; }
+button:hover { border-color: var(--accent); }
+button + button { margin-left: 6px; }
 button:hover { border-color: var(--accent); color: var(--accent); }
 button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
 .mut { color: var(--text-muted); } .faint { color: var(--text-faint); font-size: 12.5px; }
@@ -324,7 +326,7 @@ function render(t) {
     rows = "<table><tr>"+th("User")+th("Month")+th("Requests","num")+th("Est. cost","num")+"</tr>" +
       (D.usage||[]).map(u => "<tr><td>"+u.email+"</td><td>"+u.month+"</td><td class='num'>"+fmt(u.requests)+"</td><td class='num'>$"+Number(u.est_cost||0).toFixed(2)+"</td></tr>").join("") + "</table>";
   } else if (t === "health") {
-    rows = "<table><tr>"+th("Check")+th("Status")+th("Detail")+th("Run at")+"</tr>" +
+    rows = "<p class='mut' style='margin:0 0 10px'>A FAIL on a free-tier model lane (Qwen/Flint) is usually the provider's daily cap — it resets within 24h and the Auto lane carries traffic meanwhile. Everything else red is a real outage.</p><table><tr>"+th("Check")+th("Status")+th("Detail")+th("Run at")+"</tr>" +
       (D.warden_health||[]).map(w => "<tr><td><b>"+w.name+"</b></td><td class='"+(w.ok?"ok":"bad")+"'>"+(w.ok?"● OK":"● FAIL")+"</td><td class='mut'>"+String(w.detail||"").slice(0,140)+"</td><td class='mut'>"+when(w.run_at)+"</td></tr>").join("") + "</table>";
   } else if (t === "alerts") {
     rows = "<table><tr>"+th("When")+th("Kind")+th("Check")+th("Detail")+th("Issue")+"</tr>" +
