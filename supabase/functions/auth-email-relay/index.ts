@@ -151,12 +151,22 @@ Deno.serve(async (req) => {
         console.error("auth-email-relay generate_link failed:", t);
         return new Response(JSON.stringify({ error: "Sign-in failed at the auth server — try password or a recovery email." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       }
-      const link = ((await gl.json()) as any)?.action_link || "";
-      const token = (link.match(/[?&]token=([^&]+)/) || [])[1];
-      if (!token) return new Response(JSON.stringify({ error: "Sign-in link malformed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
+      const glj = ((await gl.json()) as any) || {};
+      // v399c VERIFY FIX: Supabase deprecated the magiclink `token` verify flow —
+      // the exchange 400s with "Only an email address or phone number should be
+      // provided on verify", breaking EVERY email-code sign-in. generate_link
+      // returns email_otp (raw 6-digit OTP); the supported exchange is
+      // POST /auth/v1/verify {email, token: <email_otp>, type: "email"}.
+      // hashed_token+verification_type is kept as a fallback for older stacks.
+      const otp = String(glj.email_otp || "");
+      const hashedTok = String(glj.hashed_token || "");
+      const vtype = String(glj.verification_type || "magiclink");
+      if (!otp && !hashedTok) return new Response(JSON.stringify({ error: "Sign-in link malformed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       const vf = await fetch(`${SB_URL}/auth/v1/verify`, {
         method: "POST", headers: { "apikey": ANON, "Content-Type": "application/json" },
-        body: JSON.stringify({ token: decodeURIComponent(token), type: "magiclink", redirect_to: brandOf(req, body).home }),
+        body: JSON.stringify(otp
+          ? { email, token: otp, type: "email", redirect_to: brandOf(req, body).home }
+          : { token_hash: hashedTok, type: vtype, redirect_to: brandOf(req, body).home }),
         signal: AbortSignal.timeout(15_000)
       });
       if (!vf.ok) {
