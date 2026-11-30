@@ -277,6 +277,17 @@
     "Chat is not available on this page.": "El chat no está disponible en esta página.",
     "Not signed in — sign in again.": "No has iniciado sesión — inicia sesión de nuevo."
   };
+
+  var ES12 = {"Change email":"Cambiar correo","New email address":"Nuevo correo electrónico",
+"Permanently delete your account and all data. This cannot be undone.":"Elimina tu cuenta y todos los datos de forma permanente. No se puede deshacer.",
+"Really delete your account and all data forever?":"¿Eliminar tu cuenta y todos los datos para siempre?",
+"Enter a valid email address.":"Introduce un correo válido.","That is already your email.":"Ese ya es tu correo.",
+"Native notifications":"Notificaciones nativas",
+"Sign out of every device, including this one?":"¿Cerrar sesión en todos los dispositivos, incluido este?"};
+  Object.assign(ES12, {});
+
+  for (var k12 in ES12) { ES[k12] = ES12[k12]; }
+
   var ES10 = {
     "Ask a follow-up...": "Haz una pregunta de seguimiento...", "Ask a follow-up": "Haz una pregunta de seguimiento",
     "+ New skill": "+ Nueva habilidad", "New skill": "Nueva habilidad",

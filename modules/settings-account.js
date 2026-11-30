@@ -167,7 +167,8 @@
     }).catch(function () {});
     delBtn.addEventListener("click", function () {
       if (delIn.value.trim() !== "DELETE") { msg(delMsg, "Type DELETE to confirm.", false); return; }
-      if (!confirm("Really delete your account and all data forever?")) return;
+      var typed = prompt('Type DELETE to permanently delete your account and all data.');
+  if (typed !== 'DELETE') return;
       delBtn.disabled = true;
       msg(delMsg, "Deleting…", true);
       api({ action: "delete_account", confirm: "DELETE" }).then(function () {

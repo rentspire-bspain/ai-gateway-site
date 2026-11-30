@@ -186,6 +186,8 @@ function endpoint(docs, execute) {
       });
       if (req.method !== 'POST') throw new ApiError(405, 'method_not_allowed', 'Use GET, POST, or OPTIONS.');
       const wait = rateLimit(req);
+      res.setHeader?.('X-RateLimit-Limit', '60');
+      res.setHeader?.('X-RateLimit-Policy', '60;w=60');
       if (wait) { res.setHeader?.('Retry-After', String(wait)); throw new ApiError(429, 'rate_limited', 'Too many requests. Try again shortly.'); }
       const principal = await authenticate(req);
       // v351: distributed limit keyed to the resolved identity (key id / user id / IP fallback)

@@ -61,6 +61,16 @@
 <p><code>input</code> is a non-empty string or an array of 1&ndash;32 non-empty strings, at most 32,000 total characters. <code>model</code> defaults to <code>text-embedding-3-small</code> (1536 dimensions). Responses are validated: sequential indices, the exact requested model, 1536 finite numeric dimensions, and safe token-usage integers; only public fields are relayed.</p>
 <div class="note">This route returns <code>503 embeddings_not_configured</code> until the dedicated embeddings upstream is configured. It deliberately never touches the gateway's <code>embed_context</code> path, which mutates stored personal documents.</div>
 
+<h2>Rate limits</h2><p>60 requests/minute per key or user (fixed window). On 429 read <code>Retry-After</code> (seconds); the API also sends <code>X-RateLimit-Limit</code> and <code>X-RateLimit-Policy</code>.</p>
+<h2>SDK examples</h2><pre>import os, requests
+r = requests.post("https://ai.spaincos.com/api/search",
+  headers={"Authorization": "Bearer "+os.environ["SPAINCOS_API_KEY"]},
+  json={"query":"renewable energy storage","mode":"search"})
+print(r.json()["results"])</pre>
+<pre>const r = await fetch("https://ai.spaincos.com/api/search",{method:"POST",
+ headers:{Authorization:`Bearer ${process.env.SPAINCOS_API_KEY}`,"Content-Type":"application/json"},
+ body:JSON.stringify({query:"renewable energy storage"})});
+console.log((await r.json()).results);</pre>
 <h2>Errors</h2>
 <table>
 <tr><th>HTTP</th><th>Meaning</th></tr>
@@ -78,5 +88,6 @@
 
 <p class="muted" style="margin-top:40px">Source of record: <code>api/search.js</code>, <code>api/embeddings.js</code>, <code>api/_lib/public-api.js</code>, and <code>docs/public-api-phase1.md</code> in the repository. If this page disagrees with the live endpoint, the endpoint wins.</p>
 </main>
+<p class="muted"><a href="/openapi.json">OpenAPI 3.1 spec</a> (machine-readable contract for all endpoints above).</p>
 </body>
 </html>
