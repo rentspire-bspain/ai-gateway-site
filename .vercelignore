@@ -1,0 +1,7 @@
+qa-reports
+qa-private
+eval
+node_modules
+.git
+*.md
+!README.md
