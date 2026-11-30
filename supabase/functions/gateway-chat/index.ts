@@ -1484,6 +1484,26 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     if (!isBvOrigin) {
       return new Response(JSON.stringify({ error: "Not authenticated — sign in again." }), { status: 401, headers: jsonHdr });
     }
+    // v412 GUEST MODE OFF (owner directive 2026-11-30: "temporarily turn off guest mode —
+    // unlimited free search is fine for now"). Default DENY: the anonymous lane only runs
+    // when the console feature flag guest_mode is explicitly true (60s cache, same pattern
+    // as the other flags). Re-enable anytime from Superadmin > feature flags.
+    let guestAllowed = false;
+    try {
+      const gc: { at: number; v: Record<string, boolean> } = ((globalThis as any).__bvFlags ||= { at: 0, v: {} });
+      if (Date.now() - gc.at > 60_000) {
+        gc.at = Date.now();
+        const fr2 = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/gateway_config?key=eq.feature_flags`, {
+          headers: { apikey: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "", Authorization: `Bearer ${Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""}` },
+          signal: AbortSignal.timeout(3_000)
+        });
+        if (fr2.ok) { const fj2 = await fr2.json(); try { gc.v = JSON.parse(String((fj2[0] || {}).value || "{}")) || {}; } catch { /* keep */ } }
+      }
+      guestAllowed = gc.v?.guest_mode === true;
+    } catch (_gf) { guestAllowed = false; }
+    if (!guestAllowed) {
+      return new Response(JSON.stringify({ error: "Guest mode is currently off. Create a free account to search — it's unlimited and free." }), { status: 401, headers: jsonHdr });
+    }
     const fwd = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
     const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
     if (!svc) return new Response(JSON.stringify({ error: "gateway not configured" }), { status: 503, headers: jsonHdr });
