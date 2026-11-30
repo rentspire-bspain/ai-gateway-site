@@ -1876,10 +1876,12 @@ body { font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
           <div class="composer-pills" id="landingPills"></div>
         </div>
         <div class="search-suggestions" id="suggestions">
-          <button class="suggestion-chip" data-q="What are the biggest science stories of the month so far?">Science this month</button>
-          <button class="suggestion-chip" data-q="Give me a 20-minute weeknight dinner idea with what's usually in my fridge">Weeknight dinner</button>
-          <button class="suggestion-chip" data-q="Explain how large language models actually work, simply">How LLMs work</button>
-          <button class="suggestion-chip" data-q="What are the best national parks to visit in spring, and why?">Spring travel</button>
+          <!-- v413b (owner directive 2026-11-30): value-first chips — every chip states a
+               save-money / decide / automate payoff, matching the Prompt Library -->
+          <button class="suggestion-chip" data-q="Audit my subscriptions: what am I likely overpaying for, and how do I cancel each one?">Save money on subscriptions</button>
+          <button class="suggestion-chip" data-q="Help me write a refund request for a charge I dispute — ask me the details, then draft the email">Get a refund</button>
+          <button class="suggestion-chip" data-q="Compare my two options with a table, decisive differences, and a recommendation with sources">Decide faster</button>
+          <button class="suggestion-chip" data-q="Gather everything about my project from my email, calendar and files into one actionable briefing">Organize my context</button>
         </div>
         <section class="landing-conn-box" id="landingConnBox" aria-label="Connected context">
           <p class="landing-conn-lead"><strong>Connected context:</strong> search the live web alongside your own messages, files, and inbox &mdash; cited in every answer. <a href="/docs.html#connected-context">Live matrix &amp; privacy &rarr;</a></p>

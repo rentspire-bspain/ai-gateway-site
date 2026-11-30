@@ -97,36 +97,39 @@
   // not just real estate"): the example grid is the first thing a new user sees —
   // it now spans topics (science, cooking, sports, tech, health, finance) and
   // capabilities (live research, tables, comparisons, artifacts, explainers).
+  // v413b (owner directive 2026-11-30: the old chips were "TRASH"): landing suggestions
+  // now lead with the product's actual value — money saved, decisions made, work automated —
+  // mirroring the Prompt Library categories (money, shopping, automation, research).
   var EXAMPLE_PROMPTS = [
     {
-      id: "exoplanets",
-      tag: "Live research",
-      query: "What are the most Earth-like exoplanets discovered so far?"
+      id: "save-money",
+      tag: "Save money",
+      query: "Audit my subscriptions: what am I likely overpaying for, and how do I cancel each one?"
     },
     {
-      id: "espresso",
-      tag: "How-to",
-      query: "Explain how to pull a great espresso shot, and what actually changes the taste"
+      id: "refund",
+      tag: "Get money back",
+      query: "Help me write a refund request for a charge I dispute — ask me the details, then draft the email"
     },
     {
-      id: "phone-comparison",
-      tag: "Table \u00b7 Compare",
-      query: "Build a table comparing the top 5 smartphones this year by price, battery, and camera"
+      id: "best-deal",
+      tag: "Shopping",
+      query: "I need a [product] under $500. Compare the top 3 on total cost of ownership and reviews, with sources"
     },
     {
-      id: "marathon-plan",
-      tag: "Artifact \u00b7 Doc",
-      query: "Draft a 12-week beginner marathon training plan as a Markdown doc"
+      id: "organize",
+      tag: "Automation",
+      query: "Gather everything about [my project] from my email, calendar and files into one actionable briefing"
     },
     {
-      id: "ai-landscape",
-      tag: "Explainer",
-      query: "What's the difference between RAM, VRAM, and storage \u2014 and what actually matters for gaming?"
+      id: "decide",
+      tag: "Decide faster",
+      query: "Compare [option A] vs [option B] for my situation — table, decisive differences, and a recommendation"
     },
     {
-      id: "index-funds",
-      tag: "Finance",
-      query: "How do index funds actually work, and why do fees matter so much over 30 years?"
+      id: "this-week",
+      tag: "Stay current",
+      query: "What actually changed this week in [my industry]? Only real developments, each with a source"
     }
   ];
 
