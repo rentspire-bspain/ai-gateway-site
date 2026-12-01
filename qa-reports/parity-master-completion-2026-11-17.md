@@ -204,7 +204,7 @@ Pollfish (Prodege; web plugin + API, revenue share, S2S callbacks) · **inBrain*
 **2026-11-20 · v262 · append directly after PART D of `parity-master-completion-2026-11-17.md` (v261).** This part turns "is the experience flawless for every user?" into a working QA instrument: every line carries an item ID, a pass benchmark, a **WTD AVG factor** (weighted-average weight), a status, evidence, and fix/repair guidance. It uses the same convention as the v261 headline: a weighted sum divided by total weight, computed by a script and never hand-summed.
 
 **Headline (computed by `qa/generate-ux-headline.py` from `qa/ux-items.json`):**
-**Part E portfolio UX readiness, strict: 27.3%** (app-weighted; unmeasured counts as 0; v62 — batch 53: CT consent gate live, four 404-handling greens, sweep measurements) · **measured-only: 49.9%** · 215✅ / 214🟡 / 170🔴 / 778⚪ across 386 line items. Per-app strict: BV 48.8% · TT 32.5% · AG 46.9% · GH 16.9% · ST 12.6% · CT 6.6% · DG 5.2%.
+**Part E portfolio UX readiness, strict: 27.5%** (app-weighted; unmeasured counts as 0; v63 — batch 54: U-TRU-21 BV green via self-healing cycle) · **measured-only: 50.0%** · 216✅ / 214🟡 / 170🔴 / 777⚪ across 386 line items. Per-app strict: BV 49.5% · TT 32.5% · AG 46.9% · GH 16.9% · ST 12.6% · CT 6.6% · DG 5.2%.
 **How to read the number.** The v261 headline (90.4%) measures *capability parity*. Part E measures *experience readiness* and is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The score rises by fixing 🔴 items and by measuring ⚪ items; both are tracked separately so measuring never hides a failure.
 
 > **Evidence basis and limits.** Statuses come from (1) files in the workspace (`ai-gateway-site`, `offerwall-tasks-tab`, `gig-hub-mockup`, pricing model, memory notes) and (2) live server-side probes run 2026-11-20 against boundview.com, ai.spaincos.com, comptrove.com, rentspire.com and minutegig.com (headers, robots, sitemap, manifest, privacy, 404 behavior). No browser, device or screen-reader testing was possible in this environment, so those checks are ⚪ or marked from code only. Spain Terminal, Comptrove and DoorGraph source code is not in this workspace; their statuses come from memory notes and the SHMT roadmap and are mostly ⚪ by design.
@@ -2129,3 +2129,11 @@ Fired in one pass: an Apify measurement sweep across all four H1 apps, the Compt
 - 📈 Sweep evidence bank: CT market pages crawlable (2.3k visible chars — U-SEO-08 CT note); ST/DG/CT/GH tracker matrices recorded.
 
 **Headline after batch: strict 27.3% / measured-only 49.9% (v62)** — session arc since batch 24: 20.2% → 27.3%; measured-only arc 42.5% → 49.9%. Per-app arcs this batch: GH 15.7% → 16.9%, ST 12.0% → 12.6%, CT 5.2% → 6.6%, DG 4.6% → 5.2%.
+
+
+### Batch 54 — self-healing cycle closes U-TRU-21 BV (2026-12-01, register v63)
+
+- ✅ **U-TRU-21 (BV, w8) ⚪→✅** — the 5-min sweep caught boundview.com/trust returning 200 (the check expected the batch-45 AG-only 404). Root cause: the parallel v398c security-hardening lane had shipped a full branded BV trust page (SOC 2 status, questionnaire-pack request; de-branded copy fixed in v406) — a design change, not a regression. Verified the page content, updated the sweep check to the new design (both hosts serve branded trust pages; AG noindex preserved), flipped the register item. The guardrails stack worked end to end: detect (5-min sweep red) → diagnose (git archaeology to v398c/v406) → repair (check update + register flip) → verify (sweep ALL GREEN).
+- 📊 Cross-lane note: master has advanced materially through the parallel loop (v398–v424: replay-driven quality work, extraction fallbacks, CI syntax gate). Register v63 reconciles the doc with those lanes.
+
+**Headline after batch: strict 27.5% / measured-only 50.0% (v63)** — session arc since batch 24: 20.2% → 27.5%; measured-only arc 42.5% → 50.0% (past the halfway mark).

@@ -75,8 +75,11 @@ def main():
     st, body = get(AG + "/trust")
     a = body.decode("utf-8", "replace")
     fails += not check("ag trust center", st == 200 and "Trust and security" in a and "noindex" in a)
+    # v398c design change (caught by this sweep 2026-12-01): BV now serves its own
+    # branded trust page (SOC 2 + questionnaire pack), not a 404. Update: both hosts
+    # serve 200 + branded; AG keeps its noindex requirement.
     st, body = get(BV + "/trust")
-    fails += not check("bv /trust 404 (AG-only)", st == 404)
+    fails += not check("bv /trust page 200 + branded", st == 200 and b"BoundView" in body)
 
     # pricing.json is only checked when the repo itself ships it (the canonical-source
     # feature lands via its own PR; the sweep must not file regressions for pending work).
