@@ -334,6 +334,10 @@ function render(t) {
     const u = D.user_detail;
     if (!u) rows = "<p class='mut'>Open a user from the Users tab to see their full dossier — contact info, sign-in history, IP addresses, activity, threads, and message history.</p>";
     else {
+      // v419d hardening: admin_user_messages RPC can return a non-array (error object / count) —
+      // coerce once so .map/.length below can never throw and kill the tab render.
+      if (!Array.isArray(u.messages)) u.messages = [];
+      if (!Array.isArray(u.threads)) u.threads = [];
       const d = u.dossier || {};
       const ini = (d.full_name || d.email || "?").trim()[0] || "?";
       rows = "<button class='back' onclick='goUsers()'>← All users</button> " +
