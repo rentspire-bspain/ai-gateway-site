@@ -1671,7 +1671,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // exempt from ALL rate limiting (memory + DB) — the only remaining cost guard is the
     // call-model spend tripwire (daily paid-call cap + monthly spend cap), which protects
     // the OpenRouter bill and stays. Invited members keep the raised limits above.
-    const unlimited = ["bspain@spaincos.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase());
+    const unlimited = ["bspain@spaincos.com", "eval-bot@spaincos.com", "patrickbelmont11@gmail.com"].includes(userEmail.toLowerCase()); // v416 VIP (owner pre-authorized)
     if (!unlimited && !anonymous) { // v356: anonymous visitors are governed by their own daily cap (above), not the per-user policy (empty userId would fail the RPC closed)
       const pol = (RATE_POLICY as any)[bucket];
       const m = rateMem.check(`${userId}:${bucket}`, pol.limit, pol.windowSec * 1000);
@@ -1682,7 +1682,8 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   }
   try {
     const callModelUrl = "https://dcyjmftriqayqaonitlx.supabase.co/functions/v1/call-model";
-    let { messages, purpose, model, max_tokens, stream, tool_loop, thread_id: threadIdRaw, deep_research, attachment, attachments, space_instructions, embed_context, personalization, model_council, sources_filter, time_range, incognito: incognitoRaw, max_completion_tokens, mode: modeRaw, deep_research_effort: drEffortRaw, deep_research_style: drStyleRaw, lang: langRaw } = (await req.json().catch(() => null)) ?? {};
+    const rawBody: any = (await req.json().catch(() => null)) ?? {}; // v419: kept whole for client_errors telemetry
+    let { messages, purpose, model, max_tokens, stream, tool_loop, thread_id: threadIdRaw, deep_research, attachment, attachments, space_instructions, embed_context, personalization, model_council, sources_filter, time_range, incognito: incognitoRaw, max_completion_tokens, mode: modeRaw, deep_research_effort: drEffortRaw, deep_research_style: drStyleRaw, lang: langRaw } = rawBody;
     // v356 anonymous restrictions: concise mode only, no deep research, no attachments,
     // no embed_context, no personalization, no model council — the trial lane.
     if (anonymous) { deep_research = undefined; attachment = undefined; attachments = undefined; embed_context = undefined; personalization = undefined; model_council = undefined; modeRaw = "concise"; drEffortRaw = undefined; drStyleRaw = undefined; }
@@ -1744,6 +1745,19 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
         }).catch(() => {}));
       } catch (_v) { /* never break chat */ }
     }
+    // v419 CLIENT-ERROR TELEMETRY: the frontend ships its captured console errors with
+    // the next request; log them so client-side silent failures surface in the warden too.
+    try {
+      const ce = (rawBody as any)?.client_errors;
+      if (Array.isArray(ce) && ce.length) {
+        const svcE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+        if (svcE) (globalThis as any).EdgeRuntime?.waitUntil?.(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/analytics_events`, {
+          method: "POST", headers: { apikey: svcE, Authorization: `Bearer ${svcE}`, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify(ce.slice(0, 10).map((e: unknown) => ({ user_id: userId || null, event_type: "client_error", payload: { msg: String(e).slice(0, 300) } }))),
+          signal: AbortSignal.timeout(5_000)
+        }).catch(() => {}));
+      }
+    } catch (_ce) { /* never break chat */ }
     // v96 B8: incognito requests skip ALL server-side persistence: usage logging, api-key last_used bump, asset storage uploads, dead-end tally.
     const incognito = incognitoRaw === true;
     // v96 G4: OpenAI-compatible bodies (model / messages / stream / max_tokens | max_completion_tokens)
@@ -2163,7 +2177,23 @@ Question: "${userQuery}"`;
     // call-model's user_id attribution. Fails OPEN (table unreachable = no cap) so a
     // billing-infra hiccup can never break chat.
     const DAILY_SPEND_CEILING_USD = Number(Deno.env.get("DAILY_SPEND_CEILING_USD") || "3");
-    const CAP_EXEMPT = UNLIMITED_DOMAIN || ["bspain@spaincos.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase());
+    const CAP_EXEMPT = UNLIMITED_DOMAIN || ["bspain@spaincos.com", "eval-bot@spaincos.com", "patrickbelmont11@gmail.com"].includes(userEmail.toLowerCase()); // v416 VIP
+    // v418 PLAN LOOKUP: user_plans (5-min cache) -> planTier/planLabel -> x-bv-plan header
+    let planTier = "free", planLabel = "";
+    try {
+      const pc: { at: number; by: Record<string, { plan: string; label: string }> } = ((globalThis as any).__bvPlans ||= { at: 0, by: {} });
+      if (Date.now() - pc.at > 300_000) { pc.at = Date.now(); pc.by = {}; }
+      const key = String(userEmail || "").toLowerCase();
+      if (key && pc.by[key]) { planTier = pc.by[key].plan; planLabel = pc.by[key].label; }
+      else if (key) {
+        const svcP = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+        if (svcP) {
+          const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?email=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
+          if (pr && pr.ok) { const rows = await pr.json().catch(() => []); if (Array.isArray(rows) && rows[0]) { planTier = String(rows[0].plan || "free"); planLabel = String(rows[0].label || ""); } }
+          pc.by[key] = { plan: planTier, label: planLabel };
+        }
+      }
+    } catch (_pe) { /* default free */ }
     const MODE_COST_EST: Record<string, number> = { quick: 0.002, search: 0.01, deep: 0.15, agent: 0.12 };
     const requestCostEst = MODE_COST_EST[requestMode] ?? (model_council === true ? 0.03 : 0.01);
     if (chargeable && !CAP_EXEMPT && userId) {
@@ -5689,6 +5719,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
 
     const outHdrs: Record<string, string> = { ...cors, "Content-Type": "application/json" };
     if (anonymous && anonRemaining >= 0) outHdrs["x-anonymous-remaining"] = String(anonRemaining);
+    if (!anonymous) { outHdrs["x-bv-plan"] = planTier + (planLabel ? ":" + planLabel : ""); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-plan"; } // v418 live plan for tier chip + quality badge
     if (anonymous && anonHits >= 0) { outHdrs["x-bv-anon-hits"] = String(anonHits); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-anon-hits, x-anonymous-remaining"; } // v415: IP-based counter the client trusts over localStorage
     return new Response(JSON.stringify(finalResponse), { status: outStatus, headers: outHdrs });
   } catch (e) {

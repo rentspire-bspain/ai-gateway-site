@@ -16,6 +16,23 @@ PROJ=bnxermyboeigvwonfrzx
 STAGE=/tmp/dep-gw-live
 B=$(cat /tmp/gtb.txt 2>/dev/null || echo "")
 
+# ---------- v419 PRE-DEPLOY TYPE GATE (owner directive 2026-12-01: "too many silent
+# failures"): deno-check the bundle BEFORE it ships; the dangerous classes that caused
+# the v415 outage (TDZ use-before-declaration TS2448/TS2454, unknown names TS2304) fail
+# the deploy outright. Skipped only when deno is unavailable (logged loudly). ----------
+if command -v deno >/dev/null 2>&1 || [ -x /home/user/.deno/bin/deno ]; then
+  export PATH="/home/user/.deno/bin:$PATH"
+  TYPECHECK=$(timeout 300 deno check --all supabase/functions/gateway-chat/index.ts 2>&1 | sed 's/\x1b\[[0-9;]*m//g' || true)
+  BAD=$(echo "$TYPECHECK" | grep -cE "TS2448|TS2454|TS2304" || true)
+  if [ "$BAD" -gt 0 ]; then
+    echo "[typegate] FAIL: $BAD dangerous type errors (TDZ/unknown-name) — deploy ABORTED:"
+    echo "$TYPECHECK" | grep -B1 -E "TS2448|TS2454|TS2304" | head -20
+    exit 1
+  fi
+  echo "[typegate] PASS (dangerous classes clean)"
+else
+  echo "[typegate] WARNING: deno not installed — type gate SKIPPED (install to /home/user/.deno)"
+fi
 echo "[deploy] staging from supabase/functions"
 rm -rf "$STAGE" && mkdir -p "$STAGE"
 cp -r supabase/functions "$STAGE/functions"
