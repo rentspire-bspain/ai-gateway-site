@@ -1,5 +1,5 @@
 {
- "version": 62,
+ "version": 63,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -2929,7 +2929,7 @@
    "W": 8,
    "ircm": "3302",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "U",
     "AG": "G",
     "GH": "R",
@@ -2938,7 +2938,10 @@
     "DG": "U"
    },
    "evidence": "[batch 45, 2026-11-27] Live: https://ai.spaincos.com/trust serves the AG trust center (noindex, buyer-facing): SOC 2 Type II inclusion status (honest — program active, not certified), 12-month retention matrix from docs/soc2-retention-and-governance.md, change-management protections, monitoring posture, sub-processors, questionnaire-pack request path. Sweep-checked 'ag trust center' + 'bv /trust 404'. PR #682; site deploy live.",
-   "fix": "Trust center page per product"
+   "fix": "Trust center page per product",
+   "notes": {
+    "BV": "[batch 54, 2026-12-01] Live: boundview.com/trust serves the branded trust and security page (6.4KB, SOC 2 status + questionnaire-pack request path) — shipped by the parallel v398c security-hardening lane and de-branded/fixed in v406; caught by the 5-min sweep when it flipped the AG-only check, verified content, and updated the check to the new design. Both hosts now serve their branded trust pages (AG noindex preserved)."
+   }
   },
   {
    "id": "U-SEO-01",
