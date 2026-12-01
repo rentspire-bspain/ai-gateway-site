@@ -1600,6 +1600,26 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   // DEEP RESEARCH POLL (GET): the client polls a background Agent API run by id.
   // GET ?deep_research_id=<run id> -> { status } or { status, answer, sources } when completed.
   if (req.method === "GET") {
+    // v419c PLAN PROBE: lightweight signed-in plan fetch for the tier chip at boot —
+    // no model call, no credits; reuses the 5-min user_plans cache. 401 shape matches chat.
+    if (new URL(req.url).searchParams.get("plan_probe") === "1") {
+      let pt = "free", pl = "";
+      try {
+        const pc: { at: number; by: Record<string, { plan: string; label: string }> } = ((globalThis as any).__bvPlans ||= { at: 0, by: {} });
+        if (Date.now() - pc.at > 300_000) { pc.at = Date.now(); pc.by = {}; }
+        const key = String(userEmail || "").toLowerCase();
+        if (key && pc.by[key]) { pt = pc.by[key].plan; pl = pc.by[key].label; }
+        else if (key) {
+          const svcP = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+          if (svcP) {
+            const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?email=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
+            if (pr && pr.ok) { const rows = await pr.json().catch(() => []); if (Array.isArray(rows) && rows[0]) { pt = String(rows[0].plan || "free"); pl = String(rows[0].label || ""); } }
+            pc.by[key] = { plan: pt, label: pl };
+          }
+        }
+      } catch (_pp) { /* default free */ }
+      return new Response(JSON.stringify({ plan: pt, label: pl }), { status: 200, headers: { ...cors, "Content-Type": "application/json", "x-bv-plan": pt + (pl ? ":" + pl : ""), "Access-Control-Expose-Headers": "x-bv-plan, x-bv-anon-hits" } });
+    }
     const drId = new URL(req.url).searchParams.get("deep_research_id") || "";
     if (!drId) {
       return new Response(JSON.stringify({ error: "deep_research_id required" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
