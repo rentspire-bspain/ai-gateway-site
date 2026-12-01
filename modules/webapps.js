@@ -301,7 +301,17 @@
     if (!el) return;
     var body = el.querySelector(".wa-body");
     if (st.loading) { body.innerHTML = '<p class="wa-msg">Loading webapps…</p>'; return; }
-    if (st.error) { body.innerHTML = '<p class="wa-msg">' + esc(st.error) + ' <button type="button" class="wa-rf" style="margin-left:8px">Retry</button></p>'; return; }
+    if (st.error) {
+      // v414b (owner report: guest dead-end, no way back): the error state now carries
+      // real actions — sign in, or continue as a guest — instead of a lone Retry.
+      var isAuthErr = /sign in/i.test(st.error);
+      body.innerHTML = '<p class="wa-msg">' + esc(st.error) + ' <button type="button" class="wa-rf" style="margin-left:8px">Retry</button></p>' +
+        (isAuthErr ? '<div style="display:flex;gap:10px;margin-top:14px;flex-wrap:wrap"><button type="button" id="waSignin" style="padding:8px 16px;border-radius:8px;border:0;background:#14646B;color:#fff;font-weight:600;cursor:pointer">Sign in / Create a free account</button><button type="button" id="waBack" style="padding:8px 16px;border-radius:8px;border:1px solid #E4E7E5;background:#fff;color:#0F1111;font-weight:600;cursor:pointer">Back to search</button></div>' : '');
+      var si = body.querySelector("#waSignin"), bk = body.querySelector("#waBack");
+      if (si) si.onclick = function () { var ov = document.getElementById("authOverlay"); if (ov) ov.style.display = "flex"; };
+      if (bk) bk.onclick = function () { close(); };
+      return;
+    }
     if (!rows.length) { body.innerHTML = '<p class="wa-msg">No webapps registered yet. Add fleet_registry rows with kind=webapp to see them here.</p>'; return; }
     var s = summarizeStacks(rows);
     var sw = st.sweep ? '<p class="wa-m" style="margin:0 0 10px">' + esc(sweepLine(st.sweep)) + ' <span style="opacity:.75">(H-category rigor battery — <code>qa/fleet-sweep.py</code>)</span></p>' : "";
@@ -330,6 +340,12 @@
       if (e.target.classList.contains("wa-rf")) load();
     });
     document.addEventListener("keydown", onKey);
+    // v414b (owner report: "can't go back to the main page"): the browser Back button now
+    // closes the pane — the pane pushes a history entry on open and pops it on close.
+    try { history.pushState({ bvPane: "webapps" }, ""); } catch (e) { /* ignore */ }
+    var onPop = function () { close(); };
+    window.addEventListener("popstate", onPop);
+    close = (function (orig) { return function () { try { window.removeEventListener("popstate", onPop); } catch (e) {} orig(); }; })(close);
     load();
     loadSweep();
   }
