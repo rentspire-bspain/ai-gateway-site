@@ -121,6 +121,44 @@ Deno.serve(async (req) => {
     }
 
     // ---------- SEND ----------
+    // v416 OWNER INVITE (owner directive 2026-12-01: "send him an email from BoundView
+    // inviting him to sign up and tell him the VIP grant"): guarded by the shared gateway
+    // token so only the owner's tooling can fire it. Sends a BoundView-branded invite.
+    if (action === "owner_invite") {
+      const tok = String(req.headers.get("x-gateway-token") || "");
+      let authorized = tok !== "" && tok === (Deno.env.get("GATEWAY_TOKEN") || "");
+      if (!authorized) {
+        // v416b: also accept the OWNER's authenticated session (bspain@spaincos.com)
+        const bearer = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+        if (bearer) {
+          try {
+            const u = await (await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${bearer}` }, signal: AbortSignal.timeout(6_000) })).json();
+            authorized = String(u?.email || "").toLowerCase() === "bspain@spaincos.com";
+          } catch (_e) { authorized = false; }
+        }
+      }
+      if (!authorized) return new Response(JSON.stringify({ error: "forbidden" }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+      const to = String(body?.email || "").trim().toLowerCase();
+      if (!EMAIL_RE.test(to)) return new Response(JSON.stringify({ error: "bad email" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+      const subject = "Your BoundView VIP access is waiting";
+      const html = `<div style="font-family:-apple-system,Segoe UI,Helvetica,Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px 24px;color:#0F1111;background:#FAFAF9">
+<div style="font-size:20px;font-weight:700;color:#14646B;margin-bottom:18px">BoundView</div>
+<p>Hi Patrick,</p>
+<p>You've been set up with <b>VIP access on BoundView</b> — an invite-only research assistant that searches the live web, your files and your inbox, with cited answers.</p>
+<div style="border:1px solid #E4E7E5;border-radius:12px;padding:16px 20px;margin:18px 0;background:#fff">
+<p style="margin:0 0 6px"><b style="color:#14646B">Your VIP grant, already active:</b></p>
+<ul style="margin:0;padding-left:20px;line-height:1.7">
+<li>Unlimited credits — the highest tier, on the house</li>
+<li>Deep Research, Council and every premium capability</li>
+<li>Priority lanes on every search</li>
+</ul></div>
+<p style="margin:18px 0"><a href="https://www.boundview.com/" style="display:inline-block;background:#14646B;color:#ffffff;text-decoration:none;font-weight:650;padding:12px 28px;border-radius:999px">Create your free account</a></p>
+<p style="color:#5D6660;font-size:13px;line-height:1.6">Just create an account at <a href="https://www.boundview.com/" style="color:#14646B">boundview.com</a> with this email and the VIP grant applies automatically the moment you sign in.</p>
+<p style="color:#5D6660;font-size:13px">— The BoundView Team</p></div>`;
+      const brand = { name: "BoundView", sender: "login@boundview.com" };
+      const r = await sendMail(to, subject, html, brand);
+      return new Response(JSON.stringify(r), { status: r.ok ? 200 : 502, headers: { ...cors, "Content-Type": "application/json" } });
+    }
     if (action === "send") {
       // rate limits: 1 per 60s, 10 per UTC day
       const day = new Date().toISOString().slice(0, 10);
