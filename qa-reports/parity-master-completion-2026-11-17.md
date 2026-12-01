@@ -204,7 +204,7 @@ Pollfish (Prodege; web plugin + API, revenue share, S2S callbacks) · **inBrain*
 **2026-11-20 · v262 · append directly after PART D of `parity-master-completion-2026-11-17.md` (v261).** This part turns "is the experience flawless for every user?" into a working QA instrument: every line carries an item ID, a pass benchmark, a **WTD AVG factor** (weighted-average weight), a status, evidence, and fix/repair guidance. It uses the same convention as the v261 headline: a weighted sum divided by total weight, computed by a script and never hand-summed.
 
 **Headline (computed by `qa/generate-ux-headline.py` from `qa/ux-items.json`):**
-**Part E portfolio UX readiness, strict: 26.8%** (app-weighted; unmeasured counts as 0; v61 — batch 52: MinuteGig legal+404 live, ST consent gate, A2 computed refresh) · **measured-only: 48.6%** · 210✅ / 214🟡 / 170🔴 / 783⚪ across 386 line items. Per-app strict: BV 48.8% · TT 32.5% · AG 46.9% · GH 15.7% · ST 12.0% · CT 5.2% · DG 4.6%.
+**Part E portfolio UX readiness, strict: 27.3%** (app-weighted; unmeasured counts as 0; v62 — batch 53: CT consent gate live, four 404-handling greens, sweep measurements) · **measured-only: 49.9%** · 215✅ / 214🟡 / 170🔴 / 778⚪ across 386 line items. Per-app strict: BV 48.8% · TT 32.5% · AG 46.9% · GH 16.9% · ST 12.6% · CT 6.6% · DG 5.2%.
 **How to read the number.** The v261 headline (90.4%) measures *capability parity*. Part E measures *experience readiness* and is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The score rises by fixing 🔴 items and by measuring ⚪ items; both are tracked separately so measuring never hides a failure.
 
 > **Evidence basis and limits.** Statuses come from (1) files in the workspace (`ai-gateway-site`, `offerwall-tasks-tab`, `gig-hub-mockup`, pricing model, memory notes) and (2) live server-side probes run 2026-11-20 against boundview.com, ai.spaincos.com, comptrove.com, rentspire.com and minutegig.com (headers, robots, sitemap, manifest, privacy, 404 behavior). No browser, device or screen-reader testing was possible in this environment, so those checks are ⚪ or marked from code only. Spain Terminal, Comptrove and DoorGraph source code is not in this workspace; their statuses come from memory notes and the SHMT roadmap and are mostly ⚪ by design.
@@ -2117,3 +2117,15 @@ This queue is ~250 of the 620 white cells in CT/ST/DG/GH and converts most curre
 - 🔎 Accuracy note on the async scores: they are real end-to-end archived results (mode: async-deep, strict verdict grading), run against the live ai.spaincos.com gateway on 2026-11-21; boundview.com is the same project and engine.
 
 **Headline after batch: strict 26.8% / measured-only 48.6% (v61)** — session arc since batch 24: 20.2% → 26.8%; measured-only arc 42.5% → 48.6%. GH strict 11.3% → 15.7%; ST 11.0% → 12.0%.
+
+
+### Batch 53 — parallel sweep: consent gate + four 404 greens (2026-11-30, register v62)
+
+Fired in one pass: an Apify measurement sweep across all four H1 apps, the Comptrove GA4 consent gate build, and the ST 404 page — measured, fixed, deployed, and re-verified within the batch.
+
+- ✅ **U-TRU-03 (CT, w10)** — the sweep measured GA4 (G-GXDSCDKGL7) loading on every comptrove.com page WITHOUT consent (contradicting the policy shipped in batch 48). Fixed same batch (rentspire-comps PR #152): consent banner + localStorage choice, GPC/DNT honored as denial, gtag library injected only after grant. Live-verified: the served HTML has NO static gtag tag; the only googletagmanager occurrence is the gated loader string. Deploy dpl_7vpc47.
+- ✅ **U-TRU-03 (GH, w10)** — measured green: zero third-party trackers load on minutegig.com (nothing to gate; policy matches).
+- ✅ **U-STATE-07 (CT/ST/DG, w4 each)** — CT measured green (branded 404); ST fixed green (empty-body 404 → branded 404 page, PR #709, deploy dpl_E2DXPba, live-verified); DG measured green (unknown paths redirect to the sign-in gate — the app shell never leaks on a private platform; AG-01-class design).
+- 📈 Sweep evidence bank: CT market pages crawlable (2.3k visible chars — U-SEO-08 CT note); ST/DG/CT/GH tracker matrices recorded.
+
+**Headline after batch: strict 27.3% / measured-only 49.9% (v62)** — session arc since batch 24: 20.2% → 27.3%; measured-only arc 42.5% → 49.9%. Per-app arcs this batch: GH 15.7% → 16.9%, ST 12.0% → 12.6%, CT 5.2% → 6.6%, DG 4.6% → 5.2%.
