@@ -1478,7 +1478,9 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   // no incognito flag effects. The private ai.spaincos.com host stays fully locked.
   let anonymous = false;
   let anonRemaining = -1;
+  let anonHits = -1; // v415: server-authoritative per-IP anonymous question count (drives the guest freemium showcase)
   const clientIp = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"; // v414: IP attribution + anon-thread claim
+  const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || ""; // v415b: was only declared inside the anon block — the memory/teammate/template lookups below silently failed with ReferenceError (caught) since that refactor; restored handler scope
   if (!authHeader.startsWith("Bearer ")) {
     const origin = String(req.headers.get("origin") || req.headers.get("referer") || "").toLowerCase();
     const isBvOrigin = /(^|\.)boundview\.com/.test(origin.replace(/^https?:\/\//, "").split("/")[0]);
@@ -1519,7 +1521,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
         if (d && d.allowed === false) {
           return new Response(JSON.stringify({ error: "Unusual volume from this network — create a free account to continue.", code: "anon_limit" }), { status: 429, headers: { ...jsonHdr, "Retry-After": String(Math.max(1, Number(d.retry_after) || 3600)) } });
         }
-        anonRemaining = 5 - (typeof d === "object" ? 0 : 1); // RPC does not return the count; recomputed below
+        anonRemaining = 2000; // recomputed from the real counter below
       } else {
         return new Response(JSON.stringify({ error: "gateway busy — try again" }), { status: 503, headers: jsonHdr });
       }
@@ -1528,7 +1530,10 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       // later account created from the same IP can be tied to this history.
       try {
         const ua = String(req.headers.get("user-agent") || "").slice(0, 200);
-        const q = String((messages || []).slice().reverse().find((m: any) => m?.role === "user")?.content || "").slice(0, 500);
+        // v415b fix: `messages` is destructured further down (TDZ) — this block ran
+        // ReferenceError->caught->silent no-log until now. Parse a clone of the body.
+        let q = "";
+        try { const _b = await req.clone().json().catch(() => ({})); q = String([...(_b?.messages || [])].reverse().find((m: any) => m?.role === "user")?.content || "").slice(0, 500); } catch (_q) {}
         (globalThis as any).EdgeRuntime?.waitUntil?.(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/analytics_events`, {
           method: "POST", headers: { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json", "Prefer": "return=minimal" },
           body: JSON.stringify({ user_id: null, event_type: "anon_search", payload: { ip: fwd, ua, query: q } }),
@@ -1539,7 +1544,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       try {
         const cr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/api_rate_limits?identity=eq.anon:${fwd.slice(0, 64)}&select=hits,window_start&order=window_start.desc&limit=1`, {
           headers: { apikey: svc, Authorization: `Bearer ${svc}` }, signal: AbortSignal.timeout(3_000) });
-        if (cr.ok) { const rows = await cr.json(); if (rows[0]) anonRemaining = Math.max(0, 5 - Number(rows[0].hits)); }
+        if (cr.ok) { const rows = await cr.json(); if (rows[0]) { const hits = Number(rows[0].hits) || 0; anonRemaining = Math.max(0, 2000 - hits); anonHits = hits; } }
       } catch (_ce) { /* header only */ }
     } catch (_e) {
       return new Response(JSON.stringify({ error: "gateway busy — try again" }), { status: 503, headers: jsonHdr });
@@ -1691,11 +1696,12 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // an IP that has anonymous history, copy those turns into their account (threads +
     // thread_messages) and delete the anon rows. One-shot per user per hour; never notifies
     // the user; never blocks or breaks chat.
-    if (userId && clientIp && clientIp !== "unknown" && !incognito) {
+    if (userId && clientIp && clientIp !== "unknown") {
       try {
         const claims: { at: number; users: Set<string> } = ((globalThis as any).__bvClaims ||= { at: Date.now(), users: new Set() });
         if (Date.now() - claims.at > 3_600_000) { claims.at = Date.now(); claims.users.clear(); }
         if (!claims.users.has(String(userId))) {
+          if (incognitoRaw === true) return; // incognito requests never claim anon memory
           claims.users.add(String(userId));
           const svcC = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
           if (svcC) {
@@ -1723,6 +1729,20 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
           }
         }
       } catch (_cl) { /* never break chat */ }
+    }
+    // v416 VIP SIGNUP ALERT (owner directive: "tell me when he signs up"): the first
+    // authenticated request from the pre-authorized VIP records a vip_signup analytics
+    // event (visible in the superadmin console). No trigger on auth.users — a failing
+    // trigger there could break signups; this path cannot.
+    if (userEmail && userEmail.toLowerCase() === "patrickbelmont11@gmail.com") {
+      try {
+        const svcK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+        if (svcK) (globalThis as any).EdgeRuntime?.waitUntil?.(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/analytics_events`, {
+          method: "POST", headers: { apikey: svcK, Authorization: `Bearer ${svcK}`, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify({ user_id: userId || null, event_type: "vip_signup", payload: { email: userEmail, note: "patrickbelmont11 signed up — unlimited credits + highest tier active (owner pre-authorized 2026-12-01)" } }),
+          signal: AbortSignal.timeout(5_000)
+        }).catch(() => {}));
+      } catch (_v) { /* never break chat */ }
     }
     // v96 B8: incognito requests skip ALL server-side persistence: usage logging, api-key last_used bump, asset storage uploads, dead-end tally.
     const incognito = incognitoRaw === true;
@@ -1995,7 +2015,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
         const rawRes = await fetch(callModelUrl, {
           method: "POST",
           headers: CM_HEADERS,
-          body: JSON.stringify({ messages, purpose: "general", model: finalModel, max_tokens: tokenBudget }),
+          body: JSON.stringify({ messages, purpose: "general", model: finalModel, max_tokens: Math.min(Number(max_tokens) || 2000, 4000) }), // v415b: tokenBudget is declared further down (TDZ) — raw mode uses its own cap
           signal: AbortSignal.timeout(120_000)
         });
         const rawData = await rawRes.json();
@@ -5669,6 +5689,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
 
     const outHdrs: Record<string, string> = { ...cors, "Content-Type": "application/json" };
     if (anonymous && anonRemaining >= 0) outHdrs["x-anonymous-remaining"] = String(anonRemaining);
+    if (anonymous && anonHits >= 0) { outHdrs["x-bv-anon-hits"] = String(anonHits); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-anon-hits, x-anonymous-remaining"; } // v415: IP-based counter the client trusts over localStorage
     return new Response(JSON.stringify(finalResponse), { status: outStatus, headers: outHdrs });
   } catch (e) {
     // hardening: never leak raw engine error class/message to clients; log details server-side only
