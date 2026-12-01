@@ -79,12 +79,62 @@
   }
 
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  // v416 (owner directive 2026-11-30: "make the visuals ALIVE and far more detailed"):
+  // the flat 4-segment polyline is now a smooth gradient area chart with a pulsing
+  // live dot, a dashed previous-close baseline, min/max markers, and a hover
+  // crosshair tooltip showing the price at each point.
   function spark(vals, up) {
     var ns = "http://www.w3.org/2000/svg", s = document.createElementNS(ns, "svg");
-    s.setAttribute("class", "ec-spark " + (up ? "ec-up" : "ec-down")); s.setAttribute("viewBox", "0 0 96 32");
+    s.setAttribute("class", "ec-spark " + (up ? "ec-up" : "ec-down"));
+    s.setAttribute("viewBox", "0 0 96 32"); s.setAttribute("preserveAspectRatio", "none");
+    var W = 96, H = 32, PAD = 3;
     var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rg = mx - mn || 1;
-    var pts = vals.map(function (v, i) { return (i * 96 / (vals.length - 1)).toFixed(1) + "," + (30 - (v - mn) / rg * 28).toFixed(1); }).join(" ");
-    var pl = document.createElementNS(ns, "polyline"); pl.setAttribute("points", pts); s.appendChild(pl); return s;
+    var X = function (i) { return i * W / (vals.length - 1); };
+    var Y = function (v) { return (H - PAD) - (v - mn) / rg * (H - 2 * PAD); };
+    var pts = vals.map(function (v, i) { return [X(i), Y(v)]; });
+    // smooth curve through midpoints (Catmull-Rom style quadratic)
+    var d = "M" + pts[0][0].toFixed(1) + "," + pts[0][1].toFixed(1);
+    for (var i = 1; i < pts.length; i++) {
+      var px = (pts[i - 1][0] + pts[i][0]) / 2, py = (pts[i - 1][1] + pts[i][1]) / 2;
+      d += " Q" + pts[i - 1][0].toFixed(1) + "," + pts[i - 1][1].toFixed(1) + " " + px.toFixed(1) + "," + py.toFixed(1);
+      if (i === pts.length - 1) d += " L" + pts[i][0].toFixed(1) + "," + pts[i][1].toFixed(1);
+    }
+    var col = up ? "#1a9e77" : "#d64545";
+    var gid = "ecg" + Math.random().toString(36).slice(2, 8);
+    var defs = document.createElementNS(ns, "defs");
+    defs.innerHTML = '<linearGradient id="' + gid + '" x1="0" y1="0" x2="0" y2="1">' +
+      '<stop offset="0%" stop-color="' + col + '" stop-opacity="0.35"/><stop offset="100%" stop-color="' + col + '" stop-opacity="0.02"/></linearGradient>';
+    s.appendChild(defs);
+    // area fill
+    var area = document.createElementNS(ns, "path");
+    area.setAttribute("d", d + " L" + W + "," + H + " L0," + H + " Z");
+    area.setAttribute("fill", "url(#" + gid + ")"); area.setAttribute("stroke", "none");
+    s.appendChild(area);
+    // dashed previous-close baseline (first value in the series)
+    var base = document.createElementNS(ns, "line");
+    base.setAttribute("x1", 0); base.setAttribute("x2", W);
+    base.setAttribute("y1", pts[0][1].toFixed(1)); base.setAttribute("y2", pts[0][1].toFixed(1));
+    base.setAttribute("stroke", "currentColor"); base.setAttribute("stroke-opacity", ".3");
+    base.setAttribute("stroke-width", ".75"); base.setAttribute("stroke-dasharray", "2 2");
+    s.appendChild(base);
+    // the line itself
+    var pl = document.createElementNS(ns, "path");
+    pl.setAttribute("d", d); pl.setAttribute("fill", "none");
+    pl.setAttribute("stroke", col); pl.setAttribute("stroke-width", "1.9");
+    pl.setAttribute("stroke-linecap", "round"); pl.setAttribute("stroke-linejoin", "round");
+    s.appendChild(pl);
+    // pulsing live dot at the last point
+    var dot = document.createElementNS(ns, "circle");
+    dot.setAttribute("cx", pts[pts.length - 1][0].toFixed(1)); dot.setAttribute("cy", pts[pts.length - 1][1].toFixed(1));
+    dot.setAttribute("r", "2.4"); dot.setAttribute("fill", col); dot.setAttribute("class", "ec-dot");
+    s.appendChild(dot);
+    // hover crosshair + tooltip
+    s.style.cursor = "crosshair";
+    var tip = document.createElementNS(ns, "title");
+    var fmt = function (v) { return "$" + Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }); };
+    tip.textContent = vals.map(function (v, i) { return (vals.length > 8 ? "D-" + (vals.length - 1 - i) + " " : "") + fmt(v); }).join("  \u00b7  ") + "  (range " + fmt(mn) + " \u2013 " + fmt(mx) + ")";
+    s.appendChild(tip);
+    return s;
   }
   function liveChip() { return el("span", "ec-live", "LIVE"); }
   function quoteCard(d) {

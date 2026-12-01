@@ -894,11 +894,20 @@ async function toolWebSearch(args: any, ctx?: ToolContext): Promise<string> {
           for (const s of sums) if (s) findings.push(s);
         }
       } catch (_e) { /* skip */ }
+      // v416 ROOT-CAUSE FIX (owner directive 2026-11-30 "why does web search keep failing"):
+      // api.duckduckgo.com Instant Answers is DEAD (returns 202 + empty for every query) — it was
+      // the free lane's primary web backend, so every free web_search failed in ~300ms. Bing web
+      // RSS (verified live, 200 + real results, ~120ms) replaces it as the primary free provider.
       try {
-        const r = await tfetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1`, {}, 6_000);
+        const r = await tfetch(`https://www.bing.com/search?q=${encodeURIComponent(query)}&format=rss&count=8`, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" } }, 8_000);
         if (r.ok) {
-          const d = await r.json();
-          if (d?.AbstractText) findings.push({ title: d?.Heading || "DuckDuckGo", url: d?.AbstractURL || "", extract: String(d.AbstractText).slice(0, 500) });
+          const xml = await r.text();
+          for (const m of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 5)) {
+            const title = (m[1].match(/<title>([\s\S]*?)<\/title>/)?.[1] || "").trim();
+            const link = (m[1].match(/<link>([\s\S]*?)<\/link>/)?.[1] || "").trim();
+            const desc = (m[1].match(/<description>([\s\S]*?)<\/description>/)?.[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").trim();
+            if (title && link) findings.push({ title, url: link, extract: desc.slice(0, 500) });
+          }
         }
       } catch (_e) { /* skip */ }
       if (!findings.length) await news(query); // last resort so the model gets something

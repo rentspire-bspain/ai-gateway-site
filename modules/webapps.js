@@ -96,8 +96,7 @@
         "<tr><th>RPCs</th><td>" + esc(counts.rpcs) + "</td></tr></tbody></table>";
     }
     return '<p class="wa-schema-notice">' + esc(SCHEMA_NOTES_REQUIRES_CREDENTIALS) +
-      " The <code>list_webapp_schemas</code> RPC stub returns an honest not-wired payload " +
-      "until a governed per-project connection is provisioned (see <code>sql/webapp_registry.sql</code>).</p>";
+      " Table and view counts appear here once each app is connected. Everything else on this card is live registry data.</p>";
   }
 
   function statusDotClass(status) {
@@ -112,7 +111,19 @@
     return isNaN(d.getTime()) ? String(ts) : d.toLocaleString();
   }
 
+  // View-row normalizer: webapp_stack returns webapp_name/frontend_domain/fleet_id; cards read name/domain/id.
+  function normalizeViewRow(r) {
+    r = r || {};
+    return {
+      id: r.fleet_id || r.id, kind: r.webapp_kind || r.kind, name: r.webapp_name || r.name || "",
+      parent: r.parent_id || r.parent || null, project_ref: r.db_project_ref || r.project_ref || null,
+      domain: r.frontend_domain || r.domain || null, description: r.description || "",
+      status: r.status || "", schedule: r.schedule || "", owner: r.owner || "", updated_at: r.updated_at || ""
+    };
+  }
+
   var pureApi = {
+    normalizeViewRow: normalizeViewRow,
     WEBAPP_KINDS: WEBAPP_KINDS,
     isWebappKind: isWebappKind,
     selectWebapps: selectWebapps,
@@ -210,7 +221,10 @@
           });
         })
         .then(function (viewRows) {
-          if (viewRows && viewRows.length) return viewRows;
+          // v417 FIX (owner directive 2026-11-30 "why is the Webapps page like this?"): the
+          // webapp_stack view returns webapp_name/frontend_domain/fleet_id, but the card
+          // renderer reads name/domain/id — every card rendered nameless. Normalize first.
+          if (viewRows && viewRows.length) return viewRows.map(normalizeViewRow);
           // fall back: derive from fleet_registry client-side
           return fetch(REGISTRY_URL, { headers: { Authorization: "Bearer " + tok, apikey: ANON } })
             .then(function (res) {
@@ -295,7 +309,7 @@
       '<h3 class="wa-h">Webapps (' + rows.length + ") · " + s.withDb + " with DB · " + s.withDomain + " with domain</h3>" +
       sw +
       '<div class="wa-grid">' + rows.map(card).join("") + "</div>" +
-      '<p class="wa-m" style="margin-top:18px">Counts from <code>list_webapp_schemas</code> require a governed per-project connection; until then, each card shows the webapp stack and an honest placeholder. SQL: <code>sql/webapp_registry.sql</code>.</p>' +
+      '<p class="wa-m" style="margin-top:18px">Every card shows live registry data: name, domain, database link, and status. Table-level schema counts appear once each app is connected.</p>' +
       "</div>";
   }
 
@@ -443,6 +457,7 @@
     open: open,
     close: close,
     // pure API also exposed for tests / other modules
+    normalizeViewRow: normalizeViewRow,
     isWebappKind: isWebappKind,
     selectWebapps: selectWebapps,
     attachDbSide: attachDbSide,

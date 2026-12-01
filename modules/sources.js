@@ -17,7 +17,7 @@
 (function () {
   "use strict";
 
-  var SRC_KEY = "ai_sources";
+  var SRC_KEY = "ai_sources_v2"; // v415: key bumped so ALL sources default ON for everyone (owner directive 2026-11-30)
   var RANGE_KEY = "ai_time_range";
 
   var SOURCES = [
@@ -51,7 +51,7 @@
   function loadState() {
     var raw = null;
     try { raw = JSON.parse(localStorage.getItem(SRC_KEY) || "null"); } catch (e) { raw = null; }
-    var out = { web: true, academic: false, finance: false, files: false };
+    var out = { web: true, academic: true, finance: true, files: true }; // v415: all sources default-ON
     if (raw && typeof raw === "object") {
       SOURCES.forEach(function (s) { if (typeof raw[s.id] === "boolean") out[s.id] = raw[s.id]; });
     }
