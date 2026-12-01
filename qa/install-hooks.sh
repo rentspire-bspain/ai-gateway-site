@@ -11,3 +11,5 @@ PRELAUNCH_SKIP_INTEGRITY=1 exec "$(git rev-parse --show-toplevel)/qa/run.sh" --h
 HOOK
 chmod +x .git/hooks/pre-push
 echo "pre-push gate installed"
+# v423 DRILL-SERGEANT COMMIT GATE (also unbypassable by SKIP_PRELAUNCH — commit-time):
+cp qa/hooks/pre-commit .git/hooks/pre-commit 2>/dev/null && chmod +x .git/hooks/pre-commit && echo "pre-commit CSP gate installed"

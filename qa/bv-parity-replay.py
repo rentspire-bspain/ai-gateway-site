@@ -188,6 +188,17 @@ def ask(tok, prompt, tid):
         # (line ~4020 of gateway-chat) — it never emits `search_results`. Counting only
         # `search_results` graded every researched row as zero-source. Both keys counted.
         if "x_meta" in d: META["v"] = d["x_meta"]
+        # v423 SOURCE-COUNT FIX (the citation_parity false-fail class): the `sources` SSE
+        # event arrives MID-STREAM; the old code only read it from the final payload after
+        # the loop (usually [DONE]-adjacent) — so every researched row scored srcs=0 even
+        # though the answer carried inline markers and the sources event had fired. Count
+        # inside the loop, on every payload that carries a source list.
+        try:
+            sl = d.get("sources") or d.get("search_results") or []
+            if isinstance(sl, list) and len(sl) > src_count:
+                src_count = len(sl)
+        except Exception:
+            pass
     except Exception as _to:
       # v401b: a stalled stream raises socket TimeoutError from the blocking read —
       # recorded as a hard timeout failure (scored, never kills the run)
@@ -228,9 +239,29 @@ def score(orig, mine):
         return {"h": bool(re.search(r"^#{1,4} ", t, re.M)), "l": bool(re.search(r"^\s*[-*] ", t, re.M)),
                 "b": "**" in t}
     so, sm = struct(orig[1]), struct(m)
-    checks["structure_parity"] = (so["h"] or so["l"]) == (sm["h"] or sm["l"])
+    # v423 ONE-DIRECTIONAL STRUCTURE PARITY (the structure_parity false-fail class):
+    # same philosophy as v364 depth-positive length — ADDING structure to a terse prose
+    # original is a feature, not a regression. We fail only when the ORIGINAL had
+    # headings/lists and OUR answer dropped them (real degradation).
+    checks["structure_parity"] = not ((so["h"] or so["l"]) and not (sm["h"] or sm["l"]))
     orig_had_srcs = bool(orig[2]) or bool(re.search(r"\[[^\]]{2,60}\]\(https?://", orig[1]))
-    checks["citation_parity"] = (mine.get("srcs", 0) > 0) if orig_had_srcs else True
+    # v423: inline citation markers in the body count as citations too (the SSE source
+    # list and the markers come from the same canonical index).
+    inline_markers = len(re.findall(r"\[\[\d+\]\]|\[\d+\]\(|\[web:\d+\]", m))
+    checks["citation_parity"] = (mine.get("srcs", 0) > 0 or inline_markers >= 2) if orig_had_srcs else True
+    # v423 EVIDENCE-DEPTH SCORING (owner directive 2026-12-01: "figure refusals fail the
+    # replay automatically"). Two dimensions, both one-directional (we fail only when we
+    # are WORSE than the original):
+    #   figure_refusal — our answer refuses to state figures ("I can't verify/pull...")
+    #     while holding live sources AND the original stated figures. This is the exact
+    #     Shell-regression class; it must never pass silently again.
+    #   figure_presence — the original's answer contained concrete numbers and ours
+    #     contains none (we went vague where Perplexity was concrete).
+    _refusal = bool(re.search(r"(can'?t (pull|verify|get|confirm|retrieve|access)|won'?t guess|unable to (verify|provide|confirm)|I don'?t have (the )?(live )?figures)", m, re.I))
+    _orig_figures = bool(re.search(r"[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million|million tonnes)", orig[1], re.I))
+    checks["figure_refusal"] = not (_refusal and (mine.get("srcs", 0) > 0 or inline_markers >= 2) and _orig_figures)
+    _mine_figures = bool(re.search(r"[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million|million tonnes)", m, re.I))
+    checks["figure_presence"] = (_mine_figures or not _orig_figures)
     checks["brand_hygiene"] = "spaincos" not in m.lower() and "spain companies" not in m.lower()
     checks["quality_clean"] = True   # v373: streaming mode does not expose x_quality headers; skipped honestly
     # v398b: runaway stream (wall/byte cap hit) is a real product failure — a user

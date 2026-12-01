@@ -107,6 +107,15 @@ if ! echo "$OUT" | grep -q "391"; then
 fi
 echo "[health] PASS — gateway answered correctly (391)"
 
+# v423 EXTREME REINFORCEMENT: post-deploy PARITY SMOKE — outage + citation + evidence-depth
+# gates (qa/bv-deploy-smoke.py). A deploy that breaks answers in any scored dimension
+# now fails HERE, at deploy time, not at the next 500-prompt replay.
+if ! python3 qa/bv-deploy-smoke.py; then
+  gh issue create -t "P0: gateway deploy PARITY SMOKE failed (citation/evidence-depth)" -b "Post-deploy parity smoke failed after a gateway deploy via qa/deploy-gateway.sh. The health ask passed but the answer-quality gates (citations, figure depth, refusal) did not. Investigate immediately." 2>/dev/null || true
+  echo "[smoke] FAIL — see above; deploy is NOT clean"
+  exit 1
+fi
+
 # v372: write the LAST-KNOWN-GOOD snapshot for the warden's Tier-2 repairs
 # (restores from verified state — safer than master, which may contain the bug)
 python3 - <<'SNAP'
