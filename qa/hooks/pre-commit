@@ -1,0 +1,23 @@
+#!/usr/bin/env bash
+# v423 DRILL-SERGEANT COMMIT GATE (unbypassable by SKIP_PRELAUNCH — runs on every commit):
+#  1. CSP hash integrity: every inline-script block in index.html must match the CSP meta.
+#     A mismatch = JS-dead site in every browser. NO BYPASS — fix the hash before committing.
+#  2. Fast syntax check on any changed Python QA scripts (py_compile) so the harness itself
+#     can never be broken silently.
+set -uo pipefail
+cd "$(git rev-parse --show-toplevel)"
+if git diff --cached --name-only | grep -q '^index\.html$'; then
+  if ! python3 qa/csp-hash-check.py > /tmp/csp_commit_gate.log 2>&1; then
+    echo "COMMIT BLOCKED: CSP hash mismatch in index.html — recompute the block-0 sha256"
+    echo "and update the CSP meta. See qa/csp-hash-check.py docstring. Log:"
+    tail -5 /tmp/csp_commit_gate.log
+    exit 1
+  fi
+fi
+for f in $(git diff --cached --name-only -- 'qa/*.py'); do
+  if ! python3 -m py_compile "$f"; then
+    echo "COMMIT BLOCKED: QA script failed to compile: $f"
+    exit 1
+  fi
+done
+exit 0

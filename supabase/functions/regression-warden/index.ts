@@ -56,6 +56,7 @@ const DEEP_CHECKS: any[] = [
   { name: "authed_lane_e2e", kind: "authed_lane" },        // v419b: signed-in ask must return 200 with a non-empty answer — the v415 outage class (all authed 500s) now fails within one cycle
   { name: "anon_lane_e2e", kind: "anon_lane" },            // v419b: anonymous ask must return 200 (unlimited guest search) — a 401 means the guest flag flipped off again
   { name: "plan_header_probe", kind: "plan_header" },      // v419b: x-bv-plan present on authed responses — tier chip depends on it
+  { name: "figure_depth_e2e", kind: "figure_depth" },     // v423: a figure-bearing question MUST return concrete numbers — the Shell "I can't pull the figures" regression class now fails within one cycle
 ];
 
 function sbHeaders(key: string) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }; }
@@ -168,6 +169,33 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
       if (!ask || ask.status !== 200) return { ok: false, detail: "plan header probe: lane not 200" };
       const p = ask.headers.get("x-bv-plan");
       return { ok: !!p, detail: p ? `plan header present: ${p}` : "x-bv-plan MISSING — tier chip cannot show plans" };
+    }
+    if (c.kind === "figure_depth") {
+      // v423 FIGURE-DEPTH E2E (owner directive: "answers degrading / figure refusals"):
+      // ask a rotating figure-bearing question in search mode; the answer MUST contain
+      // concrete figures (currency/percent/billion patterns) and MUST NOT be a refusal.
+      // Rotation keeps the cache from masking a lane failure on the exact query.
+      if (!ctx.tok) return { ok: false, detail: "no eval token to probe figure depth" };
+      const qs = [
+        "what were Apple's latest quarterly revenue and net income",
+        "what is the current US inflation rate",
+        "what were Microsoft's latest quarterly revenue figures",
+        "what is Nvidia's latest quarterly revenue",
+      ];
+      const q = qs[new Date().getUTCHours() % qs.length];
+      const ask = await fetch(`${SB}/functions/v1/gateway-chat`, {
+        method: "POST", headers: { authorization: `Bearer ${ctx.tok}`, "Content-Type": "application/json", origin: "https://www.boundview.com" },
+        body: JSON.stringify({ messages: [{ role: "user", content: q }], mode: "search" }),
+        signal: AbortSignal.timeout(120_000)
+      }).catch(() => null);
+      if (!ask || ask.status !== 200) return { ok: false, detail: `figure-depth probe: lane not 200 (HTTP ${ask?.status ?? "network"})` };
+      const d: any = await ask.json().catch(() => null);
+      const txt = String(d?.choices?.[0]?.message?.content || "");
+      const hasFigures = /[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million)/i.test(txt);
+      const refusal = /can'?t (pull|verify|get|confirm|retrieve|access)|won'?t guess|unable to (verify|provide|confirm)|I don'?t have (the )?(live )?figures/i.test(txt);
+      if (refusal) return { ok: false, detail: "figure REFUSAL detected — answer declined to state figures on a figure-bearing question (Shell regression class)" };
+      if (!hasFigures) return { ok: false, detail: "no concrete figures in the answer — evidence depth regressed on a figure-bearing question" };
+      return { ok: true, detail: `figures present (${txt.length} chars) for: ${q.slice(0, 50)}` };
     }
     if (c.kind === "silent_failures") {
       const svcKey = (ctx && ctx.svcKey) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
