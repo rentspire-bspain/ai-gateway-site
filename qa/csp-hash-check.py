@@ -45,6 +45,24 @@ def syntax_gate(blocks) -> bool:
     return True
 
 
+def modules_syntax_gate() -> bool:
+    """Every modules/*.js must pass node --check (any syntax error fails the gate)."""
+    import subprocess
+    files = sorted((ROOT / "modules").glob("*.js"))
+    bad = 0
+    for f in files:
+        r = subprocess.run(["node", "--check", str(f)], capture_output=True, text=True)
+        if r.returncode != 0:
+            bad += 1
+            print(f"module {f.name}: SYNTAX ERROR")
+            print(r.stderr[:400])
+    if bad:
+        print(f"FAIL: {bad} modules/*.js file(s) have syntax errors.")
+        return False
+    print(f"modules: {len(files)} files syntax OK")
+    return True
+
+
 def main() -> int:
     html = HTML.read_text(encoding="utf-8")
     csp_m = re.search(r'Content-Security-Policy" content="([^"]+)"', html)
@@ -62,6 +80,8 @@ def main() -> int:
     hashes = set(re.findall(r"'sha256-([^']+)'", script_src_m.group(1)))
     blocks = re.findall(r"<script>(.*?)</script>", html, re.S)
     if not syntax_gate(blocks):
+        return 1
+    if not modules_syntax_gate():
         return 1
     if not blocks:
         print("FAIL: no inline script blocks found")
