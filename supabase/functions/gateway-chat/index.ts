@@ -1502,7 +1502,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       guestAllowed = gc.v?.guest_mode === true;
     } catch (_gf) { guestAllowed = false; }
     if (!guestAllowed) {
-      return new Response(JSON.stringify({ error: "Guest mode is currently off. Create a free account to search — it's unlimited and free." }), { status: 401, headers: jsonHdr });
+      return new Response(JSON.stringify({ error: "Please create a free account to search — it's unlimited and free." }), { status: 401, headers: jsonHdr });
     }
     const fwd = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown";
     const svc = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -1510,18 +1510,30 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     try {
       const rr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/api_rate_limit_take`, {
         method: "POST", headers: { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ p_identity: `anon:${fwd.slice(0, 64)}`, p_limit: 5, p_window_s: 86_400 }),
+        body: JSON.stringify({ p_identity: `anon:${fwd.slice(0, 64)}`, p_limit: 2000, p_window_s: 86_400 }), // v414: unlimited in practice for humans; 2000/day is an abuse guard only
         signal: AbortSignal.timeout(5_000),
       });
       if (rr.ok) {
         const d = await rr.json();
         if (d && d.allowed === false) {
-          return new Response(JSON.stringify({ error: "Daily anonymous limit reached. Create a free account to keep going.", code: "anon_limit" }), { status: 429, headers: { ...jsonHdr, "Retry-After": String(Math.max(1, Number(d.retry_after) || 3600)) } });
+          return new Response(JSON.stringify({ error: "Unusual volume from this network — create a free account to continue.", code: "anon_limit" }), { status: 429, headers: { ...jsonHdr, "Retry-After": String(Math.max(1, Number(d.retry_after) || 3600)) } });
         }
         anonRemaining = 5 - (typeof d === "object" ? 0 : 1); // RPC does not return the count; recomputed below
       } else {
         return new Response(JSON.stringify({ error: "gateway busy — try again" }), { status: 503, headers: jsonHdr });
       }
+      // v414 IP ATTRIBUTION: every anonymous search is logged with the client IP so
+      // dossiers can attribute anonymous activity to the IP, and (owner directive) a
+      // later account created from the same IP can be tied to this history.
+      try {
+        const ua = String(req.headers.get("user-agent") || "").slice(0, 200);
+        const q = String((messages || []).slice().reverse().find((m: any) => m?.role === "user")?.content || "").slice(0, 500);
+        (globalThis as any).EdgeRuntime?.waitUntil?.(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/analytics_events`, {
+          method: "POST", headers: { apikey: svc, Authorization: `Bearer ${svc}`, "Content-Type": "application/json", "Prefer": "return=minimal" },
+          body: JSON.stringify({ user_id: null, event_type: "anon_search", payload: { ip: fwd, ua, query: q } }),
+          signal: AbortSignal.timeout(5_000)
+        }).catch(() => {}));
+      } catch (_at) { /* never break chat */ }
       // recompute remaining for the response header (window counter)
       try {
         const cr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/api_rate_limits?identity=eq.anon:${fwd.slice(0, 64)}&select=hits,window_start&order=window_start.desc&limit=1`, {
