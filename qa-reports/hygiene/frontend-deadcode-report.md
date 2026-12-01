@@ -21,7 +21,7 @@ All paths in this section are relative to `modules/`. Being reachable is not a g
 | Lazy `MODS` registry + `loadModule`, `index.html:4948-4968`; nav handlers at 4989-4997; API keys action at 3114 | `library.js`, `library.css`, `docs.js`, `docs.css`, `discover.js`, `discover.css`, `fleet.js`, `fleet.css`, `apikeys.js`, `apikeys.css`, `hubs.js`, `hubs.css` |
 | `IDLE_CSS` + `attachIdle`, `index.html:4972-4984` | `skills.css`, `projects.css`, `settings-security.css`, `settings-org.css`, `skills-actions.css`, `plugins.css`, `repo-pr.css` |
 | Self-loaded by reachable modules | `tasks.css` via `tasks.js:77-78`; `monitors.css` via `monitors.js:43-44`; `media-labs.css` and `media-labs.js` via `media.js:13-16` |
-| Lazy documentation data | `data/docs-claude.json`, `data/docs-openai.json`, `data/docs-perplexity.json`; `docs.js:13,186-189` constructs `/modules/data/docs-` + vendor + `.json` |
+| Lazy documentation data (VERIFIED LIVE 2026-12-01: docs.js `DATA_PATH` + `fetch(DATA_PATH + vendor + ".json")` at docs.js:13,186 feeds the Docs panel; not dead, no action) | `data/docs-claude.json`, `data/docs-openai.json`, `data/docs-perplexity.json`; `docs.js:13,186-189` constructs `/modules/data/docs-` + vendor + `.json` |
 | Intentionally not browser-loaded | `fleet.test.js` (Node test importing fleet.js), `connectors.test.py`, `plugins-actions.test.py` (test harnesses constructing fixture pages) |
 
 **Orphan list:** no confirmed production orphans. The three tests are non-runtime files, not dead production implementations; moving them to a tests directory could reduce confusion but deleting them is not justified.
@@ -123,3 +123,9 @@ Inline CSP hashes are distinct from external-script SRI. The generator does not 
 - **P2: Add a reachability check that understands lazy loaders.** Cover MODS, IDLE_CSS, self-loading companions, data-path construction, and non-index entry points; explicitly exclude tests.
 - **P3: Remove the duplicate CSS declaration and stale comments.** No broad selector purge is justified by this audit.
 - **P3: Establish retention rules for QA screenshots and old extension ZIPs.** Keep historical artifacts separate from live application assets.
+
+
+## Update 2026-12-01 (E-team)
+
+- `modules/data/docs-*.json`: closed as NOT dead. `docs.js` fetches them lazily for the Docs panel. No code removed; nothing else was proven unused.
+- `plugins.js` was loaded eagerly in `index.html` and again by the Settings-family lazy loader (`__loadSettingsFamily`, which also stubs `PluginsUI`). The eager tag was a duplicate; it is removed. `#navPlugins` still routes through the stub, which loads the family on first click. `projects.js` has the same duplicate pattern and is left for a follow-up.

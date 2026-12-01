@@ -111,7 +111,19 @@
     return isNaN(d.getTime()) ? String(ts) : d.toLocaleString();
   }
 
+  // View-row normalizer: webapp_stack returns webapp_name/frontend_domain/fleet_id; cards read name/domain/id.
+  function normalizeViewRow(r) {
+    r = r || {};
+    return {
+      id: r.fleet_id || r.id, kind: r.webapp_kind || r.kind, name: r.webapp_name || r.name || "",
+      parent: r.parent_id || r.parent || null, project_ref: r.db_project_ref || r.project_ref || null,
+      domain: r.frontend_domain || r.domain || null, description: r.description || "",
+      status: r.status || "", schedule: r.schedule || "", owner: r.owner || "", updated_at: r.updated_at || ""
+    };
+  }
+
   var pureApi = {
+    normalizeViewRow: normalizeViewRow,
     WEBAPP_KINDS: WEBAPP_KINDS,
     isWebappKind: isWebappKind,
     selectWebapps: selectWebapps,
@@ -212,14 +224,7 @@
           // v417 FIX (owner directive 2026-11-30 "why is the Webapps page like this?"): the
           // webapp_stack view returns webapp_name/frontend_domain/fleet_id, but the card
           // renderer reads name/domain/id — every card rendered nameless. Normalize first.
-          if (viewRows && viewRows.length) return viewRows.map(function (r) {
-            return {
-              id: r.fleet_id || r.id, kind: r.webapp_kind || r.kind, name: r.webapp_name || r.name,
-              parent: r.parent_id || r.parent || null, project_ref: r.db_project_ref || r.project_ref || null,
-              domain: r.frontend_domain || r.domain || null, description: r.description || "",
-              status: r.status || "", schedule: r.schedule || "", owner: r.owner || "", updated_at: r.updated_at || ""
-            };
-          });
+          if (viewRows && viewRows.length) return viewRows.map(normalizeViewRow);
           // fall back: derive from fleet_registry client-side
           return fetch(REGISTRY_URL, { headers: { Authorization: "Bearer " + tok, apikey: ANON } })
             .then(function (res) {
@@ -452,6 +457,7 @@
     open: open,
     close: close,
     // pure API also exposed for tests / other modules
+    normalizeViewRow: normalizeViewRow,
     isWebappKind: isWebappKind,
     selectWebapps: selectWebapps,
     attachDbSide: attachDbSide,

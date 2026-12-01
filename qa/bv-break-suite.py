@@ -248,11 +248,39 @@ def lanes_suite(tok):
             except Exception as e:
                 fail(f"burst {i}", e)
 
+def canary_suite():
+    section("F. CANARIES (webapps normalizer, oauth-config)")
+    # (a) Webapps nameless-card regression: normalizer must exist and be used by load()
+    try:
+        src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "modules", "webapps.js"), encoding="utf-8").read()
+        need = ["function normalizeViewRow", "webapp_name", "frontend_domain", "fleet_id", "viewRows.map(normalizeViewRow)"]
+        miss = [n for n in need if n not in src]
+        if miss:
+            fail("webapps nameless-card normalizer", f"missing in modules/webapps.js: {miss}")
+        else:
+            ok()
+    except Exception as e:
+        fail("webapps nameless-card normalizer", e)
+    # (b) /api/oauth-config on the local server must not error
+    local = os.environ.get("BV_LOCAL", "http://localhost:3999")
+    try:
+        st, _, body = get(local + "/api/oauth-config", timeout=10)
+        json.loads(body.decode("utf-8", "replace"))
+        if st == 200:
+            ok()
+        else:
+            fail("oauth-config probe", f"HTTP {st}")
+    except urllib.error.HTTPError as e:
+        fail("oauth-config probe", f"HTTP {e.code}")
+    except Exception as e:
+        fail("oauth-config probe", f"{local}: {e}")
+
 def main():
     tok = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("BV_TOKEN", "")
     brand_suite()
     preview_suite()
     routes_suite()
+    canary_suite()
     if tok:
         api_suite(tok)
         lanes_suite(tok)
