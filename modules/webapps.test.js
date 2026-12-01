@@ -260,3 +260,38 @@ test("sweepLine renders the fleet-sweep summary honestly and degrades to empty",
   const u = w.sweepLine({ fleet_score: 0.5, counts: { PARTIAL: 1, UNREACHABLE: 2 }, apps: new Array(3) });
   assert.ok(u.includes("2 unreachable"));
 });
+
+// ---- view-row normalizer (nameless-card regression) ----
+const VIEW_ROW = { fleet_id: "f1", webapp_kind: "webapp", webapp_name: "BoundView", frontend_domain: "ai.spaincos.com", db_project_ref: "abc12345xyz", status: "live" };
+
+test("normalizeViewRow maps webapp_stack columns to name/domain/id", () => {
+  const w = makeEnv().window.WebappsUI;
+  const n = w.normalizeViewRow(VIEW_ROW);
+  assert.equal(n.name, "BoundView");
+  assert.equal(n.domain, "ai.spaincos.com");
+  assert.equal(n.id, "f1");
+  assert.equal(n.project_ref, "abc12345xyz");
+});
+
+test("a normalized view row renders summarizeStacks and a named card input", () => {
+  const w = makeEnv().window.WebappsUI;
+  const n = w.normalizeViewRow(VIEW_ROW);
+  assert.ok(n.name && n.name.length > 0);
+  const s = w.summarizeStacks([n]);
+  assert.equal(s.withDomain, 1);
+  assert.equal(s.withDb, 1);
+});
+
+test("nameless-card bug cannot recur: unmapped view row has no name, normalized always does; registry-shaped rows pass through", () => {
+  const w = makeEnv().window.WebappsUI;
+  assert.equal(VIEW_ROW.name, undefined); // raw view shape is what caused nameless cards
+  assert.equal(w.normalizeViewRow(VIEW_ROW).name, "BoundView");
+  const reg = w.normalizeViewRow({ id: "w1", name: "CondoScores", domain: "c.com" });
+  assert.equal(reg.name, "CondoScores");
+  assert.equal(reg.id, "w1");
+  assert.equal(w.normalizeViewRow(null).name, "");
+});
+
+test("load() source routes view rows through normalizeViewRow", () => {
+  assert.match(WEBAPPS_SRC, /viewRows\.map\(normalizeViewRow\)/);
+});
