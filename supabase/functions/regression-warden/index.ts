@@ -53,6 +53,9 @@ const DEEP_CHECKS: any[] = [
   { name: "bv_context_probe", kind: "bv_context_probe" },  // v359: owner phrasings, brand-bleed-in-answer
   { name: "search_lane_canary", kind: "search_lane" },    // v412: mirrors qa/bv-break-suite.py check_search_lane; DEEP lane = 15-min cadence, failure -> standard alert digest
   { name: "silent_failure_sweep", kind: "silent_failures" }, // v419 (owner directive: "too many silent failures"): any gateway_console_error / client_error analytics rows in the last 15 minutes fails the check and alerts
+  { name: "authed_lane_e2e", kind: "authed_lane" },        // v419b: signed-in ask must return 200 with a non-empty answer — the v415 outage class (all authed 500s) now fails within one cycle
+  { name: "anon_lane_e2e", kind: "anon_lane" },            // v419b: anonymous ask must return 200 (unlimited guest search) — a 401 means the guest flag flipped off again
+  { name: "plan_header_probe", kind: "plan_header" },      // v419b: x-bv-plan present on authed responses — tier chip depends on it
 ];
 
 function sbHeaders(key: string) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }; }
@@ -130,6 +133,41 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
       const r = await fetch(c.url, { signal: AbortSignal.timeout(30_000) });
       const ok = r.status === 200; await r.text();
       return { ok, detail: `HTTP ${r.status}` };
+    }
+    if (c.kind === "authed_lane") {
+      if (!ctx.tok) return { ok: false, detail: "no eval token to probe the authenticated lane" };
+      const ask = await fetch(`${SB}/functions/v1/gateway-chat`, {
+        method: "POST", headers: { authorization: `Bearer ${ctx.tok}`, "Content-Type": "application/json", origin: "https://www.boundview.com" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Reply with exactly OK." }], mode: "concise" }),
+        signal: AbortSignal.timeout(60_000)
+      }).catch(() => null);
+      if (!ask) return { ok: false, detail: "authenticated lane unreachable (network)" };
+      if (ask.status !== 200) return { ok: false, detail: `authenticated lane HTTP ${ask.status} — outage class (v415)` };
+      const d: any = await ask.json().catch(() => null);
+      const txt = String(d?.choices?.[0]?.message?.content || "");
+      return { ok: txt.trim().length > 0, detail: txt ? "authed lane answered" : "200 but empty answer" };
+    }
+    if (c.kind === "anon_lane") {
+      const ask = await fetch(`${SB}/functions/v1/gateway-chat`, {
+        method: "POST", headers: { "Content-Type": "application/json", origin: "https://www.boundview.com" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Reply with exactly OK." }], mode: "concise" }),
+        signal: AbortSignal.timeout(60_000)
+      }).catch(() => null);
+      if (!ask) return { ok: false, detail: "anonymous lane unreachable (network)" };
+      if (ask.status === 401) return { ok: false, detail: "anonymous lane 401 — unlimited guest search is OFF (guest_mode flag flipped)" };
+      if (ask.status !== 200) return { ok: false, detail: `anonymous lane HTTP ${ask.status}` };
+      return { ok: true, detail: "anonymous lane 200 (unlimited guest search live)" };
+    }
+    if (c.kind === "plan_header") {
+      if (!ctx.tok) return { ok: false, detail: "no eval token to probe the plan header" };
+      const ask = await fetch(`${SB}/functions/v1/gateway-chat`, {
+        method: "POST", headers: { authorization: `Bearer ${ctx.tok}`, "Content-Type": "application/json", origin: "https://www.boundview.com" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "Reply with exactly OK." }], mode: "concise" }),
+        signal: AbortSignal.timeout(60_000)
+      }).catch(() => null);
+      if (!ask || ask.status !== 200) return { ok: false, detail: "plan header probe: lane not 200" };
+      const p = ask.headers.get("x-bv-plan");
+      return { ok: !!p, detail: p ? `plan header present: ${p}` : "x-bv-plan MISSING — tier chip cannot show plans" };
     }
     if (c.kind === "silent_failures") {
       const svcKey = (ctx && ctx.svcKey) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
