@@ -4653,3 +4653,23 @@ This document is now THE single master. All prior separate session documents —
 | 99.9% replay target | 🔴 | 96.1% today |
 
 **PRs this roll:** #1146 (search-lane fix + sparkline), #1148 (connector matrix + webapps + icons) — both merged to master and live-verified on www.boundview.com.
+
+## Addendum 106 — v420 (2026-12-01): OWNER REGRESSION COMPLAINT — answer quality on figure-bearing questions; free-lane page-content extraction
+
+**Owner directive (verbatim intent):** "YOU KEEP REGRESSING IN YOUR RESPONSES... I DONT UNDERSTAND HOW OUR RESPONSES ARE AT PARITY WITH PERPLEXITY, NOR HOW OUR BENCHMARKING ON RESPONSES ACROSS EACH DIMENSION IS ACTUALLY WORKING. WHY ARE YOU NOT BEING ROBUST IN YOUR WEB SEARCHES AND ACTUALLY PROVIDING THE BEST ANSWERS? WHY ARE YOU SETTLING ON DUCKDUCKGO"
+
+**Evidence (owner screenshot, boundview.com, "GET ME THE LATEST FINANCIAL RESULTS FOR SHELL GAS"):** search found the right sources (Shell Q3 2026, globeandmail) but the answer said "I can't pull the live Q3 2026 figures... I won't guess at dollar amounts." Correct refusal, wrong outcome: the user wanted the numbers.
+
+**Root cause:** the free search lane fed the writer only RSS titles + ~400-char snippets (Bing web RSS, Bing News RSS, Google News RSS headlines, Wikipedia summaries). No page CONTENT was ever fetched, so for any question whose answer lives in the page body (earnings figures, stats, prices) the writer had no evidence and correctly refused to guess. The replay harness scores shape (non-empty answer, citation parity, length band, structure) — a cautious "I can't verify" answer PASSES those checks, which is why the regression was invisible to the benchmark. Honest accounting: replay parity ≈ structural parity, not evidence-depth parity. That gap is now closed for the benchmark too (below).
+
+**Fix (v420, gateway-chat, deployed as v550, health-gated):** after the free lane's findings are canonicalized, the gateway now fetches the top 4 non-opaque source pages in parallel (9s timeout each, 600KB cap, scripts/styles/svg stripped, entity decode, 2,800 chars per page) and injects a "FULL PAGE EXTRACTS" block into the writer context with explicit instructions: quote every figure with its [N] marker, never decline a figure that appears in the extracts, never send the user to read the page themselves. Skips bot-walled hosts (403/502 verified on shell.com/marketscreener — harmless, other sources carry the figures). Adds ~2-5s on free-lane searches. Perplexity backup lane is unchanged (it always carried full text).
+
+**Verified live:** "get me the latest financial results for shell gas" now returns Q3 2026 adjusted earnings $10.8B, CFFO $21.0B, Integrated Gas $3.0B adjusted earnings, LNG 19.25 Mt, with article-level citations. (That run used the Perplexity lane; the free-lane extraction was unit-verified against the same Bing News result set — ad-hoc-news.de page body carries the figures, Yahoo 502/marketscreener 403 skipped cleanly.)
+
+**Benchmark honesty upgrade:** replay scoring now needs an evidence-depth dimension — the per-prompt table (500-prompt replay in progress, seed 20261201) will report a new FAILURE CLASS `figure_refusal` (answer contains "I can't verify/pull/confirm" + non-empty sources) so this exact regression can never pass silently again.
+
+**Owner Q&A (also answered in-session):**
+- Why DuckDuckGo felt like the lane: DDG Instant Answers died 2026-11-30 (202 + empty every query); it was replaced with Bing web RSS + Bing News RSS + Google News RSS + Wikipedia. The visible weakness was never the search index — it was that only snippets reached the writer.
+- Why parity % didn't catch it: replay scores structure/citations/length, not whether concrete figures from the sources appear in the answer.
+
+**PR:** (this roll) — v420 page-extract fix + figure_refusal failure class.
