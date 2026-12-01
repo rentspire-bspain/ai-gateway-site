@@ -32,3 +32,8 @@
 .ec-links{display:flex;flex-wrap:wrap;gap:8px}
 .ec-link{font-size:12px;font-weight:600;padding:4px 10px;border-radius:999px;border:1px solid var(--border-light);color:var(--citation-text);text-decoration:none;background:var(--citation-bg)}
 .ec-link:hover{border-color:var(--accent);color:var(--accent-hover)}
+
+/* v416: live sparkline dot pulse */
+@keyframes ec-pulse { 0% { r: 2.4; opacity: 1; } 70% { r: 6; opacity: 0; } 100% { r: 2.4; opacity: 0; } }
+.ec-spark .ec-dot { animation: ec-pulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+.ec-spark { overflow: visible; }

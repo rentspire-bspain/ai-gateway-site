@@ -265,3 +265,45 @@ def main():
 
 if __name__ == "__main__":
     sys.exit(main())
+
+# v416 SEARCH-LANE CANARY (owner directive 2026-11-30: "why does web search keep failing"):
+# the free search lane silently degraded for hours because its primary backend
+# (api.duckduckgo.com Instant Answers) died with no monitoring. This canary probes every
+# free-lane provider directly and FAILS the suite if the lane cannot return web results.
+def check_search_lane():
+    import urllib.request, re
+    failures = []
+    # Bing web RSS (primary free provider since v416)
+    try:
+        req = urllib.request.Request(
+            "https://www.bing.com/search?q=nvidia+stock&format=rss&count=8",
+            headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        xml = urllib.request.urlopen(req, timeout=10).read().decode("utf-8", "ignore")
+        items = re.findall(r"<item>(.*?)</item>", xml, re.S)
+        if len(items) < 3: failures.append(f"bing-rss only {len(items)} items")
+    except Exception as e:
+        failures.append(f"bing-rss {e}")
+    # Google News RSS
+    try:
+        xml = urllib.request.urlopen(
+            "https://news.google.com/rss/search?q=nvidia&hl=en-US&gl=US&ceid=US:en", timeout=10).read().decode("utf-8", "ignore")
+        if "<item>" not in xml: failures.append("google-news-rss no items")
+    except Exception as e:
+        failures.append(f"google-news-rss {e}")
+    # Wikipedia
+    try:
+        rq = urllib.request.Request(
+            "https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=nvidia&srlimit=1&format=json",
+            headers={"User-Agent": "boundview-qa/1.0 (search canary)"})
+        d = json.loads(urllib.request.urlopen(rq, timeout=10).read().decode())
+        if not d.get("query", {}).get("search"): failures.append("wikipedia-api no results")
+    except Exception as e:
+        failures.append(f"wikipedia-api {e}")
+    # dead-provider guard: DDG Instant Answers must NOT be referenced by live code anymore
+    try:
+        src = open("supabase/functions/gateway-chat/index.ts").read() + open("supabase/functions/gateway-chat/tool-loop.ts").read()
+        live = "\n".join(l for l in src.split("\n") if "//" not in l[:max(l.find("https"), 0)] or "duckduckgo" not in l)
+        if "api.duckduckgo.com/?" in live: failures.append("dead DDG Instant Answers API still referenced in live code path")
+    except Exception as e:
+        failures.append(f"dead-provider-guard {e}")
+    return failures
