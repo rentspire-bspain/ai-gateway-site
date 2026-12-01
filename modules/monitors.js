@@ -24,7 +24,18 @@
   }
   function ivOptions(sel) { return INTERVALS.map(function (o) { return '<option value="' + o[0] + '"' + (+sel === o[0] ? " selected" : "") + ">" + o[1] + "</option>"; }).join(""); }
 
+  // Transient network failures (fetch rejects with TypeError "Failed to fetch") get one retry after a short backoff.
+  function isTransient(e) { return e && (e.name === "TypeError" || /failed to fetch|network|load failed/i.test(e.message || "")); }
+  function friendly(e) {
+    return isTransient(e) ? "We couldn't reach the Tasks service. Check your connection and try again." : clean(e && e.message);
+  }
   function api(body) {
+    return apiOnce(body).catch(function (e) {
+      if (!isTransient(e)) throw e;
+      return new Promise(function (r) { setTimeout(r, 800); }).then(function () { return apiOnce(body); });
+    });
+  }
+  function apiOnce(body) {
     var client = (typeof sb !== "undefined") ? sb : window.sb;
     return client.auth.getSession().then(function (r) {
       var tok = r && r.data && r.data.session && r.data.session.access_token;
@@ -51,7 +62,7 @@
       return loadExtras();
     }).catch(function (e) {
       state.loading = false;
-      if (e.setup) state.setup = true; else state.error = clean(e.message);
+      if (e.setup) state.setup = true; else state.error = friendly(e);
     }).then(render);
   }
   // F5/F6 data — older backends without these actions just leave the sections empty.
@@ -92,7 +103,7 @@
       '<div class="tk-row"><select class="tk-select" data-f="interval">' + ivOptions(60) + '</select><span class="tk-grow"></span>' +
       '<button class="tk-btn" data-act="cancel-create">Cancel</button><button class="tk-btn primary" data-act="save-create">Create monitor</button></div></div></div>';
     else h += '<div class="tk-row"><span class="tk-grow tk-meta" style="margin:0">Monitors re-run a query on a schedule and alert you to changes.</span><button class="tk-btn primary" data-act="new">+ New monitor</button></div>';
-    if (state.error) h += '<div class="tk-err">' + esc(state.error) + '</div>';
+    if (state.error) h += '<div class="tk-err" role="alert">' + esc(state.error) + ' <button class="tk-btn" data-act="retry-load">Retry</button></div>';
     if (!monitors.length) h += '<div class="tk-empty">No monitors yet. Create one to track a topic automatically.</div>';
     else h += monitors.map(monitorCard).join("");
     return h + "</div>";
@@ -193,7 +204,7 @@
     var h = '<div class="tk-wrap">';
     if (draft) h += wfDraftView();
     else h += '<div class="tk-row"><span class="tk-grow tk-meta" style="margin:0">Chain prompts and tools. Each step\'s output feeds the next as {{prev}}.</span><button class="tk-btn primary" data-act="wf-new">+ New workflow</button></div>';
-    if (state.error) h += '<div class="tk-err">' + esc(state.error) + '</div>';
+    if (state.error) h += '<div class="tk-err" role="alert">' + esc(state.error) + ' <button class="tk-btn" data-act="retry-load">Retry</button></div>';
     if (!workflows.length && !draft) h += '<div class="tk-empty">No workflows yet. Create one to run multi-step research automatically.</div>';
     h += workflows.map(function (w) {
       var run = state.wfRunning[w.id];
@@ -258,7 +269,7 @@
     return { name: (o.name || "").trim(), query: (o.query || "").trim(), interval_min: parseInt(o.interval, 10) || 60 };
   }
   function find(id) { return monitors.filter(function (m) { return m.id === id; })[0]; }
-  function fail(e) { state.error = e.message === "setup" ? "Service unavailable." : clean(e.message); render(); }
+  function fail(e) { state.error = e.message === "setup" ? "Service unavailable." : friendly(e); render(); }
 
   function onClick(ev) {
     var t = ev.target.closest("[data-tab],[data-act],.tk-x"); if (!t) return;
@@ -268,7 +279,8 @@
     var act = t.dataset.act;
     if (tab === "workflows" || act === "push-on" || act === "push-off" || act === "notify-test") { if (handleExtra(act, t)) return; }
     var card = t.closest("[data-id]"), id = card && card.dataset.id, m = id && find(id);
-    if (act === "new") { state.creating = true; render(); }
+    if (act === "retry-load") { state.error = ""; state.loading = true; render(); refresh(); }
+    else if (act === "new") { state.creating = true; render(); }
     else if (act === "cancel-create") { state.creating = false; render(); }
     else if (act === "save-create") {
       var v = vals(root.querySelector("#tkCreate"));

@@ -306,11 +306,21 @@
   Object.keys(ES11).forEach(function (k) { if (!ES[k]) ES[k] = ES11[k]; });
   Object.keys(ES10).forEach(function (k) { if (!ES[k]) ES[k] = ES10[k]; });
   Object.keys(ES9).forEach(function (k) { ES[k] = ES9[k]; });
+  var ES12 = {
+    "New skill": "Nueva habilidad", "Save skill": "Guardar habilidad", "Use in chat": "Usar en el chat", "Edit": "Editar", "Delete": "Eliminar",
+    "Enabled": "Activada", "Disabled": "Desactivada", "Skill saved.": "Habilidad guardada.", "Skill deleted.": "Habilidad eliminada.",
+    "Reusable instructions you can enable and use in chat": "Instrucciones reutilizables que puedes activar y usar en el chat",
+    "No skills yet. Create one to reuse instructions across chats.": "Aún no hay habilidades. Crea una para reutilizar instrucciones en tus chats.",
+    "Instructions": "Instrucciones", "Description": "Descripción", "Retry": "Reintentar",
+    "We couldn't reach the Tasks service. Check your connection and try again.": "No pudimos conectar con el servicio de Tareas. Revisa tu conexión e inténtalo de nuevo.",
+    "Loading artifacts": "Cargando artefactos", "Skills are unavailable right now.": "Las habilidades no están disponibles ahora."
+  };
+  Object.keys(ES12).forEach(function (k) { if (!ES[k]) ES[k] = ES12[k]; });
 
   /* Elements whose text is user/document content and must never be translated. */
   var SKIP_SEL = ".dp-md,.dp-code,.dp-tw,.dp-title,.dc-t,.dp-fname,textarea,input,[data-i18n-skip]";
   var WALK_ROOTS = [".stg-overlay", ".dp-panel", ".dp-row", "#tour", ".ob-tour-backdrop", ".ob-persuade-wrap",
-    ".ob-empty-head", ".ob-example-grid", ".thread-actions", ".sidebar-footer", ".account-menu", ".account-item", ".cp-overlay", ".side-nav", ".spaces-head", "#moduleRoot", ".sk-head", ".skm-title", ".am-kicker", ".am-panel-title"];
+    ".ob-empty-head", ".ob-example-grid", ".thread-actions", ".sidebar-footer", ".account-menu", ".account-item", ".cp-overlay", ".side-nav", ".spaces-head", "#moduleRoot", ".sk-head", ".skm-title", ".am-kicker", ".am-panel-title", ".sp-root"];
   var ATTRS = ["title", "aria-label", "placeholder"];
 
   function walkRoot(root) {

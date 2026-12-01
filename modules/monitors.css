@@ -70,3 +70,4 @@
 @media (max-width: 768px), (pointer: coarse) {
   .tk-btn, .tk-tab, .tk-x { min-width: 44px; min-height: 44px; box-sizing: border-box; }
 }
+.tk-err{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
