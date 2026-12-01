@@ -2562,7 +2562,15 @@ Question: "${userQuery}"`;
       try {
         const findings: Array<{ title: string; url: string; extract: string }> = [];
         const perplexityKey = pplxLaneKey();
-        if (!perplexityKey) researchSkip = "no_perplexity_key";
+        // v416 HONEST-LABEL FIX: "search not configured" was shown whenever the Perplexity
+        // lane was unavailable — including when it was DELIBERATELY disabled by the
+        // perplexity_lane feature flag (owner directive: free agents only). That mislabeled
+        // free-lane search failures as config errors. Now the flag-off case sets no skip here;
+        // if the free lane then finds nothing, the accurate agent_failed/no_results labels apply.
+        let laneFlagOff = false;
+        try { const f = ((globalThis as any).__bvFlags ||= { at: 0, v: {} }); laneFlagOff = f.v?.perplexity_lane === false; } catch (_e) {}
+        if (!perplexityKey && !laneFlagOff) researchSkip = "no_perplexity_key";
+        else if (!perplexityKey && laneFlagOff) researchSkip = "agent_failed"; // free lane owns retrieval from here
         if (perplexityKey) {
           // Preferred: Perplexity Agent API (POST /v1/agent). The Sonar Chat
           // Completions API retired 2026-09-27 (requests are reformulated in the
@@ -2994,20 +3002,23 @@ Question: "${userQuery}"`;
               } catch (e) { /* skip page */ }
             }
           }
-          // DuckDuckGo Instant Answers
+          // v416: DuckDuckGo Instant Answers is DEAD (202 + empty for every query, verified
+          // 2026-11-30) — replaced with Bing web RSS, verified live (200, real results).
           try {
-            const ddgRes = await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(userQuery.slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(8_000) });
-            if (ddgRes.ok) {
-              const ddg = await ddgRes.json();
-              if (ddg?.AbstractText) findings.push({ title: ddg?.Heading || "DuckDuckGo", url: ddg?.AbstractURL || "", extract: String(ddg.AbstractText).slice(0, 500) });
-              (ddg?.RelatedTopics || []).slice(0, 2).forEach((rt: { Text?: string; FirstURL?: string }) => {
-                if (rt?.Text && rt?.FirstURL) findings.push({ title: "DuckDuckGo", url: rt.FirstURL, extract: String(rt.Text).slice(0, 250) });
-              });
+            const bingRes = await fetch(`https://www.bing.com/search?q=${encodeURIComponent(userQuery.slice(0, 200))}&format=rss&count=8`, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }, signal: AbortSignal.timeout(8_000) });
+            if (bingRes.ok) {
+              const xml = await bingRes.text();
+              for (const m of [...xml.matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 4)) {
+                const t = (m[1].match(/<title>([\s\S]*?)<\/title>/)?.[1] || "").trim();
+                const l = (m[1].match(/<link>([\s\S]*?)<\/link>/)?.[1] || "").trim();
+                const d = (m[1].match(/<description>([\s\S]*?)<\/description>/)?.[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").trim();
+                if (t && l) findings.push({ title: t, url: l, extract: d.slice(0, 400) });
+              }
             }
-          } catch (e) { /* skip ddg */ }
+          } catch (e) { /* skip bing */ }
           }
         }
-        if (findings.length && !perplexityUsed) researchLane = "free";
+        if (findings.length && !perplexityUsed) { researchLane = "free"; researchSkip = ""; } // v416: free-lane success clears any preset skip label
         if (findings.length) {
           // v128: every lane (perplexity / news RSS / wiki / DDG) passes the same gate before numbering: junk/canary hosts are
           // normalized or dropped, duplicates collapse by normalized URL, sludge titles fall back to the domain. The perplexity lane is
@@ -3251,11 +3262,16 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       if (flagOn("ddg_probe") && !researchFindings.length && (_laneZero || _analystMissed) && !verbatimMode && !sessionRecall && !apiKeyMode && String(userQuery || "").trim().length > 3 && timeOk(30_000)) {
         try {
           const fbF: Array<{ title: string; url: string; extract: string }> = [];
-          const ddg = await (await fetch(`https://api.duckduckgo.com/?q=${encodeURIComponent(String(researchQuery || userQuery).slice(0, 200))}&format=json&no_html=1`, { signal: AbortSignal.timeout(6_000) })).json().catch(() => null);
-          if (ddg && (ddg as any)?.AbstractText) fbF.push({ title: String((ddg as any).Heading || "DuckDuckGo"), url: String((ddg as any).AbstractURL || ""), extract: String((ddg as any).AbstractText).slice(0, 600) });
-          if (ddg) for (const rt of ((ddg as any).RelatedTopics || []).slice(0, 3)) {
-            if (rt?.Text && rt?.FirstURL) fbF.push({ title: "DuckDuckGo", url: String(rt.FirstURL), extract: String(rt.Text).slice(0, 350) });
-          }
+          // v416: dead DDG Instant Answers replaced with Bing web RSS (live-verified).
+          try {
+            const bingFb = await (await fetch(`https://www.bing.com/search?q=${encodeURIComponent(String(researchQuery || userQuery).slice(0, 200))}&format=rss&count=8`, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }, signal: AbortSignal.timeout(6_000) })).text().catch(() => "");
+            for (const m of [...(bingFb || "").matchAll(/<item>([\s\S]*?)<\/item>/g)].slice(0, 4)) {
+              const t = (m[1].match(/<title>([\s\S]*?)<\/title>/)?.[1] || "").trim();
+              const l = (m[1].match(/<link>([\s\S]*?)<\/link>/)?.[1] || "").trim();
+              const d = (m[1].match(/<description>([\s\S]*?)<\/description>/)?.[1] || "").replace(/<!\[CDATA\[|\]\]>/g, "").replace(/<[^>]+>/g, "").trim();
+              if (t && l) fbF.push({ title: t, url: l, extract: d.slice(0, 500) });
+            }
+          } catch (_e) { /* skip */ }
           if (!fbF.length) {
             const w = await (await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(String(userQuery).split(/\s+/).slice(0, 4).join("_"))}`, { signal: AbortSignal.timeout(5_000) })).json().catch(() => null);
             if (w && (w as any)?.extract) fbF.push({ title: String((w as any).title || "Wikipedia"), url: (w as any).content_urls?.desktop?.page || "", extract: String((w as any).extract).slice(0, 600) });
