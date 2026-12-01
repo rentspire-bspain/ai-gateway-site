@@ -4673,3 +4673,14 @@ This document is now THE single master. All prior separate session documents —
 - Why parity % didn't catch it: replay scores structure/citations/length, not whether concrete figures from the sources appear in the answer.
 
 **PR:** (this roll) — v420 page-extract fix + figure_refusal failure class.
+
+## Addendum 107 — v421 (2026-12-01): P1–P18 personal-agent benchmark linked to master (cross-session coordination with Estate Command Center)
+
+The personal-agent reverse-engineering benchmark (Muse, Instinct, Town, Wabi, Manus — capability matrix P1–P18) lives in qa-reports/parity-status-2026-11-12-v177.md §19–§20 (commit aeaf058, added at v166). It was never renumbered into this master roll; it is now formally linked here as its own benchmark track and remains the single source of truth for those row IDs.
+
+**Status labeling:** ALL implementation states previously reported for P1–P18 (including the shipped/partial labels shared in the 2026-12-01 cross-session handoff) are AWAITING FRESH VERIFICATION — they reflect session knowledge of the codebase, not a live audit. Do not cite them as verified until each row is re-checked against the deployed gateway.
+
+**P7 approval contract (adopted recommendation from Estate Command Center, aligned with Instinct/Town models):**
+- approval { scope, tool, mode, expires_at, revocable: true } with modes: ask_first (default), safe_actions (explicitly allowlisted local reversible operations only — no external effects), and NO allow_all lane.
+- Deny-by-default for every external action (send, purchase, publish, write to third-party systems).
+- Evidence and recommendation payloads carry source + date confidence; private evidence and credentials are never shared across the public (BoundView) / private (Estate) boundary — contracts and techniques only, never accounts, tokens, datasets, or deploy targets.
