@@ -89,6 +89,19 @@ const SB_URL = "https://bnxermyboeigvwonfrzx.supabase.co";
 const sb = window.supabase.createClient(SB_URL, "sb_publishable_nrmUxUfyytgCscz8zfQ9Cw_LapbvKIb", { auth: { persistSession: true } });
 let D = null;
 let curTab = "users";
+// v413: users-tab sort state (owner directive: "can't sort/filter that sheet")
+let USORT = { key: "last_active", dir: -1 };
+function userRows() {
+  const qv = ($("#q") ? $("#q").value : "").toLowerCase();
+  const rows = (D.users || []).filter(u => (u.email || "").toLowerCase().includes(qv));
+  const k = USORT.key, d = USORT.dir;
+  const val = (u) => k === "email" ? (u.email || "").toLowerCase() : k === "threads" ? (u.threads || 0) : k === "messages" ? (u.messages || 0) : (u.last_active ? new Date(u.last_active).getTime() : 0);
+  return rows.sort((a, b) => (k === "email" ? val(a) < val(b) ? -1 : 1 : val(a) - val(b)) * d);
+}
+function thSortU(label, key, cls) {
+  const on = USORT.key === key;
+  return "<th class='" + (cls || "") + "' style='cursor:pointer;user-select:none' onclick=\"USORT={key:'" + key + "',dir:" + (on && USORT.dir === -1 ? 1 : -1) + "};renderSafe('users')\" title='Sort by " + label + "'>" + label + (on ? (USORT.dir === -1 ? " \u2193" : " \u2191") : " \u21c5") + "</th>";
+}
 function goUsers() { curTab = "users"; load(); }
 async function adminAction(payload) {
   const tok = (await sb.auth.getSession()).data.session?.access_token;
@@ -232,9 +245,16 @@ function render(t) {
       valueRows().map((x,i)=>"<tr><td class='mut'>"+(i+1)+"</td><td><b>"+x.email+"</b></td><td class='num'>$"+Number(x.revenue_usd||0).toFixed(2)+"</td><td class='num'>$"+Number(x.cost_usd||0).toFixed(2)+"</td><td class='num'><b>$"+Number(x.gross_profit_usd||0).toFixed(2)+"</b></td><td class='num'>"+fmt(x.credits_spent)+"</td><td class='num'>"+fmt(x.neurons_earned)+"</td></tr>").join("") +
       (valueRows().length > VPAGE * 50 ? "<tr><td colspan='7' style='text-align:center;padding:10px'><button onclick='VPAGE++;renderSafe(\"value\")'>Show more ("+(valueRows().length - VPAGE*50)+" remaining)</button></td></tr>" : "") + "</table>";
   } else if (t === "users") {
-    rows = "<input class='search' id='q' placeholder='Search users by email…' value='" + ($("#q")?$("#q").value:"") + "'><p></p><table><tr>" + th("Email") + th("Threads","num") + th("Messages","num") + th("First thread") + th("Last active") + th("") + "</tr>" +
-      (D.users||[]).filter(u=>(u.email||"").toLowerCase().includes(q)).map(u =>
-        "<tr><td><b>"+u.email+"</b></td><td class='num'>"+fmt(u.threads)+"</td><td class='num'>"+fmt(u.messages)+"</td><td class='mut'>"+(u.first_thread?new Date(u.first_thread).toLocaleDateString():"—")+"</td><td class='mut'>"+when(u.last_active)+"</td><td><button onclick='load("+JSON.stringify(JSON.stringify(u.user_id))+")'>Open dossier</button></td></tr>").join("") + "</table>";
+    // v413 (owner directive 2026-11-30: "superadmin page isn't gathering data from users —
+    // e.g. aaronfulleryt@gmail.com — and I can't sort/filter that sheet"):
+    // (a) sortable columns; (b) zero-thread users (brand-new signups) pinned in their own
+    // always-visible section at the TOP instead of silently sorted to the bottom.
+    const dormant = userRows().filter(u => !(u.threads > 0));
+    const active = userRows().filter(u => u.threads > 0);
+    const row = (u) => "<tr><td><b>"+u.email+"</b></td><td class='num'>"+fmt(u.threads)+"</td><td class='num'>"+fmt(u.messages)+"</td><td class='mut'>"+(u.first_thread?new Date(u.first_thread).toLocaleDateString():"—")+"</td><td class='mut'>"+when(u.last_active)+"</td><td><button onclick='load("+JSON.stringify(JSON.stringify(u.user_id))+")'>Open dossier</button></td></tr>";
+    rows = "<input class='search' id='q' placeholder='Search users by email…' value='" + ($("#q")?$("#q").value:"") + "'><p></p>" +
+      (dormant.length ? "<div class='chart'><h3>New signups — no threads yet ("+dormant.length+")</h3><p class='mut'>These users exist and signed in, but haven't started a thread. They are real accounts — shown here so nobody looks missing.</p><table><tr>"+th("Email")+th("Threads","num")+th("Messages","num")+th("First thread")+th("Last active")+th("")+"</tr>" + dormant.map(row).join("") + "</table></div>" : "") +
+      "<table><tr>" + thSortU("Email","email") + thSortU("Threads","threads","num") + thSortU("Messages","messages","num") + th("First thread") + thSortU("Last active","last_active") + th("") + "</tr>" + active.map(row).join("") + "</table>";
   } else if (t === "sessions") {
     const ses = D.active_sessions || [];
     rows = "<table><tr>"+th("Email")+th("Session")+th("Created")+th("Last refresh")+th("IP")+th("User agent")+th("")+"</tr>" +

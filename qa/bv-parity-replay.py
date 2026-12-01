@@ -255,10 +255,17 @@ def main():
     for i, tid in enumerate(tids):
         ex = first_exchange(tid)
         if not ex:
+            print(f"[{i+1}/{len(tids)}] NO-EXCHANGE {tid[:8]}", flush=True)
             continue
         prompt, orig_ans, orig_srcs, followup_cold, stub_original = ex
         mine = ask(tok, prompt, f"parity-replay-{tid[:8]}")
+        if mine.get("http") in (401, 403):
+            # replay500f postmortem: token minted once expired mid-run; remaining rows were
+            # silently skipped. Re-mint and retry once.
+            tok = prelaunch.mint_token()
+            mine = ask(tok, prompt, f"parity-replay-{tid[:8]}")
         if mine.get("http") != 200:
+            print(f"[{i+1}/{len(tids)}] HTTP-ERROR {mine.get('http')}", flush=True)
             results.append({"tid": tid, "prompt": prompt[:80], "error": f"HTTP {mine['http']}"})
             continue
         checks = score((prompt, orig_ans, orig_srcs), mine)

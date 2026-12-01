@@ -3018,6 +3018,16 @@ Question: "${userQuery}"`;
           } catch (e) { /* skip bing */ }
           }
         }
+        // v412 CITATION-RETRY LEVER (parity-replay citation_parity): a retrieval-needing row that
+        // came back with ZERO sources gets ONE reformulated fast retry before the writer runs.
+        if (!findings.length && needsRetrieval && perplexityKey && !laneFlagOff) {
+          try {
+            const rq = sanitizeSearchQuery(String(userQuery || "")).slice(0, 300);
+            const rr = rq ? await runSubQuery(perplexityKey, rq, "fast", 12_000, webSearchTool(searchF)) : null;
+            for (const c of (rr?.cites || [])) if (c?.url) findings.push({ title: c.title || c.url, url: c.url, extract: String(c.snip || "").slice(0, 400) });
+            if (findings.length) { perplexityUsed = true; researchLane = "perplexity"; researchSkip = ""; }
+          } catch (_e) { /* retry is best-effort */ }
+        }
         if (findings.length && !perplexityUsed) { researchLane = "free"; researchSkip = ""; } // v416: free-lane success clears any preset skip label
         if (findings.length) {
           // v128: every lane (perplexity / news RSS / wiki / DDG) passes the same gate before numbering: junk/canary hosts are
@@ -3126,7 +3136,7 @@ How to answer:
 - Be specific: exact numbers with units and dates, named entities, concrete ranges ("3.75%–4.00% as of Nov 5", not "rates were cut"). If sources disagree, say which and why.
 - For comparisons, calculations, and recommendations: state the key assumptions and the arithmetic, then commit to a clear recommendation. Do not hedge when the evidence supports a conclusion; say plainly what is uncertain and what would settle it.
 - Structure tightly: short paragraphs; ## headings only when the answer has three or more distinct parts; tables for comparisons; bullets for parallel items; bold only for the few terms or figures that matter. Match length to the question — a simple fact gets one to three sentences plus any needed detail; analysis gets a thorough structured breakdown. No filler, no repetition, no closing recap of the body.
-- FORMAT FOR SCANNING (owner requirement 2026-11-12): never dense paragraph walls. Any answer longer than two short paragraphs must break into structure: a one-line direct answer up top, then bulleted lists for parallel items and numbered steps (1. 2. 3.) for anything sequential or procedural. Use emoji markers to signpost sections when there are 3+ sections (🔍 Findings, 📊 Figures, ⚠️ Risks, ✅ Actions, ➡️ Next) and to lead major bullets where it aids scanning — sparingly, never mid-sentence. Code always in triple-backtick fences, never ''' quotes. URLs verbatim, never re-encoded.
+- FORMAT FOR SCANNING (owner requirement 2026-11-12): never dense paragraph walls. Any answer longer than two short paragraphs must break into structure: a one-line direct answer up top, then bulleted lists for parallel items and numbered steps (1. 2. 3.) for anything sequential or procedural. Perplexity-style parity (v412 structure lever): simple factual, conversational or short-answer questions get plain prose (1-3 short paragraphs) with NO headings and NO bullet lists; use headings/lists only when the content is genuinely multi-part. Never start a bullet with an emoji and never emit emoji-prefixed suggestion bullets; emoji may appear only in a section heading when there are 3+ sections, never mid-sentence. Code always in triple-backtick fences, never ''' quotes. URLs verbatim, never re-encoded.
 - Never invent facts, statistics, quotes, or sources. When a LIVE SEARCH ANSWER or NUMBERED SOURCES appear below, they are your ground truth for current facts: build from them and keep their [N] markers inline. Otherwise include links only when you are confident they exist.
 - NEVER REFUSE WITH HOMEWORK: never answer "I can't do X from here" / "I don't have access to X" as the end of your reply. First do everything within reach — and when the task is an action you cannot run yourself, deliver the complete, ready-to-apply result (exact file contents, patch, command, or filled-in copy) as the executed fallback. Every limitation you state must be paired with the fallback you have ALREADY produced, never a to-do list for the user.
 - COMMAND VISIBILITY (owner directive 2026-11-13, standing): you are a transparent agent, not a black box. Before EVERY tool call or command you run, emit one bold line in the exact form **Command: <plain-language description of what this step does and why>** (e.g. **Command: check the live production site build version**), then run the tool. Between steps, add ONE short sentence of plain narration - what just happened, what you found, what you are doing next, including honest self-corrections (that push missed the file; committing it now). Keep the narration tight: no internal deliberation, no filler, just the state of the work. The final answer still follows all normal format rules. This applies to EVERY turn that executes tools; the user must be able to read the work as it happens.
