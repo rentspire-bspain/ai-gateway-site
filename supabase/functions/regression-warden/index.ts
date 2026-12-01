@@ -52,6 +52,7 @@ const DEEP_CHECKS: any[] = [
   { name: "bv_favicon_kit", kind: "bv_favicon" },          // v359: favicon incident
   { name: "bv_context_probe", kind: "bv_context_probe" },  // v359: owner phrasings, brand-bleed-in-answer
   { name: "search_lane_canary", kind: "search_lane" },    // v412: mirrors qa/bv-break-suite.py check_search_lane; DEEP lane = 15-min cadence, failure -> standard alert digest
+  { name: "silent_failure_sweep", kind: "silent_failures" }, // v419 (owner directive: "too many silent failures"): any gateway_console_error / client_error analytics rows in the last 15 minutes fails the check and alerts
 ];
 
 function sbHeaders(key: string) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }; }
@@ -88,6 +89,27 @@ async function gatewayAsk(tok: string, q: string, extra: any = {}, origin?: stri
   return { ok: true, content: String(d?.choices?.[0]?.message?.content || ""), skipped: (d?.x_tool_loop?.skipped ?? null) as any };
 }
 
+// v419 SILENT-FAILURE SWEEP: the gateway now records every console.error as a
+// gateway_console_error analytics event and the frontend ships client_error rows —
+// this check fails (and alerts) whenever either appeared since the last sweep, so
+// silent degradations surface within one 15-minute cycle instead of never.
+async function countAnalytics(key: string, types: string[], minutes: number): Promise<number> {
+  const since = new Date(Date.now() - minutes * 60_000).toISOString();
+  let total = 0;
+  for (const t of types) {
+    try {
+      const url = `${Deno.env.get("SUPABASE_URL")}/rest/v1/analytics_events?event_type=eq.${t}&created_at=gte.${since}&select=id`;
+      const r = await fetch(url + "&limit=1000", { headers: { ...sbHeaders(key), Prefer: "count=exact" }, signal: AbortSignal.timeout(8_000) });
+      if (r.ok) {
+        const range = r.headers.get("content-range") || "";
+        const m = /\/(\d+)$/.exec(range);
+        total += m ? Number(m[1]) : ((await r.json().catch(() => []) as any[]) || []).length;
+      }
+    } catch (_e) { /* count best-effort */ }
+  }
+  return total;
+}
+
 async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string }> {
   try {
     if (c.kind === "lanes") {
@@ -108,6 +130,11 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
       const r = await fetch(c.url, { signal: AbortSignal.timeout(30_000) });
       const ok = r.status === 200; await r.text();
       return { ok, detail: `HTTP ${r.status}` };
+    }
+    if (c.kind === "silent_failures") {
+      const svcKey = (ctx && ctx.svcKey) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+      const n = await countAnalytics(svcKey, ["gateway_console_error", "client_error"], 16);
+      return { ok: n === 0, detail: n === 0 ? "no silent failures in the last sweep window" : `${n} silent-failure events (gateway console errors / client errors) in the last 16 minutes` };
     }
     if (c.kind === "search_lane") {
       // v412 search-lane canary (port of qa/bv-break-suite.py check_search_lane): every free-lane provider must return results.
