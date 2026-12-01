@@ -5,6 +5,12 @@
 
   var DOC_ICON_PATHS = '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h6"/>';
 
+  // Async loading state: three placeholder rows (inline styles only, CSP-safe).
+  var ART_SKELETON = (function () {
+    var row = '<div aria-hidden="true" style="height:54px;border:1px solid var(--border);border-radius:10px;background:var(--bg-elevated);opacity:.6"></div>';
+    return '<div role="status" aria-label="Loading artifacts" style="display:flex;flex-direction:column;gap:8px">' + row + row + row + '</div>';
+  })();
+
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -68,13 +74,13 @@
         '</div>' +
       '</div>' +
       '<div class="stg-art-list" style="margin-top:14px;display:flex;flex-direction:column;gap:8px">' +
-        '<div style="font-size:13px;color:var(--text-muted);padding:12px 0">Loading artifacts\u2026</div>' +
+        ART_SKELETON +
       '</div>';
 
     var listBox = pane.querySelector(".stg-art-list");
 
     function loadIntoPane() {
-      listBox.innerHTML = '<div style="font-size:13px;color:var(--text-muted);padding:12px 0">Loading artifacts\u2026</div>';
+      listBox.innerHTML = ART_SKELETON;
       ensureLibraryLoaded().then(function (lib) {
         if (!lib || typeof lib.listArtifacts !== "function") {
           listBox.innerHTML = '<div style="font-size:13px;color:var(--text-muted)">Artifact library unavailable.</div>';
