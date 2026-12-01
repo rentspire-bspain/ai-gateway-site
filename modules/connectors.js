@@ -519,6 +519,12 @@
       }
     }
 
+    if (connected && isExpired(P.id)) {
+      subEl.textContent = "Connection expired";
+      subEl.className = "cn-sub warn";
+      var rc = el("button", "stg-btn", busyP ? "Working…" : "Reconnect");
+      rc.type = "button"; rc.disabled = busyP; rc.addEventListener("click", function () { pconnect(P); }); acts.appendChild(rc);
+    }
     if (connected) {
       var d = el("button", "stg-btn ghost cn-danger", "Disconnect");
       d.type = "button"; d.disabled = busyP; d.addEventListener("click", function () { pdisconnect(P); }); acts.appendChild(d);
@@ -962,6 +968,7 @@
       emptyGuide(h);
       h.appendChild(build());
       PROVS.forEach(function (P) { h.appendChild(provCard(P)); });
+      if (root.ConnectorExtras) h.appendChild(root.ConnectorExtras.cards());
     });
   }
   function card() {
@@ -972,6 +979,7 @@
     emptyGuide(h);
     h.appendChild(build());
     PROVS.forEach(function (P) { h.appendChild(provCard(P)); });
+    if (root.ConnectorExtras) h.appendChild(root.ConnectorExtras.cards());
     loadStatus();
     return h;
   }
@@ -993,6 +1001,23 @@
    * used by the #connector_code= return path). Runs on pane open and whenever a
    * callback event arrives. Codes are one-time and cleared after use. */
   var exchangeInFlight = {};
+  var SERVER_EXCHANGE = { slack: 1, dropbox: 1, github: 1 };
+  function oauthErrText(r) {
+    var e = (r && (r.error || r.detail)) || "unknown";
+    var m = { provider_not_configured: "This connector is not configured yet.", exchange_failed: "The provider rejected the authorization. Please try connecting again.", provider_unreachable: "Could not reach the provider. Try again shortly.", store_failed: "Connected, but saving failed. Try again." };
+    return m[e] || ("Connection failed (" + String(e).replace(/[^a-z_ ]/gi, "").slice(0, 40) + ").");
+  }
+  function toast(msg, kind) {
+    try {
+      var host = document.getElementById("cn-toast-host");
+      if (!host) { host = el("div", "cn-toast-host"); host.id = "cn-toast-host"; host.setAttribute("role", "status"); host.setAttribute("aria-live", "polite"); host.style.cssText = "position:fixed;right:16px;bottom:16px;z-index:10000;display:flex;flex-direction:column;gap:8px"; document.body.appendChild(host); }
+      var t = el("div", "cn-toast cn-toast-" + (kind || "info"), msg);
+      t.style.cssText = "padding:10px 14px;border-radius:8px;font-size:13px;max-width:320px;color:#fff;background:" + (kind === "err" ? "#b3261e" : kind === "ok" ? "#1b7f4b" : "#333");
+      host.appendChild(t);
+      setTimeout(function () { if (t.parentNode) t.parentNode.removeChild(t); }, 5000);
+    } catch (e) {}
+  }
+  function isExpired(id) { var st = pstat[id]; return !!(st && (st.expired || st.status === "expired" || st.needs_reconnect || (st.expires_at && Date.parse(st.expires_at) < Date.now() && !st.refreshable))); }
   function consumeStoredCodes() {
     var codesMap = watchGet("ai_oauth_pending_codes", {});
     Object.keys(codesMap || {}).forEach(function (prov) {
@@ -1001,9 +1026,19 @@
       if (!code || !state || exchangeInFlight[prov]) return;
       exchangeInFlight[prov] = true;
       session().then(function () {
+        if (SERVER_EXCHANGE[prov] && String(state).indexOf(".") < 1) {
+          // client-minted state: exchange in the oauth-exchange edge function (tokens stay server-side)
+          var pend = watchGet("ai_oauth_pending", {})[prov] || {};
+          return call("oauth-exchange", { provider: prov, code: String(code), code_verifier: pend.verifier || undefined, redirect_uri: (root.location && root.location.origin ? root.location.origin : "https://ai.spaincos.com") + "/api/oauth-callback" }).then(function (r) {
+            if (r && r.ok) return { connected: true, provider: prov, account: r.account };
+            return { error: oauthErrText(r) };
+          });
+        }
         return call("connectors", { action: "exchange", code: String(code), state: String(state) });
       }).then(function (d) {
         delete exchangeInFlight[prov];
+        if (d && !d.error) toast(providerDisplayName(prov) + " connected.", "ok");
+        else if (d && d.error) toast(d.error, "err");
         var cm = watchGet("ai_oauth_pending_codes", {});
         if (d && !d.error) {
           delete cm[prov];
@@ -1037,6 +1072,8 @@
     var P = PROVS.find(function (x) { return x.id === prov; });
     var label = prov === "google" ? "Google" : (P && P.name) || (prov.charAt(0).toUpperCase() + prov.slice(1));
 
+    if (res && !res.ok) toast(label + ": " + (res.error || "authorization failed"), "err");
+    else toast(label + " authorization received.", "ok");
     if (res && !res.ok) {
       if (prov === "google") banner = { msg: res.error, kind: "err" };
       else pbanner[prov] = { msg: res.error, kind: "err" };
