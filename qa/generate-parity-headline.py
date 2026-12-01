@@ -13,7 +13,7 @@ Usage:
 Exits non-zero if the JSON is malformed, weights changed, or the arithmetic is
 inconsistent — so the nightly gate catches a broken batch before it ships.
 """
-import json, sys, datetime
+import json, sys, datetime, re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -21,6 +21,21 @@ ITEMS = ROOT / "qa" / "parity-items.json"
 OUT = ROOT / "qa-reports" / "parity-headline-latest.json"
 
 EXPECTED_WEIGHT = 131  # v362 rebalance: +3 Admin Console category (2026-11-28 doc changelog)  # the 20-category weight total (v290: +UX/SEO/Marketing per owner directive); a change here is a deliberate decision, not an edit
+
+
+HEADER = ROOT / "qa-reports" / "parity-headline-header.md"
+
+
+def latest_replay_wtd():
+    """v412: newest FULL replay report's WTD pass-rate (partial-run reports are excluded)."""
+    best = None
+    for f in sorted((ROOT / "qa-reports").glob("parity-replay-*.md")):
+        if "partial" in f.name:
+            continue
+        m = re.search(r"WTD pass-rate: (\d+(?:\.\d+)?)%", f.read_text(encoding="utf-8", errors="ignore"))
+        if m:
+            best = {"file": f.name, "wtd_pct": float(m.group(1))}
+    return best
 
 
 def main() -> int:
@@ -51,11 +66,18 @@ def main() -> int:
         "raw_items": raw,
         "path_to_75": {"points_needed": max(0, round(75.0 * total_weight - weighted))},
         "owner_blockers": data.get("owner_blockers", []),
+        "replay_wtd": latest_replay_wtd(),
     }
     print(f"parity headline: {headline}%  ({weighted}/{total_weight})  version={data.get('version')}")
     print(f"raw items: {raw}")
     print(f"points to 75%: {rec['path_to_75']['points_needed']}")
+    if rec["replay_wtd"]:
+        print(f"replay WTD: {rec['replay_wtd']['wtd_pct']}%  ({rec['replay_wtd']['file']}) — target 99.9%")
     if "--write" in sys.argv:
+        rw = rec["replay_wtd"]
+        HEADER.write_text(f"**Parity headline: {headline}%** (v{data.get('version')}) | "
+                          + (f"**Replay WTD: {rw['wtd_pct']}%** ({rw['file']}, target 99.9%)" if rw else "Replay WTD: n/a")
+                          + f" | generated {rec['ts']}\n", encoding="utf-8")
         OUT.parent.mkdir(parents=True, exist_ok=True)
         OUT.write_text(json.dumps(rec, indent=1), encoding="utf-8")
         print(f"wrote {OUT}")

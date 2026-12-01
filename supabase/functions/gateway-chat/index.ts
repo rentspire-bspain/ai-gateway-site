@@ -3018,6 +3018,16 @@ Question: "${userQuery}"`;
           } catch (e) { /* skip bing */ }
           }
         }
+        // v412 CITATION-RETRY LEVER (parity-replay citation_parity): a retrieval-needing row that
+        // came back with ZERO sources gets ONE reformulated fast retry before the writer runs.
+        if (!findings.length && needsRetrieval && perplexityKey && !laneFlagOff) {
+          try {
+            const rq = sanitizeSearchQuery(String(userQuery || "")).slice(0, 300);
+            const rr = rq ? await runSubQuery(perplexityKey, rq, "fast", 12_000, webSearchTool(searchF)) : null;
+            for (const c of (rr?.cites || [])) if (c?.url) findings.push({ title: c.title || c.url, url: c.url, extract: String(c.snip || "").slice(0, 400) });
+            if (findings.length) { perplexityUsed = true; researchLane = "perplexity"; researchSkip = ""; }
+          } catch (_e) { /* retry is best-effort */ }
+        }
         if (findings.length && !perplexityUsed) { researchLane = "free"; researchSkip = ""; } // v416: free-lane success clears any preset skip label
         if (findings.length) {
           // v128: every lane (perplexity / news RSS / wiki / DDG) passes the same gate before numbering: junk/canary hosts are

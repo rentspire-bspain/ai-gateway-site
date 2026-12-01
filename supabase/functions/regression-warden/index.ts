@@ -51,6 +51,7 @@ const DEEP_CHECKS: any[] = [
   { name: "sandbox_math_probe", kind: "math_probe" },
   { name: "bv_favicon_kit", kind: "bv_favicon" },          // v359: favicon incident
   { name: "bv_context_probe", kind: "bv_context_probe" },  // v359: owner phrasings, brand-bleed-in-answer
+  { name: "search_lane_canary", kind: "search_lane" },    // v412: mirrors qa/bv-break-suite.py check_search_lane; DEEP lane = 15-min cadence, failure -> standard alert digest
 ];
 
 function sbHeaders(key: string) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }; }
@@ -107,6 +108,24 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
       const r = await fetch(c.url, { signal: AbortSignal.timeout(30_000) });
       const ok = r.status === 200; await r.text();
       return { ok, detail: `HTTP ${r.status}` };
+    }
+    if (c.kind === "search_lane") {
+      // v412 search-lane canary (port of qa/bv-break-suite.py check_search_lane): every free-lane provider must return results.
+      const fails: string[] = [];
+      const ua = { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" };
+      try {
+        const x = await (await fetch("https://www.bing.com/search?q=nvidia+stock&format=rss&count=8", { headers: ua, signal: AbortSignal.timeout(10_000) })).text();
+        const n = (x.match(/<item>/g) || []).length; if (n < 3) fails.push(`bing-rss only ${n} items`);
+      } catch (e) { fails.push(`bing-rss ${e}`); }
+      try {
+        const x = await (await fetch("https://news.google.com/rss/search?q=nvidia&hl=en-US&gl=US&ceid=US:en", { signal: AbortSignal.timeout(10_000) })).text();
+        if (!x.includes("<item>")) fails.push("google-news-rss no items");
+      } catch (e) { fails.push(`google-news-rss ${e}`); }
+      try {
+        const d = await (await fetch("https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=nvidia&srlimit=1&format=json", { headers: { "User-Agent": "boundview-qa/1.0 (search canary)" }, signal: AbortSignal.timeout(10_000) })).json();
+        if (!d?.query?.search?.length) fails.push("wikipedia-api no results");
+      } catch (e) { fails.push(`wikipedia-api ${e}`); }
+      return { ok: fails.length === 0, detail: fails.length ? fails.join("; ") : "bing/google-news/wikipedia OK" };
     }
     if (c.kind === "db_write") {
       const r = await fetch(`${SB}/rest/v1/warden_ledger`, { method: "POST", headers: ctx.h, body: JSON.stringify({ name: "_selftest", ok: true, detail: "warden self-test write", run_at: new Date().toISOString() }) });
