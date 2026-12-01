@@ -3177,6 +3177,37 @@ Question: "${userQuery}"`;
             findings.length = 0; findings.push(...canon);
           }
           researchFindings = findings.slice(0, subResearchCount ? 18 : 12);
+          // v420 OWNER REGRESSION FIX ("WHY ARE YOU NOT BEING ROBUST IN YOUR WEB SEARCHS"):
+          // the free lane's findings carried only RSS titles + ~400-char snippets, so questions
+          // whose ANSWER LIVES IN THE PAGE (financial results, stats, prices) starved the
+          // writer — it correctly refused to guess and the answer regressed to "I can't
+          // verify the figures". Perplexity reads the pages; now we do too: fetch the top
+          // result pages, strip HTML to text, and hand the writer the first ~2800 chars of
+          // each alongside the numbered source list.
+          if (!perplexityUsed) {
+            const pageTargets = researchFindings.filter((f) => !/news\.google\.com|bing\.com\/(news\/)?apiclick|youtube\.com/.test(f.url)).slice(0, 4);
+            const pages = await Promise.allSettled(pageTargets.map(async (f) => {
+              try {
+                const pr = await fetch(f.url, { headers: { "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36", "Accept": "text/html,application/xhtml+xml" }, redirect: "follow", signal: AbortSignal.timeout(9_000) });
+                if (!pr.ok) return null;
+                const ct = String(pr.headers.get("content-type") || "");
+                if (!/text\/html|application\/xhtml/i.test(ct)) return null;
+                let html = await pr.text();
+                if (html.length > 600_000) html = html.slice(0, 600_000);
+                html = html.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<noscript[\s\S]*?<\/noscript>/gi, " ").replace(/<svg[\s\S]*?<\/svg>/gi, " ");
+                const text = html.replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&/g, "&").replace(/</g, "<").replace(/>/g, ">").replace(/"/g, '"').replace(/&#39;/g, "'").replace(/&[a-z#0-9]+;/gi, " ").replace(/\s+/g, " ").trim();
+                if (text.length < 600) return null; // thin pages (JS shells) add nothing
+                return { url: f.url, text: text.slice(0, 2_800) };
+              } catch (_e) { return null; }
+            }));
+            const okPages = pages.map((p) => p.status === "fulfilled" ? p.value : null).filter(Boolean) as { url: string; text: string }[];
+            if (okPages.length) {
+              const idxOf = (u: string) => researchFindings.findIndex((f) => f.url === u) + 1;
+              researchContext += `\n\n=== FULL PAGE EXTRACTS (READ THESE BEFORE ANSWERING) ===\nFor questions whose answer lives in the page body (figures, dates, results, prices), the extracts below are the PRIMARY evidence — the actual text of the numbered sources. Quote every relevant figure, date and number from them with its [N] marker. Do NOT decline to give a figure that appears in these extracts; do NOT send the user to read the page themselves — extract and state the numbers here.\n` +
+                okPages.map((p) => `--- SOURCE [${idxOf(p.url)}] (${hostOf(p.url)}) PAGE TEXT ---\n${p.text}`).join("\n");
+              (globalThis as any).__bvPageExtracts = okPages.length;
+            }
+          }
           // v66: the live-search lane's full answer goes in UNTRUNCATED — the
           // numbered-finding lines below stay for citation numbering, but the
           // writing agent now sees the complete text (no mid-sentence cuts).
