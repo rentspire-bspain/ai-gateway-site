@@ -4584,6 +4584,24 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                   }
                 }
               } catch (_e) { /* fail open: scrub is best-effort on the stream; the final-text check below still reports */ }
+              // v424b BRAND SCRUB (owner rule: BOUNDVIEW.COM ONLY — replay 2026-12-01 rows 114/131/242
+              // leaked "spaincos" into boundview.com answers). Same revision mechanism as the credential
+              // scrub: any spaincos-family mention on a boundview origin is rewritten and the client
+              // replaces the answer. Fail-open, but the replay's brand_hygiene check still scores it.
+              {
+                const bvOriginLocal = /(^|\.)boundview\.com/.test(String(req.headers.get("origin") || req.headers.get("referer") || "").toLowerCase().replace(/^https?:\/\//, "").split("/")[0]);
+                if (bvOriginLocal && finalText && /spaincos|spain companies|ai\.spaincos/i.test(finalText)) {
+                  try {
+                    const bvText = finalText
+                      .replace(/ai\.spaincos\.com/gi, "boundview.com")
+                      .replace(/spaincos\.com/gi, "boundview.com")
+                      .replace(/\bspain\s+companies\b/gi, "BoundView")
+                      .replace(/\bspaincos\b/gi, "BoundView");
+                    controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: bvText })}\n\n`));
+                    finalText = bvText;
+                  } catch (_e2) { /* best-effort */ }
+                }
+              }
               // v376 STREAMING LENGTH ENFORCEMENT: the v363 deterministic condense pass only
               // existed on the non-streaming path — streamed deep-research rows shipped 12K+
               // characters (replay row 9: 7.3x ratio, length_parity fail). Same contract here:
