@@ -188,7 +188,7 @@ Deno.serve(async (req) => {
         rpc("admin_user_profile_detail", { p_user: bodyUser }),
         rpc("admin_user_dossier", { p_user: bodyUser }),
       ]);
-      detail = { user_id: bodyUser, threads, messages: msgs, profile: (prof || [])[0] || null, dossier: Array.isArray(dossier) ? dossier[0] : dossier };
+      detail = { user_id: bodyUser, threads: Array.isArray(threads) ? threads : [], messages: Array.isArray(msgs) ? msgs : [], profile: (prof || [])[0] || null, dossier: Array.isArray(dossier) ? dossier[0] : dossier };
     // v367 OSINT ENRICHMENT (owner directive 2026-11-28): reverse-IP geolocation for
     // every IP in the requested dossier (ip-api.com, free tier, server-side, best-effort).
     // Breach checks activate when HIBP_API_KEY is set (owner-gated — see completion doc).
