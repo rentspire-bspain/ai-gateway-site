@@ -402,6 +402,25 @@
   }
   function intercept(query) {
     if (!active()) return false;
+    // v414b (owner directive 2026-11-30: guests clicking Deep got "Your session expired" —
+    // be specific and make it a marketing play): account-free visitors never hit the
+    // auth-walled Deep Research job. They get a friendly capability card, and the search
+    // still runs — falling through to the normal pipeline in Fast mode.
+    if (window.__guest === true) {
+      try {
+        var note = document.createElement("div");
+        note.setAttribute("role", "status");
+        note.style.cssText = "max-width:720px;margin:10px auto;padding:12px 16px;border:1px solid #E4E7E5;border-radius:12px;background:#F4FAF8;color:#0F1111;font-size:13.5px;text-align:center;line-height:1.5";
+        note.innerHTML = "<b>Deep Research runs on member infrastructure.</b> We're answering in Fast mode instead — " +
+          "<a href='#' id='drGuestCta' style='color:#14646B;font-weight:650'>create a free account</a> to unlock Deep Research, keep your threads, and sync them across devices. It's free.";
+        var mount = document.getElementById("chat") || document.body;
+        mount.insertBefore(note, mount.firstChild);
+        var cta = note.querySelector("#drGuestCta");
+        if (cta) cta.onclick = function (ev) { ev.preventDefault(); note.remove(); var ov = document.getElementById("authOverlay"); if (ov) ov.style.display = "flex"; };
+        setTimeout(function () { if (note.parentNode) note.remove(); }, 25000);
+      } catch (e) { /* never block the search */ }
+      return false;
+    }
     var q = clean(query);
     if (!q) return false;
     submit(q).catch(function () { /* panel already shows the error */ });

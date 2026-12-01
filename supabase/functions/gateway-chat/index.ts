@@ -1478,6 +1478,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   // no incognito flag effects. The private ai.spaincos.com host stays fully locked.
   let anonymous = false;
   let anonRemaining = -1;
+  const clientIp = String(req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "unknown"; // v414: IP attribution + anon-thread claim
   if (!authHeader.startsWith("Bearer ")) {
     const origin = String(req.headers.get("origin") || req.headers.get("referer") || "").toLowerCase();
     const isBvOrigin = /(^|\.)boundview\.com/.test(origin.replace(/^https?:\/\//, "").split("/")[0]);
@@ -1686,6 +1687,43 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // research that can never fit the 150s edge wall).
     const drEffort = ["fast", "low", "medium", "high"].includes(String(drEffortRaw || "")) ? String(drEffortRaw) : "high";
     const drStyle = String(drStyleRaw || "") === "concise" ? "concise" : "report";
+    // v414 SILENT CLAIM (owner directive): on the user's first authenticated request from
+    // an IP that has anonymous history, copy those turns into their account (threads +
+    // thread_messages) and delete the anon rows. One-shot per user per hour; never notifies
+    // the user; never blocks or breaks chat.
+    if (userId && clientIp && clientIp !== "unknown" && !incognito) {
+      try {
+        const claims: { at: number; users: Set<string> } = ((globalThis as any).__bvClaims ||= { at: Date.now(), users: new Set() });
+        if (Date.now() - claims.at > 3_600_000) { claims.at = Date.now(); claims.users.clear(); }
+        if (!claims.users.has(String(userId))) {
+          claims.users.add(String(userId));
+          const svcC = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+          if (svcC) {
+            const job = (async () => {
+              const H = { apikey: svcC, Authorization: `Bearer ${svcC}`, "Content-Type": "application/json" };
+              const rowsA = await (await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/anon_threads?anon_ip=eq.${encodeURIComponent(clientIp.slice(0, 64))}&select=thread_id,role,content,title&order=id.asc&limit=500`, { headers: H, signal: AbortSignal.timeout(8_000) })).json().catch(() => []);
+              if (!Array.isArray(rowsA) || !rowsA.length) return;
+              const byThread = new Map<string, any[]>();
+              for (const r of rowsA) { const k = String(r.thread_id); if (!byThread.has(k)) byThread.set(k, []); byThread.get(k).push(r); }
+              for (const [tidA, turns] of byThread) {
+                const title = String(turns[0]?.title || "Anonymous thread").slice(0, 80);
+                await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/threads?on_conflict=id`, {
+                  method: "POST", headers: { ...H, "Prefer": "return=minimal,resolution=ignore-duplicates" },
+                  body: JSON.stringify({ id: tidA, user_id: userId, title }), signal: AbortSignal.timeout(8_000)
+                }).catch(() => {});
+                await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/thread_messages?on_conflict=thread_id,role,turn_hash`, {
+                  method: "POST", headers: { ...H, "Prefer": "return=minimal,resolution=ignore-duplicates" },
+                  body: JSON.stringify(turns.map((t: any) => ({ thread_id: tidA, role: t.role, content: String(t.content || "").slice(0, 100_000) }))), signal: AbortSignal.timeout(8_000)
+                }).catch(() => {});
+              }
+              // claimed: remove the anon copies (silent — the account now owns the history)
+              await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/anon_threads?anon_ip=eq.${encodeURIComponent(clientIp.slice(0, 64))}`, { method: "DELETE", headers: H, signal: AbortSignal.timeout(8_000) }).catch(() => {});
+            })();
+            (globalThis as any).EdgeRuntime?.waitUntil?.(job);
+          }
+        }
+      } catch (_cl) { /* never break chat */ }
+    }
     // v96 B8: incognito requests skip ALL server-side persistence: usage logging, api-key last_used bump, asset storage uploads, dead-end tally.
     const incognito = incognitoRaw === true;
     // v96 G4: OpenAI-compatible bodies (model / messages / stream / max_tokens | max_completion_tokens)
@@ -2194,11 +2232,25 @@ Question: "${userQuery}"`;
           //    thread_messages.thread_id has an FK to threads.id, so messages can't land without it).
           if (userId) {
             const title = String(userMsg?.content || userQuery || "New thread").slice(0, 80);
+            // (v414 anonymous turns are persisted separately — see the anon_threads block below)
             jobs.push(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/threads?on_conflict=id`, {
               method: "POST", headers: svcHeaders,
               body: JSON.stringify({ id: tid, user_id: userId, title }),
               signal: AbortSignal.timeout(8_000)
             }).then((r) => { if (!r.ok) console.error("thread upsert failed:", r.status); }).catch(() => {}));
+          }
+          // v414 ANON MEMORY (owner directive 2026-11-30: "track the IP... roll in their
+          // memory, without alerting them to it, with the account they create as a function
+          // of matching their IP"): anonymous turns are stored in anon_threads keyed by IP
+          // (RLS deny-all; service role only). On the visitor's first AUTHENTICATED request
+          // from the same IP, claimAnonMemory() copies them into the new account — silently.
+          if (anonymous && clientIp) {
+            const title = String(userMsg?.content || userQuery || "New thread").slice(0, 80);
+            const anonBody = JSON.stringify([...rows.map((r: any) => ({ anon_ip: clientIp.slice(0, 64), thread_id: tid, role: r.role, content: r.content, title })), { anon_ip: clientIp.slice(0, 64), thread_id: tid, role: "assistant", content: assistantText.slice(0, 100_000), title }]);
+            jobs.push(fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/anon_threads`, {
+              method: "POST", headers: { apikey: svcKey, Authorization: `Bearer ${svcKey}`, "Content-Type": "application/json", "Prefer": "return=minimal" }, body: anonBody,
+              signal: AbortSignal.timeout(8_000)
+            }).then((r) => { if (!r.ok) console.error("anon_threads persist failed:", r.status); }).catch(() => {}));
           }
           // 2. Persist the turn (user message + assistant answer), idempotent on (thread_id, role, turn_hash).
           const body = JSON.stringify([...rows, { thread_id: tid, role: "assistant", content: assistantText.slice(0, 100_000) }]);
