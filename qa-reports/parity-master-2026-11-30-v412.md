@@ -4684,3 +4684,7 @@ The personal-agent reverse-engineering benchmark (Muse, Instinct, Town, Wabi, Ma
 - approval { scope, tool, mode, expires_at, revocable: true } with modes: ask_first (default), safe_actions (explicitly allowlisted local reversible operations only — no external effects), and NO allow_all lane.
 - Deny-by-default for every external action (send, purchase, publish, write to third-party systems).
 - Evidence and recommendation payloads carry source + date confidence; private evidence and credentials are never shared across the public (BoundView) / private (Estate) boundary — contracts and techniques only, never accounts, tokens, datasets, or deploy targets.
+
+## Addendum 108 — v422 (2026-12-01): permanent-fix G/R/Y table + P1–P18 fresh verification + replay early read
+
+Full deliverable: qa-reports/permanent-fix-and-p1-p18-verification-2026-12-01.md. Headlines: 15 recurring failure classes each mapped to root cause + permanent fix + status (11 🟢, 2 🟡, 2 🔴 owner-gated). P1–P18 fresh audit: 0 🟢 full / 10 🟡 partial / 8 🔴 not built — prior "shipped" labels corrected. Replay seed 20261201 at 102/500 running 82.4% WTD so far (below the 96.1% bar): citation_parity/structure_parity/latency fails with unbacked citation markers are a real degradation class feeding the evidence-depth benchmark gap (Part 1 rows 1 & 7). Chip verified "Unlimited · Creator" and pricing page verified correct on production after hard refresh, 2026-12-01.
