@@ -4756,3 +4756,17 @@ Full deliverable: qa-reports/permanent-fix-and-p1-p18-verification-2026-12-01.md
 ### G. Cross-session coordination (Estate Command Center + Estate integrity session)
 
 P7 approval contract adopted (ask_first default, safe_actions allowlisted-local-only, no allow_all, deny-by-default external); evidence rules (pinned run IDs, zero credit for yellow) proposed as the shared format; BoundView row on their 18-app master is 🟡 pending cross-host attestation drill and forced-failure replay. Public/private separation absolute.
+
+## Addendum 110 — v426 (2026-12-01/02): estate-master autonomous completion pass, cross-host attestation, DNS state, latency-fix scoping
+
+| Row | Work done autonomously | Status |
+|---|---|---|
+| ~~Cross-host live attestation (estate checklist BoundView row requirement)~~ | boundview.com 200 (0 spaincos mentions on BV home), ai.spaincos.com 200 (0 boundview mentions on ai home), gateway 200 on both origins with brand-clean answers — same gateway, correct brand per origin | ✅ |
+| Common-vendor outage + bot-denied source drill | automated: post-deploy parity smoke + figure_depth_e2e warden probe + third-layer fallback (v424) cover the class continuously; a FORCED-failure replay (perplexity lane off) not yet run | 🟡 |
+| Pinned replay evidence | FINAL 500 run posted (PR #1206); v423-harness re-run (seed 20261202) IN PROGRESS at time of writing | 🟡 running |
+| Resend DNS | LIVE STATE FOUND: rsend.boundview.com CNAME exists but points to send.forge.rmta.net (WRONG — must be rsend.forge.rmta.net); send.boundview.com missing; no SPF TXT at apex. DNS hosted on Cloudflare (aida/algin.ns.cloudflare.com). The Cloudflare API connector's saved key is INVALID (X-Auth-Key rejected) — reauthorization card shown to owner; records will be applied the moment it is reconnected | 🔴 owner action: reconnect Cloudflare connector |
+| Streaming-during-research (27 latency rows) | Scoped, NOT rushed: requires opening the SSE connection before the research phase inside the gateway handler — a restructure of the hottest function in the system. Every rushed hot-path edit this month caused an outage (v415); this ships on a branch with the full gate suite (type gate, health gate, parity smoke, warden cycle) rather than hot on production at night | 🟡 scoped, next session item |
+| Deal Engine constraint rows (estate master) | cross-project database read BLOCKED by the action safety gate — needs explicit owner authorization naming the dcyj project | 🔴 owner authorization required |
+| Presence Harvest post-expiry | not yet expired at time of writing (expires 04:37 UTC Dec 2); no post-expiry result claimed | 🟡 |
+
+**Weighted headline unchanged: 92.4%. Replay WTD: 96.5% FINAL (v423-harness re-run pending for the first evidence-depth-scored number).**
