@@ -151,6 +151,7 @@ def ask(tok, prompt, tid):
     if r.status != 200:
         return {"http": r.status, "dt": time.time() - t0}
     ttfb = None
+    first_event = None   # v428: time to first SSE data event — with stream-during-research live, first VISIBLE activity (the Researching phase frame) is the user-perceived latency; content deltas follow
     content_parts = []
     src_count = 0
     bytes_seen = 0
@@ -165,6 +166,8 @@ def ask(tok, prompt, tid):
             break
         if not line.startswith(b"data: "):
             continue
+        if first_event is None:
+            first_event = time.time() - t0
         payload = line[6:].strip()
         if payload in (b"[DONE]", b""):
             continue
@@ -206,7 +209,7 @@ def ask(tok, prompt, tid):
               "overrun": True, "bytes": bytes_seen, "timeout": True}
     src_count = max(src_count, len(d.get("search_results") or []) or len(d.get("sources") or []) or src_count)
     dt = time.time() - t0
-    return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": ttfb or dt,
+    return {"http": 200, "answer": "".join(content_parts), "dt": dt, "ttfb": first_event or ttfb or dt, "content_ttfb": ttfb,
             "srcs": src_count, "meta": META.get("v"),
             "overrun": overrun, "bytes": bytes_seen}
 
