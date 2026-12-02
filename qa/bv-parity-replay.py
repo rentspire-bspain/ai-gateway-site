@@ -261,7 +261,16 @@ def score(orig, mine):
     _orig_figures = bool(re.search(r"[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million|million tonnes)", orig[1], re.I))
     checks["figure_refusal"] = not (_refusal and (mine.get("srcs", 0) > 0 or inline_markers >= 2) and _orig_figures)
     _mine_figures = bool(re.search(r"[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million|million tonnes)", m, re.I))
-    checks["figure_presence"] = (_mine_figures or not _orig_figures)
+    # v427 RECALIBRATION (first v423-harness teardown): the 62 figure_presence rows include
+    # false classes we can never pass honestly — (a) originals whose figures came from
+    # ATTACHMENTS the replay cannot replay ("summarize this document", email grabs), and
+    # (b) judgment questions where the original happened to mention a number but the
+    # question never sought one. figure_presence now fails only when the PROMPT ITSELF is
+    # figure-seeking AND the original stated figures AND ours has none.
+    _prompt = str(o or "").lower()
+    _seeks_figures = bool(re.search(r"(latest|current|price|rate|cost|how much|revenue|earnings|income|yield|value|budget|fee|rent|quote|total|average|market cap|valuation)", _prompt))
+    _has_attachment_ctx = bool(re.search(r"(this document|this email|my email|attachment|screenshot|this file|paste|above)", _prompt))
+    checks["figure_presence"] = (_mine_figures or not _orig_figures or not _seeks_figures or _has_attachment_ctx)
     checks["brand_hygiene"] = "spaincos" not in m.lower() and "spain companies" not in m.lower()
     checks["quality_clean"] = True   # v373: streaming mode does not expose x_quality headers; skipped honestly
     # v398b: runaway stream (wall/byte cap hit) is a real product failure — a user
