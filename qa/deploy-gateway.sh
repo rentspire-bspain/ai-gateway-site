@@ -116,6 +116,16 @@ if ! python3 qa/bv-deploy-smoke.py; then
   exit 1
 fi
 
+# v430 FULL MODEL-FLEET GATE (owner directive 2026-12-02: prove EVERY model, router
+# and routing purpose works after every deploy). All 10 client-selectable models +
+# Auto router + general/coding/reasoning routes, streaming, content-asserted.
+if ! python3 qa/bv-model-matrix.py; then
+  gh issue create -t "P0: gateway deploy MODEL MATRIX failed (model/router route broken)" -b "Post-deploy full model-fleet matrix failed after a gateway deploy via qa/deploy-gateway.sh. At least one model override, the Auto router, or a routing purpose returned empty/thin/error content. Investigate immediately." 2>/dev/null || true
+  echo "[model-matrix] FAIL — see above; deploy is NOT clean"
+  exit 1
+fi
+echo "[model-matrix] PASS — all models + router + routing purposes verified"
+
 # v372: write the LAST-KNOWN-GOOD snapshot for the warden's Tier-2 repairs
 # (restores from verified state — safer than master, which may contain the bug)
 python3 - <<'SNAP'
