@@ -1493,7 +1493,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // when the console feature flag guest_mode is explicitly true (60s cache, same pattern
     // as the other flags). Re-enable anytime from Superadmin > feature flags.
     let guestAllowed = false;
-    try {
+  try {
       const gc: { at: number; v: Record<string, boolean> } = ((globalThis as any).__bvFlags ||= { at: 0, v: {} });
       if (Date.now() - gc.at > 60_000) {
         gc.at = Date.now();
@@ -1701,6 +1701,8 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       if (!db.ok) return tooMany(db.retryAfter, cors);
     }
   }
+  const __sseEnc = new TextEncoder(); // v428 stream-during-research
+  let __earlyCtl: ReadableStreamDefaultController<Uint8Array> | null = null; // v428 handler scope so the catch can close the stream
   try {
     const callModelUrl = "https://dcyjmftriqayqaonitlx.supabase.co/functions/v1/call-model";
     const rawBody: any = (await req.json().catch(() => null)) ?? {}; // v419: kept whole for client_errors telemetry
@@ -2691,6 +2693,26 @@ Question: "${userQuery}"`;
     // arrivals improve citations), they just cannot delay first token. Rows whose research
     // finishes normally (the common case, 13-20s) are untouched — this only bounds the
     // peak-load blowouts (47-100s first token) that failed every latency parity row.
+    // v428 STREAM-DURING-RESEARCH (owner directive 2026-12-02: fix the latency rows —
+    // "streaming answers during research"). The SSE connection opens HERE, before research
+    // runs, so the client sees live progress frames instead of a dead connection for the
+    // research duration. Safety analysis (2026-12-02 audit): the wrapped range below has
+    // ZERO handler-level return paths (every return belongs to an inner function), so no
+    // error path can bypass the stream — a throw lands in the catch below and errors the
+    // stream (the client's error shield renders it). Progress frames are browser-only;
+    // apiKeyMode (OpenAI-format) clients never receive non-chunk frames. The served model
+    // is delivered as an {"x_model"} data event at writer start (the x-model RESPONSE
+    // header is not knowable this early).
+    // v428 STREAM-DURING-RESEARCH (owner directive: fix the latency rows). The research +
+    // writer continuation runs as ONE shared closure delivered two ways: streaming asks
+    // (bodyJson.stream === true — every browser ask) early-open the SSE connection HERE and
+    // get live progress frames while research runs; non-streaming asks call the same
+    // closure directly and keep the exact legacy Response contract (the v428 first deploy
+    // failed the health gate by giving SSE to JSON clients — this is the fix).
+    const __sseHeaders = { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache" };
+    const __cont = async (__early: ReadableStreamDefaultController<Uint8Array> | null): Promise<Response> => {
+      const __emit = (o: unknown) => { if (__early && !apiKeyMode) { try { __early.enqueue(__sseEnc.encode(`data: ${JSON.stringify(o)}\n\n`)); } catch {} } };
+      __emit({ phases: [{ label: "Researching", status: "running" }] });
     const researchTask = (async () => {
       if (needsRetrieval) {
       progress?.begin("search", pplxLaneKey() ? "Searching multiple sources…" : "Searching the web…", "search");
@@ -4679,6 +4701,15 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           flush() { try { settleCredits(creditHold); } catch (_e) { /* fail open */ } try { persistTurnServerSide(streamFinalAnswer); } catch (_e2) { /* fail open */ } },
           cancel() { try { settleCredits(creditHold); } catch (_e) { /* fail open */ } try { persistTurnServerSide(streamFinalAnswer); } catch (_e2) { /* fail open */ } }
         });
+        // v428: streaming asks pipe the writer stream into the early-opened SSE connection;
+        // non-streaming asks get the exact legacy Response (served model rides as an event)
+        if (__early) {
+          __emit({ x_model: finalModel, ...(routed ? { x_routed_model: routed.model, x_routed_task: routed.task } : {}) });
+          const __rd = outStream.pipeThrough(settleOnEnd).getReader();
+          while (true) { const { done, value } = await __rd.read(); if (done) break; try { __early.enqueue(value); } catch { break; } }
+          try { __early.close(); } catch {}
+          return new Response("");
+        }
         return new Response(outStream.pipeThrough(settleOnEnd), { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "x-model": finalModel, ...(routed ? { "x-routed-model": routed.model, "x-routed-task": routed.task } : {}) } });
       }
       // Upstream didn't stream (fallback) — continue via the normal path.
@@ -5812,9 +5843,21 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     if (anonymous && anonRemaining >= 0) outHdrs["x-anonymous-remaining"] = String(anonRemaining);
     if (!anonymous) { outHdrs["x-bv-plan"] = planTier + (planLabel ? ":" + planLabel : ""); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-plan"; } // v418 live plan for tier chip + quality badge
     if (anonymous && anonHits >= 0) { outHdrs["x-bv-anon-hits"] = String(anonHits); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-anon-hits, x-anonymous-remaining"; } // v415: IP-based counter the client trusts over localStorage
+    // v428: streaming asks get the JSON fallback as SSE frames; non-streaming asks keep the legacy JSON Response
+    if (__early) {
+      try { __early.enqueue(__sseEnc.encode(`data: ${JSON.stringify(finalResponse)}\n\n`)); __early.enqueue(__sseEnc.encode("data: [DONE]\n\n")); __early.close(); } catch {}
+      return new Response("");
+    }
     return new Response(JSON.stringify(finalResponse), { status: outStatus, headers: outHdrs });
+    };
+    const __wantsStream = stream === true; // destructured from rawBody at the top of the try
+    if (__wantsStream) {
+      return new Response(new ReadableStream({ async start(c) { __earlyCtl = c; try { await __cont(c); } catch (__e) { try { c.error(__e); } catch {} } } }), { headers: __sseHeaders });
+    }
+    return await __cont(null);
   } catch (e) {
     // hardening: never leak raw engine error class/message to clients; log details server-side only
+    // (v428: this catch now guards the PRE-seam section; errors inside start() error the stream itself)
     console.error("gateway-chat unhandled error:", e instanceof Error ? (e.stack || `${e.name}: ${e.message}`) : String(e));
     return new Response(JSON.stringify(apiKeyMode ? oaiError("internal error", "api_error", "internal_error") : { error: "internal error" }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });
   }
