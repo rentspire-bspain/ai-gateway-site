@@ -1,7 +1,7 @@
 # THE MASTER COMPLETION DOC — ai.spaincos.com + boundview.com (merged, v262)
 **2026-11-17 · This file MERGES the parity-status doc line (v239 pricing → v252-v257 benchmarks → v259 offer-wall) plus the scale/unit-economics model and the pre-launch state into ONE master completion document.** The per-version files remain in qa-reports/ as history; THIS file is the single current source of truth.
 
-**Headline (computed by qa/generate-parity-headline.py, never hand-summed): 90.4% (8858/98; 104✅ / 33🟡 / 20🔴 of 157 tracked items).**
+**Headline — PRODUCT CAPABILITY PARITY (computed by qa/generate-parity-headline.py against qa/parity-items.json, never hand-summed): 92.4% (12105/131; 104✅ / 33🟡 / 20🔴 of 157 tracked items; v317).** This measures whether the ai.spaincos.com/boundview.com PRODUCT (gateway, benchmarks, pricing, offer-wall, infrastructure) is built. It is a DIFFERENT number from the Part E portfolio UX headline below (27.5% strict / 50.0% measured), which measures whether the EXPERIENCE across all 7 apps is proven — see "How to read the two headlines."
 
 ---
 
@@ -205,7 +205,7 @@ Pollfish (Prodege; web plugin + API, revenue share, S2S callbacks) · **inBrain*
 
 **Headline (computed by `qa/generate-ux-headline.py` from `qa/ux-items.json`):**
 **Part E portfolio UX readiness, strict: 27.5%** (app-weighted; unmeasured counts as 0; v63 — batch 54: U-TRU-21 BV green via self-healing cycle) · **measured-only: 50.0%** · 216✅ / 214🟡 / 170🔴 / 777⚪ across 386 line items. Per-app strict: BV 49.5% · TT 32.5% · AG 46.9% · GH 16.9% · ST 12.6% · CT 6.6% · DG 5.2%.
-**How to read the number.** The v261 headline (90.4%) measures *capability parity*. Part E measures *experience readiness* and is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The score rises by fixing 🔴 items and by measuring ⚪ items; both are tracked separately so measuring never hides a failure.
+**How to read the two headlines.** 92.4% = *capability parity* (the product is built: gateway, benchmarks, pricing, offer-wall, infra — 157 items for the two core domains). 27.5% strict / 50.0% measured-only = *experience readiness* (Part E: 386 UX/compliance/trust line items × 7 apps, app-weighted, unmeasured counts as 0). They are different questions, both tracked in this one document: "is the product built" vs "is the experience proven across the whole estate." Part E is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The strict score rises by fixing 🔴 items and by measuring ⚪ items; measured-only shows progress among measured cells so measuring never hides a failure. Neither number can be compared 1:1 with the other; each batch updates Part E.
 
 > **Evidence basis and limits.** Statuses come from (1) files in the workspace (`ai-gateway-site`, `offerwall-tasks-tab`, `gig-hub-mockup`, pricing model, memory notes) and (2) live server-side probes run 2026-11-20 against boundview.com, ai.spaincos.com, comptrove.com, rentspire.com and minutegig.com (headers, robots, sitemap, manifest, privacy, 404 behavior). No browser, device or screen-reader testing was possible in this environment, so those checks are ⚪ or marked from code only. Spain Terminal, Comptrove and DoorGraph source code is not in this workspace; their statuses come from memory notes and the SHMT roadmap and are mostly ⚪ by design.
 
