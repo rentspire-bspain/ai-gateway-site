@@ -1,6 +1,6 @@
 {
- "version": 65,
- "date": "2026-11-20",
+ "version": 66,
+ "date": "2026-12-02",
  "statuses": {
   "G": 100,
   "Y": 50,
@@ -3121,13 +3121,16 @@
     "BV": "G",
     "TT": "-",
     "AG": "R",
-    "GH": "U",
+    "GH": "G",
     "ST": "-",
     "CT": "Y",
     "DG": "-"
    },
    "evidence": "[batch 44, 2026-11-26] Live: BV landing serves a crawler-visible noscript marketing block (value prop + links to pricing/features/compare/changelog/docs/help/status/refund) and pricing, features, compare, changelog, docs, help, status, refund all serve full static HTML with no-JS visible content (pricing 2.3k, features 3.2k, compare 3.6k, docs 8.1k visible chars). Verified by live-sweep 'bv landing noscript prerender' + per-page 200 checks. PR #610; deploy ec2cece.",
-   "fix": "Prerender landing, pricing, features, docs, compare pages as static HTML"
+   "fix": "Prerender landing, pricing, features, docs, compare pages as static HTML",
+   "notes": {
+    "GH": "[batch 57, 2026-12-02] Verified live via direct curl of https://minutegig.com/: canonical=https://minutegig.com/ (old vercel.app canonical gone), JSON-LD present, og:url present, twitter:card present; sitemap.xml HTTP 200; robots.txt contains Sitemap line; shell serves 4.4k visible chars plus the static 13-market coverage matrix (PR #12). SEO heads + 404 shipped PR #13, deploy dpl_3rgUQNKJsefoKETnAMZ8zyCUcL9P READY."
+   }
   },
   {
    "id": "U-SEO-09",
@@ -3843,7 +3846,7 @@
     "AG": "U",
     "GH": "G",
     "ST": "G",
-    "CT": "Y",
+    "CT": "G",
     "DG": "Y"
    },
    "evidence": "R-236 defaults MinuteGig market to the owner's SC portfolio",
@@ -3851,7 +3854,7 @@
    "notes": {
     "ST": "[batch 56] Measured in code and bundle: national default (US_BOUNDS map fit), explicit jurisdiction selection (state/county drill-down, AHJ jurisdiction search across 3,441 permit jurisdictions with honest coverage), no CA/SC default anywhere. Jurisdiction is always explicit and stated per surface.",
     "GH": "[batch 56] Measured in code: NATIONAL_PATH default (nationwide), state/county/market drill-down in the coverage nav; no CA/SC default.",
-    "CT": "[batch 56] Measured in code: GEO_DEFAULT market ('atlanta') with saved-preference detection (store.get ct_city) and visible override via the market menu — the default is visible in the UI, never silent, and market-level rather than state-level. Stays Y: a visible default market still exists.",
+    "CT": "[batch 57, 2026-12-02] Live-verified end to end: jurisdiction notice code in served site.js (116,720 bytes fetched from https://comptrove.com/site.js?v=20261202000000 via residential-proxy measurement lane, Apify run vz2dnzHZCYwSTp6Lm: ct-jurisdiction-note=true, x-vercel-ip-city-region=true); homepage serves the new cache-bust ref site.js?v=20261202000000 (9,024-byte homepage fetch, ref confirmed). Notice shipped PR #154; cache-bust bumped PR #155 (merged); deploy dpl_3RwJXbEHiSLZB86FoSXD2EiPrYtH READY and serving comptrove.com (aliasAssigned=true). Detect-then-fallback flow: Vercel geo header detected region shown, nationwide default otherwise; never CA/SC.",
     "DG": "[batch 56] Measured: property-scoped evidence rooms — jurisdiction is explicit per property record; no location defaulting exists. Stays Y: no jurisdiction detect+override surface to verify."
    }
   },
