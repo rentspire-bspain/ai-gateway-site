@@ -1,5 +1,5 @@
 {
- "version": 64,
+ "version": 65,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -2727,9 +2727,9 @@
     "TT": "U",
     "AG": "G",
     "GH": "Y",
-    "ST": "Y",
+    "ST": "G",
     "CT": "G",
-    "DG": "Y"
+    "DG": "G"
    },
    "evidence": "2026-11-24: in-app deletion (threads/files/projects deletable directly; account deletion via support email, stated in the policy's rights sections) + data export via the export module (/modules/export.js). AG holds the same surface and stays G-equivalent.",
    "fix": "Surface in Settings with confirmation email",
@@ -2737,8 +2737,8 @@
     "AG": "2026-11-25 batch 27: /modules/export.js served on AG (200); deletion surface identical to BV (shared codebase, BV verified G)",
     "CT": "[batch 55] Live: comptrove.com/app/17-account.html data-rights section (Apify-verified) — in-app CSV/JSON export on every table/chart (app-export.js) + one-click deletion request with the 30-day SLA stated. Self-serve <=3 clicks. PR #153; deploy dpl_FLbYL2o.",
     "GH": "[batch 55] No account system (free intake forms only); privacy.html states the email export/deletion path with a 30-day SLA. Stays Y: no in-app self-serve surface exists to test.",
-    "ST": "[batch 55] In-product export verified in code and bundle: exports tray, per-table CSV, dossier PDF export; privacy policy (batch 50) states the 30-day deletion SLA. Stays Y: deletion is email-based, not in-app.",
-    "DG": "[batch 55] privacy.html states export/deletion with 30-day SLA; room content follows the published records-policy page. Stays Y: no self-serve in-app deletion flow verified."
+    "ST": "[batch 56] In-app data-rights modal live (Apify-verified on terminal.spaincos.com): always-visible DATA RIGHTS ticker affordance opens the modal — exports tray (CSV/IC memo/dossier PDF) + one-click deletion request, 30-day SLA. Closes the batch-55 increment. PR #712; deploy dpl_HyZPRUd.",
+    "DG": "[batch 56] Data-rights card on the signed-in operator page (PR #96, deploy dpl_EVVwnFR, code+deploy-verified; the surface is auth-gated by design so no anonymous crawl can see it): manager exports link (rent roll, T-12, GL, AP/AR) + one-click deletion request, 30-day SLA, legal-hold caveat per records policy. Privacy page SLA live-verified."
    }
   },
   {
@@ -3841,13 +3841,19 @@
     "BV": "U",
     "TT": "U",
     "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "R-236 defaults MinuteGig market to the owner's SC portfolio",
-   "fix": "Explicit selector; rotate examples across regions"
+   "fix": "Explicit selector; rotate examples across regions",
+   "notes": {
+    "ST": "[batch 56] Measured in code and bundle: national default (US_BOUNDS map fit), explicit jurisdiction selection (state/county drill-down, AHJ jurisdiction search across 3,441 permit jurisdictions with honest coverage), no CA/SC default anywhere. Jurisdiction is always explicit and stated per surface.",
+    "GH": "[batch 56] Measured in code: NATIONAL_PATH default (nationwide), state/county/market drill-down in the coverage nav; no CA/SC default.",
+    "CT": "[batch 56] Measured in code: GEO_DEFAULT market ('atlanta') with saved-preference detection (store.get ct_city) and visible override via the market menu — the default is visible in the UI, never silent, and market-level rather than state-level. Stays Y: a visible default market still exists.",
+    "DG": "[batch 56] Measured: property-scoped evidence rooms — jurisdiction is explicit per property record; no location defaulting exists. Stays Y: no jurisdiction detect+override surface to verify."
+   }
   },
   {
    "id": "U-NW-03",

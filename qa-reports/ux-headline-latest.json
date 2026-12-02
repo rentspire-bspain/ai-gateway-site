@@ -1,8 +1,8 @@
 {
- "ts": "2026-12-02T03:53:36+00:00",
- "version": 64,
- "portfolio_strict_pct": 27.9,
- "portfolio_measured_only_pct": 50.5,
+ "ts": "2026-12-02T07:54:24+00:00",
+ "version": 65,
+ "portfolio_strict_pct": 28.3,
+ "portfolio_measured_only_pct": 51.6,
  "apps": {
   "BV": {
    "strict": 49.5,
@@ -44,55 +44,55 @@
    "weighted_den": 1004
   },
   "GH": {
-   "strict": 18.0,
-   "measured_only": 43.4,
-   "coverage": 36.2,
+   "strict": 19.1,
+   "measured_only": 44.9,
+   "coverage": 36.9,
    "counts": {
     "Y": 18,
-    "U": 102,
+    "U": 101,
     "R": 24,
-    "G": 16
+    "G": 17
    },
-   "weighted_num": 14800,
+   "weighted_num": 15700,
    "weighted_den": 824
   },
   "ST": {
-   "strict": 13.1,
-   "measured_only": 55.5,
-   "coverage": 20.8,
+   "strict": 14.5,
+   "measured_only": 59.1,
+   "coverage": 21.4,
    "counts": {
-    "U": 152,
+    "U": 151,
     "R": 8,
-    "Y": 19,
-    "G": 13
+    "Y": 18,
+    "G": 15
    },
-   "weighted_num": 12650,
+   "weighted_num": 14000,
    "weighted_den": 965
   },
   "CT": {
-   "strict": 7.8,
-   "measured_only": 29.5,
-   "coverage": 22.1,
+   "strict": 8.2,
+   "measured_only": 30.1,
+   "coverage": 22.5,
    "counts": {
-    "U": 166,
+    "U": 165,
     "R": 31,
     "G": 7,
-    "Y": 9
+    "Y": 10
    },
-   "weighted_num": 8850,
+   "weighted_num": 9300,
    "weighted_den": 1128
   },
   "DG": {
-   "strict": 5.6,
-   "measured_only": 33.3,
-   "coverage": 11.9,
+   "strict": 6.5,
+   "measured_only": 36.5,
+   "coverage": 12.4,
    "counts": {
-    "U": 178,
+    "U": 177,
     "R": 12,
-    "G": 4,
+    "G": 5,
     "Y": 8
    },
-   "weighted_num": 6000,
+   "weighted_num": 6900,
    "weighted_den": 1069
   }
  },
