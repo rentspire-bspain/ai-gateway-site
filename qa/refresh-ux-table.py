@@ -43,7 +43,7 @@ def main():
     doc = open(DOC).read().split("\n")
     changed = 0
     for i, line in enumerate(doc):
-        m = re.match(r"^\| ([A-Z]{2}[A-Z0-9-]*\d+) \|", line)
+        m = re.match(r"^\| ((?:U-[A-Z]+-\d+)|[A-Z]{2}[A-Z0-9-]*\d+) \|", line)
         if not m:
             continue
         it = byid.get(m.group(1))
