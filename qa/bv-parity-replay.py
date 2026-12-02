@@ -99,6 +99,11 @@ def first_exchange(thread_id):
     except Exception as e:
         print(f"[skip] DB unavailable for {thread_id[:8]}: {str(e)[:80]}", flush=True)
         return None
+    # v428b HARNESS HARDENING: a management-API hiccup can return an error payload (dict of
+    # {"message": ...} or a bare string) instead of row dicts — the seed-20261204 run died at
+    # row 82 on exactly that (TypeError: string indices). Non-dict rows are junk: filter them.
+    if not isinstance(rows, list) or any(not isinstance(r, dict) for r in rows):
+        return None
     first_user = next((r for r in rows if r["role"] == "user"), None)
     first_asst = next((r for r in rows if r["role"] == "assistant"), None)
     if not first_user or not first_asst:
