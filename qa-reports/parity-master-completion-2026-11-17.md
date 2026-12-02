@@ -204,7 +204,7 @@ Pollfish (Prodege; web plugin + API, revenue share, S2S callbacks) · **inBrain*
 **2026-11-20 · v262 · append directly after PART D of `parity-master-completion-2026-11-17.md` (v261).** This part turns "is the experience flawless for every user?" into a working QA instrument: every line carries an item ID, a pass benchmark, a **WTD AVG factor** (weighted-average weight), a status, evidence, and fix/repair guidance. It uses the same convention as the v261 headline: a weighted sum divided by total weight, computed by a script and never hand-summed.
 
 **Headline (computed by `qa/generate-ux-headline.py` from `qa/ux-items.json`):**
-**Part E portfolio UX readiness, strict: 30.9%** (app-weighted; unmeasured counts as 0; v68 — batch 59: full-surface SEO heads verified and fixed across CT/GH/DG, FTC + consent + state-rights + availability measured, all item-table rows regenerated from the register) · **measured-only: 56.1%** · 247✅ / 230🟡 / 167🔴 / 738⚪ across 386 line items. Per-app strict: BV 49.5% · TT 32.5% · AG 47.5% · GH 24.5% · ST 17.6% · CT 14.3% · DG 14.3%.
+**Part E portfolio UX readiness, strict: 31.5%** (app-weighted; unmeasured counts as 0; v69 — batch 60: trust pages live-verified on CT + DG with SOC 2 status and questionnaire packs, FCRA/Fair Housing boundaries shipped, brand separation measured on TT) · **measured-only: 56.9%** · 251✅ / 232🟡 / 166🔴 / 733⚪ across 386 line items. Per-app strict: BV 49.5% · TT 33.3% · AG 47.5% · GH 24.5% · ST 18.0% · CT 16.8% · DG 14.6%.
 **How to read the two headlines.** 92.4% = *capability parity* (the product is built: gateway, benchmarks, pricing, offer-wall, infra — 157 items for the two core domains). 27.5% strict / 50.0% measured-only = *experience readiness* (Part E: 386 UX/compliance/trust line items × 7 apps, app-weighted, unmeasured counts as 0). They are different questions, both tracked in this one document: "is the product built" vs "is the experience proven across the whole estate." Part E is deliberately harsher: a check nobody has measured is ⚪ and scores 0, because an unproven experience is not a flawless one. The strict score rises by fixing 🔴 items and by measuring ⚪ items; measured-only shows progress among measured cells so measuring never hides a failure. Neither number can be compared 1:1 with the other; each batch updates Part E.
 
 > **Evidence basis and limits.** Statuses come from (1) files in the workspace (`ai-gateway-site`, `offerwall-tasks-tab`, `gig-hub-mockup`, pricing model, memory notes) and (2) live server-side probes run 2026-11-20 against boundview.com, ai.spaincos.com, comptrove.com, rentspire.com and minutegig.com (headers, robots, sitemap, manifest, privacy, 404 behavior). No browser, device or screen-reader testing was possible in this environment, so those checks are ⚪ or marked from code only. Spain Terminal, Comptrove and DoorGraph source code is not in this workspace; their statuses come from memory notes and the SHMT roadmap and are mostly ⚪ by design.
@@ -983,7 +983,7 @@ App-specific sub-score (these items only): **5.7%** strict — 0✅ 2🟡 0🔴 
 | ID | Area | Check | Benchmark (pass) | W · IRCM | Status | Evidence / current state | Fix / repair |
 |---|---|---|---|---|---|---|---|
 | CT-01 | CT | Public availability | HTTP 200 for real browsers and good bots | **8** · 4103 | 🟡 | Generic UA gets 403 deny from Vercel WAF | Bot allowlist test |
-| CT-02 | CT | Address/parcel search nationwide | typeahead covers every state | **9** · 4113 | ⚪ | Not evidenced | Coverage matrix |
+| CT-02 | CT | Address/parcel search nationwide | typeahead covers every state | **9** · 4113 | 🟡 | CT [b60]: Y: address/ZIP search is live on the homepage and app across covered markets (93 market pages, 4,946 ZIP pages in the sitemap, coverage honestly labeled per market/ZIP with dated observations). Held Y on the nationwide i… | Coverage matrix |
 | CT-03 | CT | Pricing and checkout | single plan $149/mo scenario | **7** · 4201 | 🔴 | Forecast input, not validated | Test with 10 customers |
 | CT-04 | CT | Freshness stamp per dataset | visible | **7** · 4102 | ⚪ | Gate per 2027 plan | Add |
 | CT-05 | CT | Free preview before paywall | sample lookup | **7** · 3202 | 🟡 | None evidenced | Add |
@@ -991,10 +991,10 @@ App-specific sub-score (these items only): **5.7%** strict — 0✅ 2🟡 0🔴 
 | CT-07 | CT | Onboarding for property managers | ≤10 min to first insight | **7** · 4201 | ⚪ | None evidenced | Test |
 | CT-08 | CT | Export and API | CSV + key | **5** · 3200 | ⚪ | None evidenced | Add |
 | CT-09 | CT | Methodology links | at point of reference | **6** · 3300 | 🔴 | Owner standard | Add |
-| CT-10 | CT | Fair Housing/FCRA boundaries | not-for-screening disclaimer where relevant | **10** · 4303 | ⚪ | Not evidenced | Counsel |
+| CT-10 | CT | Fair Housing/FCRA boundaries | not-for-screening disclaimer where relevant | **10** · 4303 | ✅ | CT [b60]: Live-verified on comptrove.com/security.html: explicit FCRA boundary (not a consumer reporting agency; reports not for consumer eligibility decisions) and Fair Housing boundary (no protected-class attributes or proxies;… | Counsel |
 | CT-11 | CT | Trust page | SOC 2 status, questionnaire | **8** · 3302 | 🔴 | RentSpire SOC 2 gate | Publish |
 | CT-12 | CT | Demo request → CRM | consent captured | **7** · 3202 | ⚪ | Not evidenced | Wire to Terminal |
-| CT-13 | CT | Email compliance | CAN-SPAM + unsubscribe + suppression | **10** · 4303 | ⚪ | 250,000-contact target | Gate sends |
+| CT-13 | CT | Email compliance | CAN-SPAM + unsubscribe + suppression | **10** · 4303 | 🟡 | CT [b60]: Y: no marketing emails are sent today — the only email path is transactional auth codes (send-verification-code). CAN-SPAM/unsubscribe/suppression are untested until a campaign gate exists; the check activates with the g… | Gate sends |
 | CT-14 | CT | Map performance | pan/zoom ≤100 ms frame | **4** · 3100 | ⚪ | Not evidenced | Measure |
 | CT-15 | CT | Monitor path equals real-user path | synthetic uses same route as user | **4** · 3100 | 🟡 | X-Spain-Monitor bypass for GETs | Also test unbypassed |
 
@@ -2193,3 +2193,16 @@ Fired in one pass: an Apify measurement sweep across all four H1 apps, the Compt
 - 💳 **Stripe live key** — per the owner: left for later; test-mode checkout stays fully verified.
 
 **Headline after batch: strict 30.9% / measured-only 56.1% (v68)** — session arcs: strict 20.2% → 30.9%, measured-only 42.5% → 56.1%. Per-app this batch: GH 23.1% → 24.5%, ST 15.8% → 17.6%, CT 11.3% → 14.3%, DG 8.1% → 14.3% (nearly doubled).
+
+
+### Batch 60 — trust pages with live evidence + H1 measurements (2026-12-02, register v69)
+
+- ✅ **U-TRU-21 (CT w8, DG w8)** — both trust surfaces live-verified. CT: new comptrove.com/security.html (PR #160, deploy dpl_7ks46qUoVGxEyXMNtJ6fSqCERg62) carries the SOC 2 Type II inclusion status (mirroring the owner-approved group trust record — in progress, not yet certified), monitoring/retention status, FCRA and Fair Housing boundaries, and the questionnaire-pack path with a two-business-day SLA; footer-linked and in the sitemap. DG: doorgraph.com/security.html (PR #100, deploy dpl_ESCWAHgYKfsqznTEpnkejPAA6Ya3) upgraded from the honest draft to precise verified posture — per-request DB-backed access decisions with audit writes (verified in deployed code; gating live-tested), OTP sign-in, operator data rights, 5-minute monitoring (live-verified this cycle), SOC 2 status, pack via the access form.
+- ✅ **CT-10 Fair Housing/FCRA boundaries (w10)** — explicit commitments live on the CT trust page: not a consumer reporting agency (FCRA), no protected-class attributes or proxies, rent setting remains the operator's decision (Fair Housing).
+- ✅ **U-TRU-12 TT (w8)** — the offerwall tasks tab's served asset carries zero cross-brand strings; no manifest; hosts inside green shells.
+- 🟡 **U-TRU-21 ST** — the group trust portal is live (trust.spaincos.com, SOC 2 status presented, HTTP 200); held Y because the ST surface itself does not yet link a trust page or carry the pack path.
+- 🟡 **CT-13 email compliance (w10) + CT-02 nationwide search (w9)** — measured honestly: no marketing emails today (only transactional auth codes) so CAN-SPAM activates with the growth-send gate; address/ZIP search live across covered markets (93 markets, 4,946 ZIP pages, coverage honestly labeled) with the nationwide address-level increment named.
+- 🛡️ **Claim discipline** — the publish gate caught an unverified change-management claim on the CT page before it went public; it was removed rather than asserted, and rentspire-comps branch protection was NOT changed (would need explicit owner authorization). No claim appears on either trust page that is not verified in code, live-tested, or sourced to the owner-approved group trust record.
+- 💳 **Stripe live key** — not yet pasted; gateway_config holds only test keys. The live build fires the moment the sk_live arrives.
+
+**Headline after batch: strict 31.5% / measured-only 56.9% (v69)** — session arcs: strict 20.2% → 31.5%, measured-only 42.5% → 56.9%. Per-app this batch: TT 32.5% → 33.3%, ST 17.6% → 18.0%, CT 14.3% → 16.8%, DG 14.3% → 14.6%.
