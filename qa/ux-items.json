@@ -1,5 +1,5 @@
 {
- "version": 63,
+ "version": 64,
  "date": "2026-11-20",
  "statuses": {
   "G": 100,
@@ -2726,15 +2726,19 @@
     "BV": "G",
     "TT": "U",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "2026-11-24: in-app deletion (threads/files/projects deletable directly; account deletion via support email, stated in the policy's rights sections) + data export via the export module (/modules/export.js). AG holds the same surface and stays G-equivalent.",
    "fix": "Surface in Settings with confirmation email",
    "notes": {
-    "AG": "2026-11-25 batch 27: /modules/export.js served on AG (200); deletion surface identical to BV (shared codebase, BV verified G)"
+    "AG": "2026-11-25 batch 27: /modules/export.js served on AG (200); deletion surface identical to BV (shared codebase, BV verified G)",
+    "CT": "[batch 55] Live: comptrove.com/app/17-account.html data-rights section (Apify-verified) — in-app CSV/JSON export on every table/chart (app-export.js) + one-click deletion request with the 30-day SLA stated. Self-serve <=3 clicks. PR #153; deploy dpl_FLbYL2o.",
+    "GH": "[batch 55] No account system (free intake forms only); privacy.html states the email export/deletion path with a 30-day SLA. Stays Y: no in-app self-serve surface exists to test.",
+    "ST": "[batch 55] In-product export verified in code and bundle: exports tray, per-table CSV, dossier PDF export; privacy policy (batch 50) states the 30-day deletion SLA. Stays Y: deletion is email-based, not in-app.",
+    "DG": "[batch 55] privacy.html states export/deletion with 30-day SLA; room content follows the published records-policy page. Stays Y: no self-serve in-app deletion flow verified."
    }
   },
   {
@@ -3813,13 +3817,17 @@
     "BV": "U",
     "TT": "U",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "Y",
-    "CT": "U",
+    "CT": "Y",
     "DG": "R"
    },
    "evidence": "ZIP5 geocode worker closing gaps. Violation identity: SF 46.6%, Seattle 4.1% only. DG pilot is Pacifica only",
-   "fix": "Coverage matrix per app; gate 'launch' per dataset"
+   "fix": "Coverage matrix per app; gate 'launch' per dataset",
+   "notes": {
+    "GH": "[batch 55] Live: minutegig.com coverage section now serves a crawler-visible static matrix (13 markets, real data from the live contractor index, snapshot 2026-12-02; honest dispatchable/stale statuses; Apify-verified). Stays Y: coverage is 13 markets, not all 50 states+territories — honestly labeled, partial.",
+    "CT": "[batch 55] Published coverage matrix live at comptrove.com/markets: 60+ market pages across ~35 states with dated rent observations (market pages crawlable — verified batch 51 and repo). Stays Y: market-level coverage, not all 50 states + territories, and ZIP5 % is not claimed."
+   }
   },
   {
    "id": "U-NW-02",
