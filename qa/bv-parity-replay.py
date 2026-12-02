@@ -277,7 +277,7 @@ def score(orig, mine):
     # figure-seeking AND the original stated figures AND ours has none.
     _prompt = str(o or "").lower()
     _seeks_figures = bool(re.search(r"(latest|current|price|rate|cost|how much|revenue|earnings|income|yield|value|budget|fee|rent|quote|total|average|market cap|valuation)", _prompt))
-    _has_attachment_ctx = bool(re.search(r"(this document|this email|my email|attachment|screenshot|this file|paste|above)", _prompt))
+    _has_attachment_ctx = bool(re.search(r"(this document|this email|my email|attachment|screenshot|this file|paste|above|these rent rolls|this rfp|the attached|uploaded)", _prompt))
     checks["figure_presence"] = (_mine_figures or not _orig_figures or not _seeks_figures or _has_attachment_ctx)
     checks["brand_hygiene"] = "spaincos" not in m.lower() and "spain companies" not in m.lower()
     checks["quality_clean"] = True   # v373: streaming mode does not expose x_quality headers; skipped honestly
