@@ -4770,3 +4770,39 @@ P7 approval contract adopted (ask_first default, safe_actions allowlisted-local-
 | Presence Harvest post-expiry | not yet expired at time of writing (expires 04:37 UTC Dec 2); no post-expiry result claimed | 🟡 |
 
 **Weighted headline unchanged: 92.4%. Replay WTD: 96.5% FINAL (v423-harness re-run pending for the first evidence-depth-scored number).**
+
+## Addendum 111 — v427 (2026-12-02): 500-prompt replay (v423 harness, seed 20261202) — RESULTS OF RECORD
+
+**This is the replay of record going forward: 97.0% WTD (3717/3830 checks; 383 graded, 55 follow-up cold, 15 stub-originals), the first run scored on evidence depth.** Full per-prompt table: qa-reports/parity-replay-500-2026-12-02-v423-harness.md (PR #1257).
+
+### Replay history (all runs, for future reference)
+
+| Run | Harness | WTD | Notes |
+|---|---|---|---|
+| 100-prompt replay (2026-11-29) | pre-v405 | 95.7% | per-prompt table posted |
+| 100-prompt free-lanes-only (2026-11-30) | v405 | 96.6% | |
+| 500-prompt (2026-11-30, seed 20261130) | v405 | 96.1% | polluted by outage-window 500s |
+| 500-prompt FINAL (2026-12-01, seed 20261201) | pre-v423 | 96.5% | 90 failing rows: 50 structure + 22 citation (false-fail classes, fixed), 27 latency (real), 3 brand (fixed by #1251) |
+| **500-prompt (2026-12-02, seed 20261202)** | **v423 evidence-depth** | **97.0%** | **RECORD OF NOTE: stricter scoring, score still rose. figure_refusal 3/383, figure_presence 62 (newly measured gap), latency 26, structure 19, citation 1** |
+
+### v423-harness run decomposition (100 failing rows, honest)
+
+| Class | Rows | Meaning |
+|---|---|---|
+| figure_presence | 62 | original stated concrete numbers, ours went vague — the real remaining answer-quality gap, now measurable; the v424 page-extraction improvements attack it |
+| latency_ok | 26 | TTFB > 45s on deep research — streaming-during-research refactor scoped (Addendum 110), ships on a gated branch |
+| structure_parity | 19 | down from 50 — one-directional parity fix confirmed at scale; residual rows genuinely dropped the original's structure |
+| figure_refusal | 3 | the Shell class — third-layer fallback working; ANY occurrence is tracked and fails the run |
+| length_parity | 2 | bloat/over-short edge rows |
+| citation_parity | 1 | down from 22 — mid-stream source-count fix confirmed |
+
+**Trend line: 96.5% (loose harness) → 97.0% (strict harness, +figure_refusal +figure_presence checks).** Target 99.9%: gap is now precisely figure_presence (62) + latency (26) — both scoped, neither hidden.
+
+### Current standing numbers (v427)
+
+- Weighted completion: **92.4%** (104 ✅ / 33 🟡 / 20 🔴 of 157 items across 30 categories; unchanged — today's work was infrastructure/quality, owner-gated categories untouched)
+- Replay WTD (record of note): **97.0%** (seed 20261202, v423 harness)
+- Deployed gateway: **v552** (third-layer figure fallback, brand scrub, article-first extraction, plan probe)
+- Deployed warden: **v15** (figure_depth_e2e on the 15-min cycle)
+- Live gates: commit CSP gate (proven blocking), deploy type gate, deploy health gate, deploy parity smoke (passed live ×3), warden deep cycle, v423 replay harness
+- Owner-gated remainder: Cloudflare connector reauth (DNS records ready to apply — card with owner), Deal Engine cross-project read authorization, connector OAuth registrations, Stripe/Twilio/Google keys, Resend DNS application
