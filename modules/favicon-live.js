@@ -11,7 +11,20 @@
 (function () {
   "use strict";
   if (window.FaviconLive && window.FaviconLive._loaded) return;
-  var SIZE = 64, ICON = "/favicon.webp";
+  var SIZE = 64;
+  // v429 FAVICON-REGRESSION FIX (owner incident 2026-12-02: "favicon regresses mid-search"):
+  // the base image was HARDCODED to /favicon.webp — but production (bv-render host branding)
+  // serves the real icon at /icons/boundview-favicon-48.webp, so the scanning animation swapped
+  // the correct BoundView favicon for the generic one on every search. Draw from the page's
+  // ACTUAL icon href, whatever the host branding served.
+  var ICON = (function () {
+    try {
+      var el = document.querySelector('link[rel~="icon"], link[rel="shortcut icon"]');
+      var h = el && el.getAttribute("href");
+      if (h && h.indexOf("data:") !== 0) return h;
+    } catch (e) {}
+    return "/favicon.webp";
+  })();
   var canvas = document.createElement("canvas");
   canvas.width = SIZE; canvas.height = SIZE;
   var ctx = canvas.getContext("2d");
