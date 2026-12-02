@@ -1,5 +1,5 @@
 {
- "version": 66,
+ "version": 67,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -2754,12 +2754,17 @@
     "TT": "U",
     "AG": "G",
     "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "2026-11-24 live-verified: brand separation in static assets — distinct <title> ('BoundView — Where knowledge begins' vs 'ai.spaincos.com — …'), branded privacy policy page (privacy.boundview.html), branded favicon (webp, distinct asset), branded social-card/icon set, noindex/SEO split per brand.",
-   "fix": "Build-time per-host templating; add a crawler test that greps every static file for the other brand"
+   "fix": "Build-time per-host templating; add a crawler test that greps every static file for the other brand",
+   "notes": {
+    "DG": "[batch 58] Live-measured across the full recovered public surface (login-as-homepage, product, method, transitions, access, connectors, sample room, privacy, terms, records-policy, security + site.css/js, home.css/js, notice.js, 9 images): zero spaincos/Spain Companies/RentSpire/BoundView/Comptrove strings anywhere. No webmanifest referenced. Remaining increment: the Supabase-managed OTP email template content unverified.",
+    "CT": "[batch 58] Live-measured: marketing homepage carries the deliberate 'Comptrove by RentSpire' family-brand tagline; privacy + terms name 'Spain Companies LLC' as legal operator (required attribution); no other cross-brand strings on homepage, legal pages, branded 404; api/*.js and repo emails clean; no manifest. Held at Y pending owner sign-off that the family-brand line is intended.",
+    "ST": "[batch 58] Measured: served 852 KB shell bundle contains cross-product references (Comptrove, BoundView, MinuteGig) in command-center data (CRM pipelines, RFP alerts, readiness) — functional estate-management content for an internal command center, not marketing leakage; no manifest/email leakage found in code. Held at Y because the benchmark reads literally."
+   }
   },
   {
    "id": "U-TRU-13",
@@ -2959,15 +2964,17 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "-",
-    "CT": "R",
+    "CT": "Y",
     "DG": "-"
    },
    "evidence": "LIVE: boundview.com and ai.spaincos.com both serve <title>BoundView</title> (identical bundle, 339,531 vs 339,560 bytes) | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item) | worker CT 2026-11-22: Observed the indexed Comptrove page title served at comptrove.com: \"Average Rent in Austin, TX — Rents by Bedroom, History & Comps - Comptrove\" (~73–74 characters).[[1](https://comptrove.com/m/austin/)] Brand (\"Comptrove\") and keyword (\"Average Rent in Austin, TX\") are present, and the wording is pa",
    "fix": "Per-page titles via prerender; per-host brand",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unique title 'BoundView — Where knowledge begins' (35 chars) in pre-JS response"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unique title 'BoundView — Where knowledge begins' (35 chars) in pre-JS response",
+    "CT": "[batch 58] Homepage live-measured: 'Comptrove · Dated rent history for U.S. apartments' = 49 chars, brand + keyword, unique. Remaining increment: per-market page titles (60+ indexable pages) unmeasured.",
+    "GH": "[batch 58] Homepage live-measured via direct curl: 'MinuteGig — maintenance dispatch for property managers' = 54 chars, brand + keyword. Remaining increment: privacy/terms/market page titles unmeasured."
    }
   },
   {
@@ -2982,15 +2989,17 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "-",
-    "CT": "U",
+    "CT": "Y",
     "DG": "-"
    },
    "evidence": "LIVE: no meta description on either host | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Add per route",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static meta description, 118 chars, in pre-JS response (PR #491)"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static meta description, 118 chars, in pre-JS response (PR #491)",
+    "CT": "[batch 58] Homepage live-measured: meta description 137 chars ('Dated rent observations for U.S. apartments, history back to 1997 where held. Free rent check; coverage varies by market and we say so.'). Remaining increment: per-market pages.",
+    "GH": "[batch 58] Homepage live-measured via direct curl: 158 chars, within 70–160. Remaining increment: subpages."
    }
   },
   {
@@ -3005,15 +3014,17 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "-",
-    "CT": "U",
+    "CT": "Y",
     "DG": "-"
    },
    "evidence": "LIVE: no og:* tags in head | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Add; test in Slack, iMessage, X, LinkedIn",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): og:title/og:description/og:image + twitter:card summary_large_image + twitter:image in raw HTML; social-card.png 200 image/png"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): og:title/og:description/og:image + twitter:card summary_large_image + twitter:image in raw HTML; social-card.png 200 image/png",
+    "CT": "[batch 58] Homepage live-measured: og:title present (og set on homepage). Remaining increment: full OG+Twitter card set verification and subpages.",
+    "GH": "[batch 58] Homepage live-measured via direct curl: 4 og: properties + 3 twitter: tags. Remaining increment: subpages."
    }
   },
   {
@@ -3028,15 +3039,17 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "-",
-    "CT": "U",
+    "CT": "Y",
     "DG": "-"
    },
    "evidence": "Two domains serve the same bundle with no canonical (local grep: canonical absent from head) | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Canonical on BV; noindex on ai.spaincos",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static rel=canonical https://boundview.com/ in pre-JS response (PR #491); runtime duplicate suppressed (single canonical)"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static rel=canonical https://boundview.com/ in pre-JS response (PR #491); runtime duplicate suppressed (single canonical)",
+    "CT": "[batch 58] Homepage live-measured: canonical https://comptrove.com/. Note: /privacy and /terms canonicalize to their .html forms (single canonical, no duplicates). Remaining increment: market pages.",
+    "GH": "[batch 58] Homepage live-measured via direct curl: canonical https://minutegig.com/ (old vercel.app canonical gone, verified batch 57). Remaining increment: subpages."
    }
   },
   {
@@ -3051,15 +3064,18 @@
     "BV": "G",
     "TT": "-",
     "AG": "G",
-    "GH": "U",
+    "GH": "G",
     "ST": "-",
-    "CT": "U",
-    "DG": "-"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "LIVE: /sitemap.xml 404; robots.txt has no Sitemap line | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item) | 2026-11-21 live re-verification (post PR #264 merge): sitemap.xml live at ai.spaincos.com (200) and referenced in robots.txt",
    "fix": "Generate in build.js",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): robots.txt references https://boundview.com/sitemap.xml; sitemap.xml 200"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): robots.txt references https://boundview.com/sitemap.xml; sitemap.xml 200",
+    "CT": "[batch 58] Live-verified: robots.txt declares Sitemap: https://comptrove.com/sitemap.xml; sitemap.xml serves 200 with 556,310 bytes covering /, /markets, /hardest-property, /rent-comps and market pages.",
+    "GH": "[batch 58] Live-verified: robots.txt Sitemap line present; sitemap.xml HTTP 200 (direct curl).",
+    "DG": "[batch 58] Shipped and live-verified: sitemap.xml added (PR #98) with the 10 public pages; robots.txt Sitemap line points to it; both live on doorgraph.com post-deploy (dpl_9imtgN2g4Pp8LNwTsvQgTuSZpCTw)."
    }
   },
   {
@@ -3074,16 +3090,20 @@
     "BV": "G",
     "TT": "-",
     "AG": "G",
-    "GH": "R",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "robots.txt = \"User-agent: * Allow: /\" on both hosts, so the private ai.spaincos workspace is fully crawlable",
    "fix": "AG: noindex + auth interstitial; internal apps: noindex + X-Robots-Tag",
    "notes": {
     "AG": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl) hardening: static noindex,nofollow now in the pre-JS response on ai.spaincos.com (on top of the runtime meta from PR #462)",
-    "BV": "2026-11-25 batch 25: robots audit complete — robots.txt User-agent:* Allow:/ Disallow:/t/ + sitemap.xml; canonical https://boundview.com/ live; no noindex on public host (intended)"
+    "BV": "2026-11-25 batch 25: robots audit complete — robots.txt User-agent:* Allow:/ Disallow:/t/ + sitemap.xml; canonical https://boundview.com/ live; no noindex on public host (intended)",
+    "CT": "[batch 58] Live-verified: comptrove.com/robots.txt serves 'User-agent: * Allow: / Disallow: /api/ /app/' with explicit GPTBot/ClaudeBot/Google-Extended/PerplexityBot Allow (GEO-friendly) and a Sitemap line (Apify robots sweep, run dpThzrn4aKx587XpA). Public marketing allowed, app paths disallowed — matches intent.",
+    "ST": "[batch 58] Live-verified: terminal.spaincos.com/robots.txt (1,349 bytes) explicitly blocks AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended, etc.) sitewide and the general policy disallows all — the correct policy for a private non-marketing terminal; no public marketing surface exists to allow. Sitemap line present (harmless).",
+    "DG": "[batch 58] Fixed and live-verified: robots.txt was the private-vault-era 'Disallow: /' while the redesigned public product site (product/method/transitions/access/connectors pages with meta descriptions) is the homepage — a contradiction. Rewritten (PR #98): public marketing pages indexable, app surfaces (/api/, manager/operator/owner, rooms/storage/sharing/portals/...) disallowed, AI crawlers welcome on marketing, Sitemap line added; vercel.json X-Robots-Tag noindex scoped to app surfaces only. Deploy dpl_9imtgN2g4Pp8LNwTsvQgTuSZpCTw serving doorgraph.com; robots.txt + sitemap.xml live-verified post-deploy.",
+    "GH": "[batch 58] Live-verified via direct curl: minutegig.com/robots.txt = 'User-agent: * Allow: /' + 'Sitemap: https://minutegig.com/sitemap.xml'; sitemap.xml HTTP 200. Marketing allowed, matches intent. (The prior R predates the batch-51 robots/sitemap ship.)"
    }
   },
   {
