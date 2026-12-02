@@ -57,6 +57,7 @@ const DEEP_CHECKS: any[] = [
   { name: "anon_lane_e2e", kind: "anon_lane" },            // v419b: anonymous ask must return 200 (unlimited guest search) — a 401 means the guest flag flipped off again
   { name: "plan_header_probe", kind: "plan_header" },      // v419b: x-bv-plan present on authed responses — tier chip depends on it
   { name: "figure_depth_e2e", kind: "figure_depth" },     // v423: a figure-bearing question MUST return concrete numbers — the Shell "I can't pull the figures" regression class now fails within one cycle
+  { name: "model_matrix_probe", kind: "model_matrix" },    // v430 (owner directive: prove EVERY model works): rotating model-override ask must return real content — a dead/thin model lane fails within one cycle
 ];
 
 function sbHeaders(key: string) { return { apikey: key, Authorization: `Bearer ${key}`, "Content-Type": "application/json" }; }
@@ -196,6 +197,25 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
       if (refusal) return { ok: false, detail: "figure REFUSAL detected — answer declined to state figures on a figure-bearing question (Shell regression class)" };
       if (!hasFigures) return { ok: false, detail: "no concrete figures in the answer — evidence depth regressed on a figure-bearing question" };
       return { ok: true, detail: `figures present (${txt.length} chars) for: ${q.slice(0, 50)}` };
+    }
+    if (c.kind === "model_matrix") {
+      // v430 MODEL-MATRIX PROBE (owner directive: prove every model works): each deep
+      // cycle asks ONE rotating model override from the client selector (full fleet is
+      // covered across cycles). The answer must be 200 with real content.
+      if (!ctx.tok) return { ok: false, detail: "no eval token to probe model matrix" };
+      const fleet = ["glm-5.3", "gpt-oss-120b", "llama-4-maverick", "gemma-4-31b", "qwen-coder", "venice-uncensored", "dolphin-uncensored-24b"];
+      const model = fleet[Math.floor(Date.now() / 900_000) % fleet.length]; // rotates every 15-min cycle
+      const ask = await fetch(`${SB}/functions/v1/gateway-chat`, {
+        method: "POST", headers: { authorization: `Bearer ${ctx.tok}`, "Content-Type": "application/json", origin: "https://www.boundview.com" },
+        body: JSON.stringify({ messages: [{ role: "user", content: "In one short paragraph, what is the capital of France and why is it significant?" }], mode: "concise", model }),
+        signal: AbortSignal.timeout(120_000)
+      }).catch(() => null);
+      if (!ask || ask.status !== 200) return { ok: false, detail: `model ${model}: lane not 200 (HTTP ${ask?.status ?? "network"})` };
+      const d: any = await ask.json().catch(() => null);
+      const txt = String(d?.choices?.[0]?.message?.content || "");
+      if (txt.trim().length < 60) return { ok: false, detail: `model ${model}: empty/thin response (${txt.trim().length} chars)` };
+      if (!/paris/i.test(txt)) return { ok: false, detail: `model ${model}: wrong content — answer did not mention Paris` };
+      return { ok: true, detail: `model ${model} answered correctly (${txt.length} chars)` };
     }
     if (c.kind === "silent_failures") {
       const svcKey = (ctx && ctx.svcKey) || Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -478,7 +498,7 @@ Deno.serve(async (req) => {
       repair = await tier1Repair(t.name, String(t.detail || ""), h);
       if (!repair) {
         // map the failing check to a repairable function slug
-        const slugMap: Record<string, string> = { model_lanes: "gateway-chat", session_recall_probe: "gateway-chat", es_language_probe: "gateway-chat", sandbox_math_probe: "gateway-chat", bv_context_probe: "gateway-chat", bv_favicon_kit: "gateway-chat" };
+        const slugMap: Record<string, string> = { model_lanes: "gateway-chat", session_recall_probe: "gateway-chat", es_language_probe: "gateway-chat", sandbox_math_probe: "gateway-chat", bv_context_probe: "gateway-chat", bv_favicon_kit: "gateway-chat", model_matrix_probe: "gateway-chat" };
         const m502 = /HTTP (5\d\d)|BOOT_ERROR|502|503/.exec(String(t.detail || ""));
         const slug = slugMap[t.name] || (m502 && String((t as any).url || "").includes("/functions/v1/") ? String((t as any).url || "").split("/functions/v1/")[1]?.split("?")[0]?.split("/")[0] : null);
         if (slug) repair = await tier2Redeploy(String(slug), h);
