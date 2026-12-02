@@ -1,5 +1,5 @@
 {
- "version": 67,
+ "version": 68,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1824,15 +1824,18 @@
     "TT": "U",
     "AG": "Y",
     "GH": "-",
-    "ST": "U",
-    "CT": "R",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "gateway-status endpoint + Fleet page; no public status page | worker CT 2026-11-22: comptrove.com resolves and serves Comptrove content right now (a rendered Austin, TX rent-comparison page was fetched from comptrove.com), but the benchmark requires ≥99.9% monthly availability AND a public status page — neither is verifiable: no public Comptrove status page was found on comptrove.c",
    "fix": "Publish status.<domain>",
    "notes": {
     "BV": "2026-11-25 batch 27: public status page exists and serves (boundview.com/status 200); its live-check JS was dead code from a syntax error — fix in PR #479; monthly 99.9% availability measurement still pending",
-    "AG": "2026-11-25 batch 27: ai.spaincos.com/status serves and its checks run (no syntax error there); monthly availability measurement pending"
+    "AG": "2026-11-25 batch 27: ai.spaincos.com/status serves and its checks run (no syntax error there); monthly availability measurement pending",
+    "CT": "[batch 59, 2026-12-02] R→Y: comptrove.com serves live (repeatedly fetched today through the measurement lane) and the estate guardrails sweep every 5 minutes with push alerts (estate-alert). Held Y: no public status page and no 30-day 99.9% uptime history yet.",
+    "ST": "[batch 59, 2026-12-02] Y: terminal.spaincos.com live (852 KB shell served to anonymous fetch), covered by the 5-minute qa-gates sweep + estate-alert push. Held Y: public status page and uptime history unproven.",
+    "DG": "[batch 59, 2026-12-02] Y: doorgraph.com live (full surface fetched today), /api/health endpoint public, covered by the 5-minute qa-gates sweep + estate-alert push. Held Y: public status page and uptime history unproven."
    }
   },
   {
@@ -2549,7 +2552,7 @@
     "GH": "G",
     "ST": "G",
     "CT": "G",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "2026-11-24: consent gate live with equal-prominence reject (#430) + GPC honored as default denial (#445, verified) + state-rights policy cross-references (#448). Ad-network iframe never loads without explicit acceptance.",
    "fix": "Add CMP gating the wall; honor GPC",
@@ -2558,7 +2561,8 @@
     "AG": "2026-11-25 batch 27: identical build as BV (same Vercel project) — consent gate with GPC live-verified on boundview.com; /modules/offerwall-earn.js served on AG (200, contains globalPrivacyControl + ad_consent_v1); AG-host live sign-in was unavailable during the window (same auth backend)",
     "ST": "[batch 52] Analytics bus consent gate live: PostHog/GA4 load only after explicit consent (st_analytics_consent), GPC/DNT honored as denial, denyConsent drops the queue. Test suite 17/17 (3 new consent/GPC tests). Production deployment of merge commit 5df21854 (PR #706) READY on shell-mockup; privacy policy (batch 50) states the same behavior.",
     "CT": "[batch 53, 2026-11-30] Measured red then fixed green same batch: the sweep found GA4 (G-GXDSCDKGL7) loading on every comptrove.com page without consent. Shipped the consent gate (rentspire-comps PR #152): banner + localStorage choice, GPC/DNT honored as denial, gtag library injected only after grant. Live-verified: served HTML contains the consent script and NO static gtag tag; the only googletagmanager occurrence is the gated loader string. Deploy dpl_7vpc47.",
-    "GH": "[batch 53] Measured (Apify): no third-party trackers load on minutegig.com at all (gtag/fbq/posthog all absent from served HTML) — the consent benchmark is satisfied with nothing to gate; privacy policy (batch 52) discloses the same."
+    "GH": "[batch 53] Measured (Apify): no third-party trackers load on minutegig.com at all (gtag/fbq/posthog all absent from served HTML) — the consent benchmark is satisfied with nothing to gate; privacy policy (batch 52) discloses the same.",
+    "DG": "[batch 59, 2026-12-02] Measured: zero third-party trackers on any public page (live-captured files scanned: no gtag/GTM/fbq/pixel); privacy commits to honoring Global Privacy Control; event capture is first-party server-side (api/track → nv_log_events RPC, session-authenticated). Nothing loads before or after consent because nothing third-party loads at all."
    }
   },
   {
@@ -2576,7 +2580,7 @@
     "GH": "G",
     "ST": "G",
     "CT": "G",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "[batch 48, 2026-11-28] Live (Apify lane): comptrove.com/privacy 200 — CCPA/CPRA + state-matrix rights section, GPC honored, export/deletion with 30-day SLA (3,322 chars); comptrove.com/terms 200 — refunds/reversals section (2,731 chars); clean URLs via vercel.json rewrites; footer links fixed from dead #/ anchors to the real pages. rentspire-comps PR #150; deploy 3487ebd.",
    "fix": "Add notice, link, DSAR form; state matrix (U-NW-07)",
@@ -2584,7 +2588,8 @@
     "TT": "2026-11-25 batch 25: state-rights copy in PR #20; verified served at localhost:8905",
     "CT": "[batch 47, 2026-11-27] Measured live via Apify cheerio-scraper (Vercel bot protection blocks datacenter IPs): no privacy page exists (404), so no state privacy rights notice.",
     "ST": "[batch 50, 2026-11-28] Live (Apify lane): terminal.spaincos.com/privacy 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion with 30-day SLA; /terms 200 with refunds/reversals section; clean-URL rewrites. spain-terminal-shell PR #702.",
-    "GH": "[batch 52, 2026-11-29] Live (Apify): minutegig.com/privacy.html 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion 30-day SLA; /terms.html 200 — routing-platform-accurate terms; /nonexistent-xyz returns HTTP 404 with a real 404 page (SPA catch-all fixed via vercel.json). Header nav links live. minutegig PRs #10/#11; deploy dpl_7jCfeZdVvH67CzovJ7UBjJufi7We."
+    "GH": "[batch 52, 2026-11-29] Live (Apify): minutegig.com/privacy.html 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion 30-day SLA; /terms.html 200 — routing-platform-accurate terms; /nonexistent-xyz returns HTTP 404 with a real 404 page (SPA catch-all fixed via vercel.json). Header nav links live. minutegig PRs #10/#11; deploy dpl_7jCfeZdVvH67CzovJ7UBjJufi7We.",
+    "DG": "[batch 59, 2026-12-02] Privacy page (live, recovered) covers CCPA/CPRA, state privacy rights, Do Not Sell/Share, GPC, a 30-day response SLA (beats the 45-day bar) and email rights requests; operator data-rights card with exports + one-click deletion shipped batch 56 (PR #96)."
    }
   },
   {
@@ -2600,12 +2605,17 @@
     "TT": "G",
     "AG": "G",
     "GH": "G",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-25 code inspection (gig-hub-mockup/index.html, the deployed mockup's source): FTC material-connection disclosure present and conspicuous — 'FTC-disclosed partner offers' label plus disclosure copy: 'Partner offers pay boundview a referral fee when you complete them. Neurons are earned only — never purchasable, never cash-out. Daily earn caps apply.' Clear, plain-language, caps stated.",
-   "fix": "Raise to ≥14 px ink color; repeat on interstitial, toast, email, share"
+   "fix": "Raise to ≥14 px ink color; repeat on interstitial, toast, email, share",
+   "notes": {
+    "CT": "[batch 59, 2026-12-02] Live-verified on both affiliate pages (automated-market-surveys.html, multifamily-concessions-tracker.html): 'Disclosure: we earn an affiliate commission when referred customers subscribe...' sits in the pricing paragraph adjacent to the offer, body text, before the action — twice confirmed live via measurement lane.",
+    "ST": "[batch 59, 2026-12-02] Measured: no affiliate, referral, or incentive surfaces anywhere on the Spain Terminal shell or legal pages (code scan + served-bundle scan) — no material connection to disclose.",
+    "DG": "[batch 59, 2026-12-02] Measured: no affiliate, referral, or incentive surfaces on any of the 11 public pages (live-captured files scanned) — no material connection to disclose."
+   }
   },
   {
    "id": "U-TRU-06",
@@ -2643,15 +2653,18 @@
     "TT": "G",
     "AG": "U",
     "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "No age screen in TT or signup evidence",
    "fix": "Add DOB or attestation before wall mount",
    "notes": {
     "BV": "2026-11-25 batch 26 (PRs #478 / governed-sql #21): 18+ attestation gate live-verified locally ahead of consent; wall never mounts before it",
-    "TT": "2026-11-25 batch 26 (PRs #478 / governed-sql #21): age gate verified on the tasks-tab component (localhost:8905): confirm disabled until checked, consent only after"
+    "TT": "2026-11-25 batch 26 (PRs #478 / governed-sql #21): age gate verified on the tasks-tab component (localhost:8905): confirm disabled until checked, consent only after",
+    "CT": "[batch 59, 2026-12-02] Held Y: no earn surface on Comptrove so the 18+ earn gate is inapplicable, but the terms carry no 13+/eligibility clause (measured: no age language in terms.html). Increment: add a counsel-reviewed eligibility clause.",
+    "ST": "[batch 59, 2026-12-02] Held Y: internal login-gated terminal, accounts are operator-provisioned; terms carry no age/eligibility clause (measured). Increment: eligibility clause for completeness.",
+    "DG": "[batch 59, 2026-12-02] Held Y: no public self-registration (access is operator-provisioned via access-request) and no earn surface, but the terms carry no age/eligibility clause (measured). Increment: counsel-reviewed eligibility clause."
    }
   },
   {
@@ -2944,12 +2957,13 @@
     "GH": "R",
     "ST": "U",
     "CT": "R",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "[batch 45, 2026-11-27] Live: https://ai.spaincos.com/trust serves the AG trust center (noindex, buyer-facing): SOC 2 Type II inclusion status (honest — program active, not certified), 12-month retention matrix from docs/soc2-retention-and-governance.md, change-management protections, monitoring posture, sub-processors, questionnaire-pack request path. Sweep-checked 'ag trust center' + 'bv /trust 404'. PR #682; site deploy live.",
    "fix": "Trust center page per product",
    "notes": {
-    "BV": "[batch 54, 2026-12-01] Live: boundview.com/trust serves the branded trust and security page (6.4KB, SOC 2 status + questionnaire-pack request path) — shipped by the parallel v398c security-hardening lane and de-branded/fixed in v406; caught by the 5-min sweep when it flipped the AG-only check, verified content, and updated the check to the new design. Both hosts now serve their branded trust pages (AG noindex preserved)."
+    "BV": "[batch 54, 2026-12-01] Live: boundview.com/trust serves the branded trust and security page (6.4KB, SOC 2 status + questionnaire-pack request path) — shipped by the parallel v398c security-hardening lane and de-branded/fixed in v406; caught by the 5-min sweep when it flipped the AG-only check, verified content, and updated the check to the new design. Both hosts now serve their branded trust pages (AG noindex preserved).",
+    "DG": "[batch 59, 2026-12-02] security.html is live on doorgraph.com (recovered surface): security posture, record handling and access model presented to buyers. Held Y: no SOC 2 status line or questionnaire pack yet."
    }
   },
   {
@@ -2964,17 +2978,18 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "-",
-    "CT": "Y",
-    "DG": "-"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "LIVE: boundview.com and ai.spaincos.com both serve <title>BoundView</title> (identical bundle, 339,531 vs 339,560 bytes) | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item) | worker CT 2026-11-22: Observed the indexed Comptrove page title served at comptrove.com: \"Average Rent in Austin, TX — Rents by Bedroom, History & Comps - Comptrove\" (~73–74 characters).[[1](https://comptrove.com/m/austin/)] Brand (\"Comptrove\") and keyword (\"Average Rent in Austin, TX\") are present, and the wording is pa",
    "fix": "Per-page titles via prerender; per-host brand",
    "notes": {
     "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unique title 'BoundView — Where knowledge begins' (35 chars) in pre-JS response",
-    "CT": "[batch 58] Homepage live-measured: 'Comptrove · Dated rent history for U.S. apartments' = 49 chars, brand + keyword, unique. Remaining increment: per-market page titles (60+ indexable pages) unmeasured.",
-    "GH": "[batch 58] Homepage live-measured via direct curl: 'MinuteGig — maintenance dispatch for property managers' = 54 chars, brand + keyword. Remaining increment: privacy/terms/market page titles unmeasured."
+    "CT": "[batch 59, 2026-12-02] Full indexable surface measured live: homepage 49, market pages 52-54 (regenerated from fixed templates, PRs #157/#159), ZIP 54, 9 tool pages 39-55, hubs 55/57, legal 26/28 — all ≤60 with brand. Deploy dpl_GjNBT7uEGBUztWWqKRbpwQK3DbsH; samples live-verified.",
+    "GH": "[batch 59, 2026-12-02] All 3 sitemap pages measured live via direct curl: homepage 54, privacy 26, terms 28 — all unique with brand. Complete surface.",
+    "DG": "[batch 59, 2026-12-02] All 11 public pages measured (recovered files byte-identical live, batch 58): titles 18-45 with DoorGraph brand, unique per page."
    }
   },
   {
@@ -2989,17 +3004,18 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "-",
-    "CT": "Y",
-    "DG": "-"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "LIVE: no meta description on either host | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Add per route",
    "notes": {
     "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static meta description, 118 chars, in pre-JS response (PR #491)",
-    "CT": "[batch 58] Homepage live-measured: meta description 137 chars ('Dated rent observations for U.S. apartments, history back to 1997 where held. Free rent check; coverage varies by market and we say so.'). Remaining increment: per-market pages.",
-    "GH": "[batch 58] Homepage live-measured via direct curl: 158 chars, within 70–160. Remaining increment: subpages."
+    "CT": "[batch 59, 2026-12-02] Descriptions live-measured across the full surface: homepage 137, markets 132, ZIPs 139, tools 78-125, hubs 126-146, legal 135-136 (widened in PRs #157/#159). All within 70-160.",
+    "GH": "[batch 59, 2026-12-02] All 3 pages measured: homepage 158, privacy ~79, terms 120 (lengthened in PR #14). All within 70-160.",
+    "DG": "[batch 59, 2026-12-02] All 11 pages measured: 84-144 chars after widening terms 61→127 and records-policy 44→138 (PR #99). All within 70-160; live-verified."
    }
   },
   {
@@ -3014,17 +3030,18 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "-",
-    "CT": "Y",
-    "DG": "-"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "LIVE: no og:* tags in head | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Add; test in Slack, iMessage, X, LinkedIn",
    "notes": {
     "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): og:title/og:description/og:image + twitter:card summary_large_image + twitter:image in raw HTML; social-card.png 200 image/png",
-    "CT": "[batch 58] Homepage live-measured: og:title present (og set on homepage). Remaining increment: full OG+Twitter card set verification and subpages.",
-    "GH": "[batch 58] Homepage live-measured via direct curl: 4 og: properties + 3 twitter: tags. Remaining increment: subpages."
+    "CT": "[batch 59, 2026-12-02] og:title + og:description + twitter:card on every indexable page: template-driven on 5,045 generated pages, tool pages, hubs, legal, affiliate pages (twitter added in PRs #158/#159); live-verified by sampling.",
+    "GH": "[batch 59, 2026-12-02] og (5 tags) + twitter (3 tags) on all 3 pages — homepage since batch 51, legal pages added in PR #14; live-verified.",
+    "DG": "[batch 59, 2026-12-02] og + twitter cards added to all 11 public pages in PR #99 (login-as-homepage canonicalizes to /); live-verified on product + terms."
    }
   },
   {
@@ -3039,17 +3056,18 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "-",
-    "CT": "Y",
-    "DG": "-"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Two domains serve the same bundle with no canonical (local grep: canonical absent from head) | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Canonical on BV; noindex on ai.spaincos",
    "notes": {
     "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): static rel=canonical https://boundview.com/ in pre-JS response (PR #491); runtime duplicate suppressed (single canonical)",
-    "CT": "[batch 58] Homepage live-measured: canonical https://comptrove.com/. Note: /privacy and /terms canonicalize to their .html forms (single canonical, no duplicates). Remaining increment: market pages.",
-    "GH": "[batch 58] Homepage live-measured via direct curl: canonical https://minutegig.com/ (old vercel.app canonical gone, verified batch 57). Remaining increment: subpages."
+    "CT": "[batch 59, 2026-12-02] Self-canonical on every indexable page — live-verified: homepage, markets, ZIPs, tools, hubs, legal, affiliate. Legal pages canonicalize to their .html forms; single canonical, no duplicates.",
+    "GH": "[batch 59, 2026-12-02] Canonical on all 3 pages live: minutegig.com/ (vercel.app canonical gone), privacy.html, terms.html.",
+    "DG": "[batch 59, 2026-12-02] Canonical added to all 11 public pages in PR #99; login-as-homepage canonicalizes to https://doorgraph.com/ to consolidate the two URLs serving identical bytes; live-verified."
    }
   },
   {
@@ -3333,14 +3351,16 @@
     "AG": "Y",
     "GH": "R",
     "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Policy says no analytics trackers; leaves marketing blind",
    "fix": "First-party cookieless analytics + consent mode",
    "notes": {
     "BV": "[batch 49, 2026-11-28] CHECKOUT LIVE (test mode): signed-in POST /functions/v1/checkout {plan:core} returns a real Stripe Checkout Session URL (cs_test_a06TyP9I...); server-side checkout_started event recorded in analytics_events (n=1, 06:10:32Z). Chain: vault credential -> config-relay (proxy-injected Bearer, never printed) -> gateway_config stripe_secret_key -> checkout v11 -> Stripe API. Commerce funnel now instrumented end-to-end: checkout_started -> purchase (stripe-webhook v14, payment_failed/reversal also live-verified batch 46). Stays Y: UTM parameters not yet preserved in checkout_started payloads.",
-    "AG": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): same shared backend funnel"
+    "AG": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): same shared backend funnel",
+    "CT": "[batch 59, 2026-12-02] Server-side offer-funnel events live-verified (offer_view/offer_click/offer_verified, JWT-verified, batch 50) + GA4 behind a consent gate (batch 53). Held Y on UTM preservation unverified.",
+    "DG": "[batch 59, 2026-12-02] Measured in code: /api/track posts first-party session-authenticated events to the nv_log_events RPC — server-side, no third-party, consent-irrelevant by design. Held Y: UTM capture unverified."
    }
   },
   {
