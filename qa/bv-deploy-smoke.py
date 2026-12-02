@@ -54,6 +54,28 @@ def main():
     elif not re.search(r"[$€£]\s?\d|\d+(\.\d+)?\s?(%|percent|billion|million)", txt, re.I):
         fails.append("figure probe: no concrete figures (evidence-depth class)")
 
+    # v429 MODEL-OVERRIDE GATE (owner incident: Qwen3 Coder returned empty responses —
+    # the JSON-fallback path broke under stream-during-research). Every deploy now asks
+    # with the qwen-coder override and requires real content.
+    d, _ = ask(tok, "Reply with exactly OK.", "concise") if False else ({}, 0)
+    try:
+        import urllib.request as _u
+        body = json.dumps({"messages": [{"role": "user", "content": "write a python one-liner to reverse a string"}], "mode": "concise", "stream": True, "model": "qwen-coder"}).encode()
+        req = _u.Request(GW, data=body, method="POST", headers={"Authorization": f"Bearer {tok}", "Content-Type": "application/json", "origin": "https://www.boundview.com"})
+        with _u.urlopen(req, timeout=120) as r:
+            txt = b""
+            for line in r:
+                if line.startswith(b"data: ") and b"[DONE]" not in line:
+                    try:
+                        dd = json.loads(line[6:])
+                        c = (dd.get("choices") or [{}])[0].get("delta", {}).get("content")
+                        if c: txt += c.encode()
+                    except Exception: pass
+        if len(txt.strip()) < 30:
+            fails.append("qwen-coder override: empty/thin response (model-override class)")
+    except Exception as e:
+        fails.append(f"qwen-coder override: {str(e)[:80]}")
+
     if fails:
         print("[smoke] FAIL — " + "; ".join(fails))
         sys.exit(1)

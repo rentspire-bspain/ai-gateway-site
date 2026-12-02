@@ -5851,9 +5851,21 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     if (anonymous && anonRemaining >= 0) outHdrs["x-anonymous-remaining"] = String(anonRemaining);
     if (!anonymous) { outHdrs["x-bv-plan"] = planTier + (planLabel ? ":" + planLabel : ""); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-plan"; } // v418 live plan for tier chip + quality badge
     if (anonymous && anonHits >= 0) { outHdrs["x-bv-anon-hits"] = String(anonHits); outHdrs["Access-Control-Expose-Headers"] = (outHdrs["Access-Control-Expose-Headers"] ? outHdrs["Access-Control-Expose-Headers"] + ", " : "") + "x-bv-anon-hits, x-anonymous-remaining"; } // v415: IP-based counter the client trusts over localStorage
-    // v428: streaming asks get the JSON fallback as SSE frames; non-streaming asks keep the legacy JSON Response
+    // v428c JSON-AS-SSE FIX (owner incident: Qwen3 Coder "model returned an empty response"):
+    // some call-model routes (e.g. the qwen-coder fallback) return PLAIN JSON even with
+    // stream:true — the early-opened SSE connection must deliver that answer as a proper
+    // chat.completion.chunk delta (a raw JSON frame in the stream is unparseable by the
+    // client, which reads only delta.content), plus [DONE].
     if (__early) {
-      try { __early.enqueue(__sseEnc.encode(`data: ${JSON.stringify(finalResponse)}\n\n`)); __early.enqueue(__sseEnc.encode("data: [DONE]\n\n")); __early.close(); } catch {}
+      try {
+        const __finalContent = String(finalResponse?.choices?.[0]?.message?.content ?? "");
+        if (__finalContent) {
+          __emit({ x_model: finalResponse?.model || finalModel });
+          __early.enqueue(__sseEnc.encode(`data: ${JSON.stringify({ id: finalResponse?.id || "chatcmpl-final", object: "chat.completion.chunk", choices: [{ index: 0, delta: { content: __finalContent }, finish_reason: "stop" }] })}\n\n`));
+        }
+        __early.enqueue(__sseEnc.encode("data: [DONE]\n\n"));
+        __early.close();
+      } catch {}
       return new Response("");
     }
     return new Response(JSON.stringify(finalResponse), { status: outStatus, headers: outHdrs });
