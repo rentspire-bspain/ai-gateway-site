@@ -1,5 +1,5 @@
 {
- "version": 68,
+ "version": 69,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -2764,7 +2764,7 @@
    "ircm": "4202",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
     "GH": "U",
     "ST": "Y",
@@ -2776,7 +2776,8 @@
    "notes": {
     "DG": "[batch 58] Live-measured across the full recovered public surface (login-as-homepage, product, method, transitions, access, connectors, sample room, privacy, terms, records-policy, security + site.css/js, home.css/js, notice.js, 9 images): zero spaincos/Spain Companies/RentSpire/BoundView/Comptrove strings anywhere. No webmanifest referenced. Remaining increment: the Supabase-managed OTP email template content unverified.",
     "CT": "[batch 58] Live-measured: marketing homepage carries the deliberate 'Comptrove by RentSpire' family-brand tagline; privacy + terms name 'Spain Companies LLC' as legal operator (required attribution); no other cross-brand strings on homepage, legal pages, branded 404; api/*.js and repo emails clean; no manifest. Held at Y pending owner sign-off that the family-brand line is intended.",
-    "ST": "[batch 58] Measured: served 852 KB shell bundle contains cross-product references (Comptrove, BoundView, MinuteGig) in command-center data (CRM pipelines, RFP alerts, readiness) — functional estate-management content for an internal command center, not marketing leakage; no manifest/email leakage found in code. Held at Y because the benchmark reads literally."
+    "ST": "[batch 58] Measured: served 852 KB shell bundle contains cross-product references (Comptrove, BoundView, MinuteGig) in command-center data (CRM pipelines, RFP alerts, readiness) — functional estate-management content for an internal command center, not marketing leakage; no manifest/email leakage found in code. Held at Y because the benchmark reads literally.",
+    "TT": "[batch 60, 2026-12-02] Measured: the offerwall tasks tab's served asset (index.html) carries zero cross-brand strings (scanned for spaincos/Spain Companies/RentSpire/Comptrove/DoorGraph/MinuteGig); no manifest exists; the tab hosts inside the product shells whose own brand separation is green."
    }
   },
   {
@@ -2955,15 +2956,17 @@
     "TT": "U",
     "AG": "G",
     "GH": "R",
-    "ST": "U",
-    "CT": "R",
-    "DG": "Y"
+    "ST": "Y",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "[batch 45, 2026-11-27] Live: https://ai.spaincos.com/trust serves the AG trust center (noindex, buyer-facing): SOC 2 Type II inclusion status (honest — program active, not certified), 12-month retention matrix from docs/soc2-retention-and-governance.md, change-management protections, monitoring posture, sub-processors, questionnaire-pack request path. Sweep-checked 'ag trust center' + 'bv /trust 404'. PR #682; site deploy live.",
    "fix": "Trust center page per product",
    "notes": {
     "BV": "[batch 54, 2026-12-01] Live: boundview.com/trust serves the branded trust and security page (6.4KB, SOC 2 status + questionnaire-pack request path) — shipped by the parallel v398c security-hardening lane and de-branded/fixed in v406; caught by the 5-min sweep when it flipped the AG-only check, verified content, and updated the check to the new design. Both hosts now serve their branded trust pages (AG noindex preserved).",
-    "DG": "[batch 59, 2026-12-02] security.html is live on doorgraph.com (recovered surface): security posture, record handling and access model presented to buyers. Held Y: no SOC 2 status line or questionnaire pack yet."
+    "DG": "[batch 60, 2026-12-02] Live-verified: doorgraph.com/security.html upgraded from the honest draft ('no verification claimed') to precise verified posture — per-request DB-backed access decisions with audit writes (verified in deployed code; gating live-tested), OTP sign-in (deployed flow), operator data rights (deployed), 5-minute monitoring (live-verified this cycle), SOC 2 Type II status (in progress, not yet certified), questionnaire pack via the access form. PR #100, deploy dpl_ESCWAHgYKfsqznTEpnkejPAA6Ya3. Indexable and in the sitemap.",
+    "CT": "[batch 60, 2026-12-02] Live-verified: comptrove.com/security.html serves the trust posture to buyers — SOC 2 Type II inclusion status (wording mirrors the owner-approved group trust record: in progress, not yet certified), monitoring and retention status, FCRA/Fair Housing boundaries, and the questionnaire-pack request path with a two-business-day SLA. Footer-linked, in the sitemap. PR #160, deploy dpl_7ks46qUoVGxEyXMNtJ6fSqCERg62. Claim discipline: an unverified change-management claim was caught pre-publish and removed rather than asserted.",
+    "ST": "[batch 60, 2026-12-02] Y: the group trust portal is live at trust.spaincos.com ('Spain Companies · RentSpire — Trust Portal', SOC 2 status presented, HTTP 200) and serves the operator-level trust evidence; held Y because the ST product surface itself does not yet link a trust page or carry the questionnaire-pack path."
    }
   },
   {
@@ -6462,10 +6465,13 @@
    "W": 9,
    "ircm": "4113",
    "status": {
-    "CT": "U"
+    "CT": "Y"
    },
    "evidence": "Not evidenced",
-   "fix": "Coverage matrix"
+   "fix": "Coverage matrix",
+   "notes": {
+    "CT": "[batch 60, 2026-12-02] Y: address/ZIP search is live on the homepage and app across covered markets (93 market pages, 4,946 ZIP pages in the sitemap, coverage honestly labeled per market/ZIP with dated observations). Held Y on the nationwide increment: address-level coverage beyond covered ZIPs is not yet measured."
+   }
   },
   {
    "id": "CT-03",
@@ -6574,10 +6580,13 @@
    "W": 10,
    "ircm": "4303",
    "status": {
-    "CT": "U"
+    "CT": "G"
    },
    "evidence": "Not evidenced",
-   "fix": "Counsel"
+   "fix": "Counsel",
+   "notes": {
+    "CT": "[batch 60, 2026-12-02] Live-verified on comptrove.com/security.html: explicit FCRA boundary (not a consumer reporting agency; reports not for consumer eligibility decisions) and Fair Housing boundary (no protected-class attributes or proxies; rent setting remains the operator's decision). PR #160."
+   }
   },
   {
    "id": "CT-11",
@@ -6616,10 +6625,13 @@
    "W": 10,
    "ircm": "4303",
    "status": {
-    "CT": "U"
+    "CT": "Y"
    },
    "evidence": "250,000-contact target",
-   "fix": "Gate sends"
+   "fix": "Gate sends",
+   "notes": {
+    "CT": "[batch 60, 2026-12-02] Y: no marketing emails are sent today — the only email path is transactional auth codes (send-verification-code). CAN-SPAM/unsubscribe/suppression are untested until a campaign gate exists; the check activates with the growth-send gate."
+   }
   },
   {
    "id": "CT-14",
