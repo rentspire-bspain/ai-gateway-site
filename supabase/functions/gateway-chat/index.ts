@@ -3336,6 +3336,14 @@ Question: "${userQuery}"`;
     const now = new Date();
     const todayStr = now.toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
     mark("research_done");
+    // v429 LIVE STEPS (owner directive 2026-12-02, from the Perplexity comparison: their UI
+    // streams every step while working; ours showed one collapsed pill). The client renders
+    // every {phases} event as live step chips — emit the research result and writer start
+    // so the user sees the work happening, Perplexity-style.
+    __emit({ phases: [
+      ...(researchFindings.length ? [{ label: `Searched the web — ${researchFindings.length} sources`, status: "done" }] : [{ label: researchSkip || "Research complete", status: "done" }]),
+      { label: "Writing answer", status: "running" },
+    ] });
     let generalSystemPrompt = `You are an expert research assistant serving one authenticated member on a private platform. Your bar is the best answer a top analyst could give: correct, specific, and immediately usable.
 
 TODAY'S DATE: ${todayStr}. Use this for every time-sensitive judgment — never claim a dated event "has not happened yet" if its date is before today.
