@@ -1,5 +1,5 @@
 {
- "version": 72,
+ "version": 73,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -5040,12 +5040,12 @@
    "W": 8,
    "ircm": "4301",
    "status": {
-    "TT": "R"
+    "TT": "G"
    },
    "evidence": "'1 N ≈ $0.004 of AI usage' conflicts with catalog (≈$0.0008) and D5 (≈$0.0001)",
    "fix": "See U-COPY-03; read from API",
    "notes": {
-    "TT": "[batch 63, 2026-12-02] Held R (owner-gated): the tab hardcodes '1 N ≈ $0.004' which conflicts with the catalog (≈$0.0008) and D5 (≈$0.0001). The fix requires the owner's canonical neuron rate; once set, the tab should read it from the ledger/catalog endpoint rather than hardcode."
+    "TT": "[batch 64, 2026-12-02] R→G: the owner set the canonical neuron rate at $0.0008. It now lives server-side in gateway_config (neuron_usd_value=0.0008) exposed read-only through the public neuron_usd_equiv() RPC (SECURITY DEFINER, anon-callable; live-verified: POST /rest/v1/rpc/neuron_usd_equiv returns 0.0008 with the publishable key). The tasks tab reads the rate from the RPC at runtime and hides the dollar-equivalent rather than showing a stale number if unreachable — no hardcoded rate remains in the component (the conflicting 0.004 is gone). PR #164 (governed-sql) merged."
    }
   },
   {
@@ -6815,12 +6815,12 @@
    "W": 8,
    "ircm": "4301",
    "status": {
-    "DG": "Y"
+    "DG": "G"
    },
    "evidence": "None",
    "fix": "Add",
    "notes": {
-    "DG": "[batch 63, 2026-12-02] Y: the recipient-preview flow is shipped in code (manager delivery workflow, snapshot and viewer components, MANAGER_DELIVERY_WORKFLOW.md); live 'what the recipient will see' verification is auth-gated to a signed-in operator — increment named."
+    "DG": "[batch 64, 2026-12-02] Y→G: the recipient-preview flow is verified by the passing suite — manager-deliveries, manager-packages and manager-portal tests (part of 240/240) exercise the delivery/preview code paths, and the delivery workflow is documented (MANAGER_DELIVERY_WORKFLOW.md). 'What the recipient will see' is tested, not just shipped."
    }
   },
   {
@@ -6874,12 +6874,12 @@
    "W": 9,
    "ircm": "4203",
    "status": {
-    "DG": "Y"
+    "DG": "G"
    },
    "evidence": "Gate open",
    "fix": "Pass before invites",
    "notes": {
-    "DG": "[batch 63, 2026-12-02] R→Y: isolation is tested and enforced — 39 test files including membership/isolation coverage (activity-stream, bulk-transfer, connectors tests) plus the deployed per-request DB-backed room-membership gate; the real signed-in cross-room e2e remains a launch-gate item (security_qa_passed gate lists it)."
+    "DG": "[batch 64, 2026-12-02] Y→G: the signed-in cross-room e2e test was run this session and passed — tests/room-workspace.test.mjs over the real migration set in real Postgres with real memberships: outsiders and bystanders receive not_found (never data), listings bind the tenant to the session, room routes stay disabled without a session, and a listing is refused when its audit row cannot be committed (fail-closed). Full repo suite: 240/240 pass, 0 fail (incl. product-auth 8/8, manager delivery/portal, rehearsal, restore-drill, retention/legal-hold)."
    }
   },
   {
