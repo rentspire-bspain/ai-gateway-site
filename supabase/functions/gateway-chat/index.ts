@@ -3681,6 +3681,10 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // "do it in comet", "handle the rest in the browser/extension", "finish it in browser".
     const cometAsk = /\b(in|via|through|using|with) (comet|the extension|the browser|your browser|the side ?panel|browser extension)\b|\bcomet\b|\b(?:handle|do|finish)\b[^.!?;\r\n]*?\s+in\s+(?:(?:the|your)\s+)?(?:comet|browser(?:\s+extension)?|extension|side\s?panel)\b/i.test(String(userQuery));
     const runnerAsk = /\b(spain-runner|runner job|run [a-z0-9_]+ job|launch [a-z0-9_]+ job|execute [a-z0-9_]+ job|pdi_spine_check|policy_radar|comptrove_raw_scale_health|scheduler_backstop_report|digest_dead_man|permits_progress_check|traffic_anomaly_alert|run_runner_job)\b/i.test(String(userQuery));
+    // A2 AGENT LANE: an explicit agent_action / reverse-engineer / enumerate-inventory ask is
+    // private-tool work — web research can NEVER substitute for executing the action. Exempts
+    // these from the research_sufficient speed skip (same pattern as runnerAsk, v175).
+    const agentAsk = /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(userQuery));
     // v192: broadened — "commit these artifacts to the repos", "apply these to SHMT",
     // "open a PR with this SQL" all got claim-can't answers ("what I cannot do from this
     // session is commit these to the repos") while github_write CAN commit + open PRs.
@@ -3695,7 +3699,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     const toolCtx = {
       supabaseUrl: Deno.env.get("SUPABASE_URL") ?? "https://bnxermyboeigvwonfrzx.supabase.co",
       anonKey: sbAnonKey, userToken: apiKeyMode ? "" : token, userEmail, userId: apiKeyMode ? undefined : userId, isAdmin: apiKeyMode ? false : isAdmin, incognito, memberProfile: buildMemberProfile(personalization), userQuery: String(userQuery),
-      runnerAsk, ghWriteAsk, cometAsk,
+      runnerAsk, agentAsk, ghWriteAsk, cometAsk,
       searchFilters: { domains: searchF.domains, recency: searchF.recency },
       threadId: typeof threadIdRaw === "string" ? threadIdRaw : undefined,   // optional: frontend may send the open thread id so dispatch results can post back
       planAllowed: planDec.plan   // v103 I8: simple requests never get record_plan/mark_step
@@ -4150,7 +4154,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const CAPABILITY_INTENT = /\b(is|are|do|does|can|could|have|has)\b.{0,40}\b(execution|execute|sandbox|python|tools?|connected|connection)\b/i;
         // v175: runner execution and GitHub writes are private-tool work — web research can
         // NEVER substitute for actually calling run_runner_job / github_write.
-        const privateToolIntent = FLEET_INTENT.test(String(userQuery)) || DISPATCH_INTENT.test(String(userQuery)) || CONNECTOR_INTENT.test(String(userQuery)) || CONNECTOR2_INTENT.test(String(userQuery)) || CAPABILITY_INTENT.test(String(userQuery)) || runnerAsk || ghWriteAsk || completionDocIntent || cometAsk || FILE_CREATE_INTENT.test(String(userQuery));
+        const privateToolIntent = FLEET_INTENT.test(String(userQuery)) || DISPATCH_INTENT.test(String(userQuery)) || CONNECTOR_INTENT.test(String(userQuery)) || CONNECTOR2_INTENT.test(String(userQuery)) || CAPABILITY_INTENT.test(String(userQuery)) || runnerAsk || agentAsk || ghWriteAsk || completionDocIntent || cometAsk || FILE_CREATE_INTENT.test(String(userQuery));
         if (perplexityUsed && researchFindings.length >= 6 && intent.complexity !== "extreme" && !imageAttach && !agenticBypass && !privateToolIntent) {
           toolLoopSkip = "research_sufficient";
         } else {
