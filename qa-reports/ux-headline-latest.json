@@ -1,20 +1,20 @@
 {
- "ts": "2026-12-03T03:43:08+00:00",
- "version": 71,
- "portfolio_strict_pct": 34.2,
- "portfolio_measured_only_pct": 58.4,
+ "ts": "2026-12-03T03:53:17+00:00",
+ "version": 72,
+ "portfolio_strict_pct": 35.8,
+ "portfolio_measured_only_pct": 59.9,
  "apps": {
   "BV": {
-   "strict": 51.7,
-   "measured_only": 65.0,
-   "coverage": 78.3,
+   "strict": 53.5,
+   "measured_only": 66.1,
+   "coverage": 79.2,
    "counts": {
-    "G": 80,
-    "U": 49,
-    "R": 26,
-    "Y": 71
+    "G": 82,
+    "U": 47,
+    "R": 25,
+    "Y": 72
    },
-   "weighted_num": 60000,
+   "weighted_num": 62100,
    "weighted_den": 1160
   },
   "TT": {
@@ -31,68 +31,68 @@
    "weighted_den": 992
   },
   "AG": {
-   "strict": 49.6,
-   "measured_only": 61.9,
-   "coverage": 79.1,
+   "strict": 51.0,
+   "measured_only": 62.5,
+   "coverage": 80.1,
    "counts": {
-    "G": 63,
-    "U": 42,
-    "R": 24,
-    "Y": 72
+    "G": 64,
+    "U": 40,
+    "R": 23,
+    "Y": 74
    },
-   "weighted_num": 49750,
+   "weighted_num": 51200,
    "weighted_den": 1004
   },
   "GH": {
-   "strict": 28.9,
-   "measured_only": 55.7,
-   "coverage": 43.8,
+   "strict": 31.0,
+   "measured_only": 57.0,
+   "coverage": 45.6,
    "counts": {
-    "Y": 21,
-    "U": 90,
+    "Y": 22,
+    "U": 87,
     "R": 22,
-    "G": 27
+    "G": 29
    },
-   "weighted_num": 23800,
+   "weighted_num": 25550,
    "weighted_den": 824
   },
   "ST": {
-   "strict": 20.1,
-   "measured_only": 60.8,
-   "coverage": 26.6,
+   "strict": 21.6,
+   "measured_only": 61.1,
+   "coverage": 28.1,
    "counts": {
-    "U": 141,
-    "Y": 25,
+    "U": 138,
+    "Y": 27,
     "R": 8,
-    "G": 18
+    "G": 19
    },
-   "weighted_num": 19400,
+   "weighted_num": 20850,
    "weighted_den": 965
   },
   "CT": {
-   "strict": 20.3,
-   "measured_only": 51.6,
-   "coverage": 30.5,
+   "strict": 21.9,
+   "measured_only": 53.8,
+   "coverage": 31.5,
    "counts": {
-    "U": 148,
-    "R": 27,
-    "G": 21,
-    "Y": 17
+    "U": 146,
+    "R": 26,
+    "G": 23,
+    "Y": 18
    },
-   "weighted_num": 22900,
+   "weighted_num": 24650,
    "weighted_den": 1128
   },
   "DG": {
-   "strict": 19.0,
-   "measured_only": 59.2,
-   "coverage": 22.2,
+   "strict": 22.7,
+   "measured_only": 65.3,
+   "coverage": 24.2,
    "counts": {
-    "U": 161,
-    "G": 20,
-    "Y": 14,
-    "R": 12
+    "U": 157,
+    "G": 22,
+    "Y": 20,
+    "R": 8
    },
-   "weighted_num": 20900,
+   "weighted_num": 25000,
    "weighted_den": 1099
   }
  },

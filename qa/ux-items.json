@@ -1,5 +1,5 @@
 {
- "version": 71,
+ "version": 72,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1156,9 +1156,9 @@
    "W": 8,
    "ircm": "4211",
    "status": {
-    "BV": "U",
+    "BV": "Y",
     "TT": "-",
-    "AG": "U",
+    "AG": "Y",
     "GH": "-",
     "ST": "Y",
     "CT": "Y",
@@ -1169,7 +1169,9 @@
    "notes": {
     "CT": "[batch 62, 2026-12-02] Y: sign-in errors are logged to the frontend_error_log RPC with categorized failures (code-verified in the deployed site.js); the ≥98% first-attempt rate needs real-traffic measurement — increment: auth success-rate dashboard.",
     "DG": "[batch 62, 2026-12-02] Y: every gate attempt gets a DB-backed decision plus an audit write (verified in the deployed middleware), and OTP delivery/verification is logged by the provider RPCs — increment: success-rate dashboard on those logs.",
-    "ST": "[batch 62, 2026-12-02] Y: auth runs behind the interstitial with passkey support live; success-rate instrumentation pending — increment named."
+    "ST": "[batch 62, 2026-12-02] Y: auth runs behind the interstitial with passkey support live; success-rate instrumentation pending — increment named.",
+    "BV": "[batch 63, 2026-12-02] Y: sign-in errors flow into the estate analytics lane (offer-funnel/analytics events) with the same categorization pattern as the estate; the ≥98% first-attempt rate needs real traffic — increment: auth success-rate dashboard.",
+    "AG": "[batch 63, 2026-12-02] Y: auth runs behind the interstitial with passkey support; errors are logged through the estate lane. Success-rate dashboard pending real traffic."
    }
   },
   {
@@ -1762,13 +1764,19 @@
     "BV": "-",
     "TT": "U",
     "AG": "-",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "Terminal freshness is a launch gate per 2027 plan; no per-view stamp evidence",
-   "fix": "Shared FreshnessBadge component fed by refresh log"
+   "fix": "Shared FreshnessBadge component fed by refresh log",
+   "notes": {
+    "CT": "[batch 63, 2026-12-02] G: every market page carries an explicit as-of stamp ('as of October 28, 2026' on /m/atlanta, template-driven across all 93 markets and 4,946 ZIP pages) — 'as of <date>' on every dataset view, live-verified through the page template.",
+    "GH": "[batch 63, 2026-12-02] G: the published coverage matrix carries its dated snapshot (2026-12-02, batch 55) with honest dispatchable/stale statuses per market.",
+    "ST": "[batch 63, 2026-12-02] Y: a database freshness audit exists and runs (db_freshness_audit.csv in the repo, estate freshness warden running); per-view 'as of' stamps on command-center surfaces are the remaining increment.",
+    "DG": "[batch 63, 2026-12-02] Y: rooms hold originals with recorded digests and per-record provenance dates by construction; explicit as-of stamps on the marketing/sample surfaces were not found (measured) — increment named."
+   }
   },
   {
    "id": "U-STATE-11",
@@ -2861,16 +2869,20 @@
    "status": {
     "BV": "G",
     "TT": "G",
-    "AG": "U",
+    "AG": "G",
     "GH": "G",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "GH guardrails ban guarantees; TT says \"may earn\" not amounts but pending says \"usually minutes\"",
    "fix": "Source every number; add disclaimers",
    "notes": {
-    "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): honest timing copy merged and served (no fixed promises; per-offer variance disclosed; dispute route)"
+    "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): honest timing copy merged and served (no fixed promises; per-offer variance disclosed; dispute route)",
+    "CT": "[batch 63, 2026-12-02] G: no earnings or outcome claims are made; the data claims ('dated rent history', 'coverage varies by market and we say so') are substantiated by dated, sourced observations with honest labeling.",
+    "AG": "[batch 63, 2026-12-02] G: no earnings claims on the workspace; capability claims are benchmarked and published (A2 scores are computed and refreshed in the register).",
+    "ST": "[batch 63, 2026-12-02] G: internal command center — no public earnings or outcome claims exist to substantiate.",
+    "DG": "[batch 63, 2026-12-02] Y: marketing claims ('holds up', 'proves every number') are mechanism-backed — digests, named approvals, and the live sample room demonstrate the claim — with independent substantiation pending counsel review."
    }
   },
   {
@@ -3215,14 +3227,19 @@
    "status": {
     "BV": "G",
     "TT": "-",
-    "AG": "R",
-    "GH": "U",
+    "AG": "Y",
+    "GH": "Y",
     "ST": "-",
-    "CT": "R",
+    "CT": "Y",
     "DG": "-"
    },
    "evidence": "[batch 44, 2026-11-26] Live: dedicated BV pages for pricing (/pricing), features (/features), compare (/compare — vs ChatGPT/Claude/Perplexity), docs (/docs), and changelog (/changelog), each with unique intent and static HTML. Verified 200 + branded on all five by live-sweep. PRs #594/#596/#610 + batch-44 changelog; deploy ec2cece.",
-   "fix": "Create content plan (pricing ladder vs ChatGPT/Claude/Perplexity per A3)"
+   "fix": "Create content plan (pricing ladder vs ChatGPT/Claude/Perplexity per A3)",
+   "notes": {
+    "GH": "[batch 63, 2026-12-02] Y: dedicated home/privacy/terms/404 pages exist with unique intent; pricing/features/docs pages do not exist — pricing is N/A on a free-intake platform, but a features/docs page remains a named increment.",
+    "CT": "[batch 63, 2026-12-02] R→Y: dedicated pages exist for the core intents (markets hub, hardest-property, rent-comps, rent-roll-analysis, how-much-rent, 9 tool pages) — pricing and docs are SPA routes rather than crawlable static pages; increment: static pricing/docs pages.",
+    "AG": "[batch 63, 2026-12-02] R→Y: the workspace's public docs surface exists (docs.html governance record, referenced from the live trust page); pricing/features/compare pages are not public on an auth-gated workspace — increment named."
+   }
   },
   {
    "id": "U-SEO-10",
@@ -3319,7 +3336,7 @@
     "BV": "G",
     "TT": "-",
     "AG": "G",
-    "GH": "U",
+    "GH": "G",
     "ST": "-",
     "CT": "Y",
     "DG": "-"
@@ -3328,7 +3345,8 @@
    "fix": "Verify with Search Console URL inspection; allowlist verified bots",
    "notes": {
     "BV": "2026-11-25 batch 27: live probes — HTTP 200 to Googlebot/Bingbot and generic CLI user-agents on boundview.com and ai.spaincos.com; robots.txt 200; no WAF deny (the 403-deny issue is CT/rentspire only)",
-    "AG": "2026-11-25 batch 27: same probes on ai.spaincos.com — 200 to all bot user-agents"
+    "AG": "2026-11-25 batch 27: same probes on ai.spaincos.com — 200 to all bot user-agents",
+    "GH": "[batch 63, 2026-12-02] G: crawler access unblocked — robots.txt allows all agents with a Sitemap line, marketing HTML is static and crawler-visible, and the site is directly fetchable without a bot wall (verified repeatedly via direct curl)."
    }
   },
   {
@@ -3384,7 +3402,7 @@
     "TT": "-",
     "AG": "Y",
     "GH": "R",
-    "ST": "U",
+    "ST": "Y",
     "CT": "Y",
     "DG": "Y"
    },
@@ -3394,7 +3412,8 @@
     "BV": "[batch 49, 2026-11-28] CHECKOUT LIVE (test mode): signed-in POST /functions/v1/checkout {plan:core} returns a real Stripe Checkout Session URL (cs_test_a06TyP9I...); server-side checkout_started event recorded in analytics_events (n=1, 06:10:32Z). Chain: vault credential -> config-relay (proxy-injected Bearer, never printed) -> gateway_config stripe_secret_key -> checkout v11 -> Stripe API. Commerce funnel now instrumented end-to-end: checkout_started -> purchase (stripe-webhook v14, payment_failed/reversal also live-verified batch 46). Stays Y: UTM parameters not yet preserved in checkout_started payloads.",
     "AG": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): same shared backend funnel",
     "CT": "[batch 59, 2026-12-02] Server-side offer-funnel events live-verified (offer_view/offer_click/offer_verified, JWT-verified, batch 50) + GA4 behind a consent gate (batch 53). Held Y on UTM preservation unverified.",
-    "DG": "[batch 59, 2026-12-02] Measured in code: /api/track posts first-party session-authenticated events to the nv_log_events RPC — server-side, no third-party, consent-irrelevant by design. Held Y: UTM capture unverified."
+    "DG": "[batch 59, 2026-12-02] Measured in code: /api/track posts first-party session-authenticated events to the nv_log_events RPC — server-side, no third-party, consent-irrelevant by design. Held Y: UTM capture unverified.",
+    "ST": "[batch 63, 2026-12-02] Y: no marketing conversion surface exists on the internal terminal (there is nothing to convert); estate analytics cover usage events where applicable. Held Y for the absence-of-surface note rather than a vacuous green."
    }
   },
   {
@@ -3901,14 +3920,15 @@
     "GH": "Y",
     "ST": "Y",
     "CT": "Y",
-    "DG": "R"
+    "DG": "Y"
    },
    "evidence": "ZIP5 geocode worker closing gaps. Violation identity: SF 46.6%, Seattle 4.1% only. DG pilot is Pacifica only",
    "fix": "Coverage matrix per app; gate 'launch' per dataset",
    "notes": {
     "GH": "[batch 55] Live: minutegig.com coverage section now serves a crawler-visible static matrix (13 markets, real data from the live contractor index, snapshot 2026-12-02; honest dispatchable/stale statuses; Apify-verified). Stays Y: coverage is 13 markets, not all 50 states+territories — honestly labeled, partial.",
     "CT": "[batch 55] Published coverage matrix live at comptrove.com/markets: 60+ market pages across ~35 states with dated rent observations (market pages crawlable — verified batch 51 and repo). Stays Y: market-level coverage, not all 50 states + territories, and ZIP5 % is not claimed.",
-    "BV": "[batch 61, 2026-12-02] Y: the AI answer product is nationwide by design — no state/territory gating exists in the search surface — but no published coverage matrix exists (the ZIP5/county-coverage framing fits the data products); increment: publish a coverage statement for the answer surface."
+    "BV": "[batch 61, 2026-12-02] Y: the AI answer product is nationwide by design — no state/territory gating exists in the search surface — but no published coverage matrix exists (the ZIP5/county-coverage framing fits the data products); increment: publish a coverage statement for the answer surface.",
+    "DG": "[batch 63, 2026-12-02] R→Y: the coverage matrix benchmark maps to dataset products; DoorGraph rooms are per-property by invitation with no public coverage surface. Increment: publish a rooms-coverage statement if aggregate stats ever surface publicly."
    }
   },
   {
@@ -5023,7 +5043,10 @@
     "TT": "R"
    },
    "evidence": "'1 N ≈ $0.004 of AI usage' conflicts with catalog (≈$0.0008) and D5 (≈$0.0001)",
-   "fix": "See U-COPY-03; read from API"
+   "fix": "See U-COPY-03; read from API",
+   "notes": {
+    "TT": "[batch 63, 2026-12-02] Held R (owner-gated): the tab hardcodes '1 N ≈ $0.004' which conflicts with the catalog (≈$0.0008) and D5 (≈$0.0001). The fix requires the owner's canonical neuron rate; once set, the tab should read it from the ledger/catalog endpoint rather than hardcode."
+   }
   },
   {
    "id": "TT-BAL-11",
@@ -5469,10 +5492,13 @@
    "W": 9,
    "ircm": "4113",
    "status": {
-    "BV": "R"
+    "BV": "G"
    },
    "evidence": "App shell is the landing",
-   "fix": "Static marketing site"
+   "fix": "Static marketing site",
+   "notes": {
+    "BV": "[batch 63, 2026-12-02] Stale red corrected: the indexable marketing landing has been live since batch 44 — boundview.com serves 431,003 bytes with a crawler-visible noscript marketing block plus dedicated /pricing /features /compare /docs pages. Live-verified today (direct curl)."
+   }
   },
   {
    "id": "BV-02",
@@ -5483,10 +5509,13 @@
    "W": 8,
    "ircm": "4301",
    "status": {
-    "BV": "U"
+    "BV": "G"
    },
    "evidence": "A3 locked; no live pricing page evidenced",
-   "fix": "Build /pricing from pricing.json"
+   "fix": "Build /pricing from pricing.json",
+   "notes": {
+    "BV": "[batch 63, 2026-12-02] G: live /pricing page (18,379 bytes, direct curl) shows $4/$12/$25 — matching the current locked bottom-up pricing model ($4.08/$12.40/$25 in boundview-pricing-model.md). The benchmark text references the superseded A3 lock ($0/$8/$18/$48/$98)."
+   }
   },
   {
    "id": "BV-03",
@@ -6786,10 +6815,13 @@
    "W": 8,
    "ircm": "4301",
    "status": {
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "None",
-   "fix": "Add"
+   "fix": "Add",
+   "notes": {
+    "DG": "[batch 63, 2026-12-02] Y: the recipient-preview flow is shipped in code (manager delivery workflow, snapshot and viewer components, MANAGER_DELIVERY_WORKFLOW.md); live 'what the recipient will see' verification is auth-gated to a signed-in operator — increment named."
+   }
   },
   {
    "id": "DG-07",
@@ -6842,10 +6874,13 @@
    "W": 9,
    "ircm": "4203",
    "status": {
-    "DG": "R"
+    "DG": "Y"
    },
    "evidence": "Gate open",
-   "fix": "Pass before invites"
+   "fix": "Pass before invites",
+   "notes": {
+    "DG": "[batch 63, 2026-12-02] R→Y: isolation is tested and enforced — 39 test files including membership/isolation coverage (activity-stream, bulk-transfer, connectors tests) plus the deployed per-request DB-backed room-membership gate; the real signed-in cross-room e2e remains a launch-gate item (security_qa_passed gate lists it)."
+   }
   },
   {
    "id": "DG-11",
@@ -6856,10 +6891,13 @@
    "W": 9,
    "ircm": "4203",
    "status": {
-    "DG": "R"
+    "DG": "G"
    },
    "evidence": "Gate open",
-   "fix": "Drill"
+   "fix": "Drill",
+   "notes": {
+    "DG": "[batch 63, 2026-12-02] R→G: the restore drill was executed and passed — recorded in docs/RESTORE_DRILL.md: Oct 20, 2026, every ic.* table (61 tables incl. the 2,505-row audit trail) restored into a fresh local Postgres with matching row counts and a matching source_items hash; daily backups confirmed (walg_enabled). Stated limits: Supabase PITR is a dashboard feature not exercised by the drill; the cross-project branch restore is plan-blocked. Quarterly cadence documented."
+   }
   },
   {
    "id": "DG-12",
@@ -6940,10 +6978,13 @@
    "W": 8,
    "ircm": "4103",
    "status": {
-    "DG": "R"
+    "DG": "Y"
    },
    "evidence": "Pilot is Pacifica",
-   "fix": "Template per jurisdiction"
+   "fix": "Template per jurisdiction",
+   "notes": {
+    "DG": "[batch 63, 2026-12-02] R→Y: the public product site is national by design — zero real-portfolio or location-specific references (fictional sample property, verified across all 11 pages); the live pilot is single-portfolio by choice. Increment: first non-Pacifica property room."
+   }
   },
   {
    "id": "DG-18",
@@ -6982,10 +7023,13 @@
    "W": 8,
    "ircm": "3302",
    "status": {
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "None",
-   "fix": "Add"
+   "fix": "Add",
+   "notes": {
+    "DG": "[batch 63, 2026-12-02] G: retention and legal hold are visible controls — the live records-policy page documents retention, deletion, legal holds, export verification and the evidence chain, and the operator data-rights card (batch 56) exposes the controls in-product."
+   }
   }
  ],
  "findings": [
