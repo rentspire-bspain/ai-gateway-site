@@ -194,7 +194,7 @@ module.exports = async (req, res) => {
       // the SPA shell paints via JS; non-JS clients (and plain crawlers) still get the
       // value prop and the static page set from the raw HTML.
       const seoBlock = `<noscript><div id="seo-prerender"><h2>BoundView — AI research with sources, powered by open-weight models</h2>
-<p>Every answer carries its citations. Daily verified activity earns Neurons — earn-only credits that power bonus AI usage (never purchasable, never cash-out).</p>
+<p>Every answer carries its citations. Live answers serve every U.S. state and beyond — no single-market lens. Daily verified activity earns Neurons — earn-only credits that power bonus AI usage (never purchasable, never cash-out).</p>
 <ul>
 <li><a href="/pricing">Pricing — Core $8/mo, Max $50/mo, Team $20/seat</a></li>
 <li><a href="/features">Features — answers with sources, open-weight routing, Neurons, research tooling</a></li>
