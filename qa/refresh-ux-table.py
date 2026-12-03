@@ -53,17 +53,27 @@ def main():
         # Two row layouts:
         # portfolio (U-*): | ID | check | benchmark | W·IRCM | 7 app icons | evidence | fix |
         # app-specific:     | ID | app | check | benchmark | W·IRCM | icon | evidence | fix |
+        def strike(text, on):
+            """Owner standing directive: fully-green rows are struck through (done at a glance)."""
+            t = text.strip()
+            core = t[2:-2] if t.startswith("~~") and t.endswith("~~") else t
+            return ("~~" + core + "~~") if on else core
+
         if len(cells) >= 13 and it["id"].startswith("U-"):
             for j, app in enumerate(APPS):
                 st = it["status"].get(app, "-")
                 cells[4 + j] = ICON.get(st, "—")
             cells[11] = evidence_rollup(it, cells[11])
+            all_green = all(it["status"].get(a, "-") in ("G", "-") for a in APPS)
+            cells[1] = strike(cells[1], all_green)
         elif len(cells) >= 8:
             app = next(iter(it["status"]))
             st = it["status"].get(app, "-")
             cells[5] = ICON.get(st, "—")
             if it.get("notes"):
                 cells[6] = evidence_rollup(it, cells[6])
+            all_green = all(v in ("G", "-") for v in it["status"].values())
+            cells[2] = strike(cells[2], all_green)
         else:
             continue
         new = " | ".join(cells)

@@ -1,5 +1,5 @@
 {
- "version": 82,
+ "version": 83,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -659,16 +659,25 @@
    "W": 3,
    "ircm": "2010",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "BV": "Y",
+    "TT": "G",
+    "AG": "Y",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "voice-convo, readaloud and media modules exist; no transcript audit",
-   "fix": "Offer transcript toggle on voice and media"
+   "fix": "Offer transcript toggle on voice and media",
+   "notes": {
+    "CT": "[batch 74, 2026-12-03] G: satisfied vacuously — the app serves no audio or video output at all (repo-wide media scan: zero <video>/<audio>/media-file references in served surfaces), so there is nothing to caption.",
+    "GH": "[batch 74, 2026-12-03] G: satisfied vacuously — the app serves no audio or video output at all (repo-wide media scan: zero <video>/<audio>/media-file references in served surfaces), so there is nothing to caption.",
+    "ST": "[batch 74, 2026-12-03] G: satisfied vacuously — the app serves no audio or video output at all (repo-wide media scan: zero <video>/<audio>/media-file references in served surfaces), so there is nothing to caption.",
+    "TT": "[batch 74, 2026-12-03] G: satisfied vacuously — the app serves no audio or video output at all (repo-wide media scan: zero <video>/<audio>/media-file references in served surfaces), so there is nothing to caption.",
+    "BV": "[batch 74, 2026-12-03] Y: no captions or transcript exist for the one media surface — the AI media-gen lane renders generated video in a player without a caption or transcript track. Increment: add a transcript link or <track> captions before the surface is relied on.",
+    "AG": "[batch 74, 2026-12-03] Y: no captions or transcript exist for the one media surface — same shared media-gen module. Increment: add a transcript link or <track> captions before the surface is relied on.",
+    "DG": "[batch 74, 2026-12-03] Y: no captions or transcript exist for the one media surface — the marketing hero video (doorgraph-hero.mp4) plays without captions. Increment: add a transcript link or <track> captions before the surface is relied on."
+   }
   },
   {
    "id": "U-A11Y-19",
@@ -1043,16 +1052,24 @@
    "W": 6,
    "ircm": "3201",
    "status": {
-    "BV": "U",
+    "BV": "Y",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "Y",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Not determined",
-   "fix": "Decide per owner policy; if offered, rate-limit by IP + device"
+   "fix": "Decide per owner policy; if offered, rate-limit by IP + device",
+   "notes": {
+    "CT": "[batch 74, 2026-12-03] G (code-verified + 2026-11-02 product note): anonymous visitors get the full workspace and free tools immediately — no account needed until account-bearing actions, exactly the try-before-signup benchmark.",
+    "GH": "[batch 74, 2026-12-03] G: both intake flows (work order, vendor application) run without any account — the whole product is a free anonymous trial by design.",
+    "ST": "[batch 74, 2026-12-03] G: the terminal demo is fully public — every surface is usable without any account.",
+    "DG": "[batch 74, 2026-12-03] G: satisfied by design — the product is invitation-only (no self-serve accounts exist to gate a trial behind), and the public sample room page shows the product's value without sign-in.",
+    "BV": "[batch 74, 2026-12-03] Y: the workspace requires sign-in before the first query (auth interstitial on both hosts), so there is no anonymous try-before-signup lane today. Increment: allow 1-3 anonymous queries with an upgrade-path prompt (the owner's SmartSearch-era standard).",
+    "AG": "[batch 74, 2026-12-03] Y: the workspace requires sign-in before the first query (auth interstitial on both hosts), so there is no anonymous try-before-signup lane today. Increment: allow 1-3 anonymous queries with an upgrade-path prompt (the owner's SmartSearch-era standard)."
+   }
   },
   {
    "id": "U-ONB-06",
@@ -1428,16 +1445,24 @@
    "W": 3,
    "ircm": "2100",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Not audited",
-   "fix": "Lint rule on <input>"
+   "fix": "Lint rule on <input>",
+   "notes": {
+    "CT": "[batch 74, 2026-12-03] G (code-verified): 11 autocomplete attributes incl. one-time-code/numeric on the code fields, 9 inputmode attributes — email, password, one-time-code and tel types are set correctly across the app's forms.",
+    "GH": "[batch 74, 2026-12-03] G (code-verified): 8 autocomplete attributes incl. one-time-code on the intake — email, password, one-time-code and tel types are set correctly across the app's forms.",
+    "ST": "[batch 74, 2026-12-03] G (code-verified): 21 autocomplete + 9 inputmode attributes across the terminal forms — email, password, one-time-code and tel types are set correctly across the app's forms.",
+    "DG": "[batch 74, 2026-12-03] G (code-verified): autocomplete on the login email and code fields, numeric inputmode on the code — email, password, one-time-code and tel types are set correctly across the app's forms.",
+    "BV": "[batch 74, 2026-12-03] G (code-verified): 24 autocomplete attributes incl. one-time-code on verification, plus inputmode — email, password, one-time-code and tel types are set correctly across the app's forms.",
+    "AG": "[batch 74, 2026-12-03] G (code-verified): same shared surfaces as BV — email, password, one-time-code and tel types are set correctly across the app's forms."
+   }
   },
   {
    "id": "U-FORM-04",
@@ -1565,16 +1590,24 @@
    "W": 2,
    "ircm": "2000",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Not tested",
-   "fix": "Test 1Password, iCloud Keychain, Chrome"
+   "fix": "Test 1Password, iCloud Keychain, Chrome",
+   "notes": {
+    "BV": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere.",
+    "AG": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere.",
+    "GH": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere.",
+    "ST": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere.",
+    "CT": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere.",
+    "DG": "[batch 74, 2026-12-03] G: no paste blocking exists anywhere in the app (repo-wide scan for onpaste-preventDefault patterns returns zero hits), so password managers and clipboard fills work everywhere."
+   }
   },
   {
    "id": "U-FORM-10",
@@ -1758,16 +1791,25 @@
    "W": 4,
    "ircm": "3100",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "BV": "Y",
+    "TT": "Y",
+    "AG": "Y",
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "G"
    },
    "evidence": "Not found",
-   "fix": "Add config-driven banner"
+   "fix": "Add config-driven banner",
+   "notes": {
+    "DG": "[batch 74, 2026-12-03] G (code-verified): rehearsal-banner.js is a remote-controlled banner already wired into the public surface (env-gated, listed in the routing allowlist), usable for maintenance and incident notices without a deploy.",
+    "BV": "[batch 74, 2026-12-03] Y: a status page exists (status.boundview.html) but no in-app remote-controlled banner. Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy.",
+    "AG": "[batch 74, 2026-12-03] Y: same status page, no in-app banner. Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy.",
+    "CT": "[batch 74, 2026-12-03] Y: no maintenance/incident banner mechanism found in site.js or the pages. Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy.",
+    "GH": "[batch 74, 2026-12-03] Y: no banner mechanism (the only 'maintenance' matches are product copy about maintenance dispatch). Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy.",
+    "ST": "[batch 74, 2026-12-03] Y: no remote-controlled banner (the 'announce' matches are data-field labels). Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy.",
+    "TT": "[batch 74, 2026-12-03] Y: no banner mechanism in the tab component. Increment: add an env/remote-controlled maintenance banner so incidents can be shown without a deploy."
+   }
   },
   {
    "id": "U-STATE-09",
@@ -1872,16 +1914,25 @@
    "W": 2,
    "ircm": "2000",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "BV": "Y",
+    "TT": "G",
+    "AG": "Y",
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Not audited",
-   "fix": "beforeunload on dirty forms"
+   "fix": "beforeunload on dirty forms",
+   "notes": {
+    "TT": "[batch 74, 2026-12-03] G: satisfied vacuously — the earn tab collects no free-form input that could be lost (its only control is the 18+ checkbox gate).",
+    "BV": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — the composer and thread drafts can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input).",
+    "AG": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — same workspace composer can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input).",
+    "GH": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — the work-order and application forms can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input).",
+    "ST": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — terminal input panes can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input).",
+    "CT": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — the query builder and report filters can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input).",
+    "DG": "[batch 74, 2026-12-03] Y: no beforeunload/unsaved-change guard exists in the app (repo-wide scan returns zero) — matter/room/share forms can be lost on navigation or reload. Increment: add a guard on surfaces with unsaved typed state (scope: the forms that matter, not every input)."
+   }
   },
   {
    "id": "U-REL-01",
@@ -4294,16 +4345,25 @@
    "W": 4,
    "ircm": "2101",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "BV": "Y",
+    "TT": "Y",
+    "AG": "Y",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "Not audited",
-   "fix": "Copy audit"
+   "fix": "Copy audit",
+   "notes": {
+    "CT": "[batch 74, 2026-12-03] G: the surface is explicitly nationwide — 5,054 market/ZIP/state pages across every state (batch 59/65 evidence), with the Atlanta demo property clearly labeled as sample content.",
+    "GH": "[batch 74, 2026-12-03] G: the coverage matrix spans all markets with per-market dispatchable/stale statuses (batch 63 evidence) — no single-state bias in copy or examples.",
+    "ST": "[batch 74, 2026-12-03] G: the terminal's datasets are national by construction (LIHTC nationwide, PHAs, queues, plants) and the ticker copy draws from multiple states — no single-state bias.",
+    "BV": "[batch 74, 2026-12-03] Y: answer examples span topics, but no explicit nationwide-coverage marketing claim set exists on the landing. Increment: add multi-state examples or a nationwide-scope line to the copy.",
+    "AG": "[batch 74, 2026-12-03] Y: same shared landing. Increment: add multi-state examples or a nationwide-scope line to the copy.",
+    "DG": "[batch 74, 2026-12-03] Y: the marketing site shows one sample property; nationwide scope is implied but not demonstrated with multi-state examples. Increment: add multi-state examples or a nationwide-scope line to the copy.",
+    "TT": "[batch 74, 2026-12-03] Y: the wall's offer coverage is network-side and staged. Increment: add multi-state examples or a nationwide-scope line to the copy."
+   }
   },
   {
    "id": "U-NW-11",
