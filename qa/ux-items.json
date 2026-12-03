@@ -1,5 +1,5 @@
 {
- "version": 83,
+ "version": 84,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1052,9 +1052,9 @@
    "W": 6,
    "ircm": "3201",
    "status": {
-    "BV": "Y",
+    "BV": "G",
     "TT": "-",
-    "AG": "Y",
+    "AG": "G",
     "GH": "G",
     "ST": "G",
     "CT": "G",
@@ -1067,8 +1067,8 @@
     "GH": "[batch 74, 2026-12-03] G: both intake flows (work order, vendor application) run without any account — the whole product is a free anonymous trial by design.",
     "ST": "[batch 74, 2026-12-03] G: the terminal demo is fully public — every surface is usable without any account.",
     "DG": "[batch 74, 2026-12-03] G: satisfied by design — the product is invitation-only (no self-serve accounts exist to gate a trial behind), and the public sample room page shows the product's value without sign-in.",
-    "BV": "[batch 74, 2026-12-03] Y: the workspace requires sign-in before the first query (auth interstitial on both hosts), so there is no anonymous try-before-signup lane today. Increment: allow 1-3 anonymous queries with an upgrade-path prompt (the owner's SmartSearch-era standard).",
-    "AG": "[batch 74, 2026-12-03] Y: the workspace requires sign-in before the first query (auth interstitial on both hosts), so there is no anonymous try-before-signup lane today. Increment: allow 1-3 anonymous queries with an upgrade-path prompt (the owner's SmartSearch-era standard)."
+    "BV": "[batch 75, 2026-12-03] G (upgraded from Y — the batch-74 note was stale against the code): an anonymous search lane exists and is live — the v414 owner directive ('allow for searches to occur without an account sign-up... unlimited... track the IP') ships a quiet account-free entry under the auth buttons (anonEntry, live-verified in the served boundview.com HTML), guest asks send without an Authorization header, the gateway enforces per-IP daily rate limits and IP-logs anonymous searches (analytics_events.anon_search), threads roll into the account the visitor later creates, and gated features prompt sign-in honestly ('Create a free account or sign in — it takes seconds and search stays free.'). This exceeds the 1-3 anonymous queries benchmark by owner decision.",
+    "AG": "[batch 75, 2026-12-03] G (upgraded from Y — the batch-74 note was stale against the code): an anonymous search lane exists and is live — the v414 owner directive ('allow for searches to occur without an account sign-up... unlimited... track the IP') ships a quiet account-free entry under the auth buttons (anonEntry, live-verified in the served ai.spaincos.com HTML), guest asks send without an Authorization header, the gateway enforces per-IP daily rate limits and IP-logs anonymous searches (analytics_events.anon_search), threads roll into the account the visitor later creates, and gated features prompt sign-in honestly ('Create a free account or sign in — it takes seconds and search stays free.'). This exceeds the 1-3 anonymous queries benchmark by owner decision."
    }
   },
   {
@@ -3075,13 +3075,19 @@
     "BV": "Y",
     "TT": "U",
     "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "2026-11-24: the public policy discloses service-provider categories (hosting, email delivery, model providers) and names the ad-network partner (Adscend) — but a full named sub-processor list + DPA remains pending for G.",
-   "fix": "Publish list; DPA pack"
+   "fix": "Publish list; DPA pack",
+   "notes": {
+    "CT": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
+    "DG": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
+    "GH": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
+    "ST": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe)."
+   }
   },
   {
    "id": "U-TRU-17",
@@ -4345,9 +4351,9 @@
    "W": 4,
    "ircm": "2101",
    "status": {
-    "BV": "Y",
+    "BV": "G",
     "TT": "Y",
-    "AG": "Y",
+    "AG": "G",
     "GH": "G",
     "ST": "G",
     "CT": "G",
@@ -4359,8 +4365,8 @@
     "CT": "[batch 74, 2026-12-03] G: the surface is explicitly nationwide — 5,054 market/ZIP/state pages across every state (batch 59/65 evidence), with the Atlanta demo property clearly labeled as sample content.",
     "GH": "[batch 74, 2026-12-03] G: the coverage matrix spans all markets with per-market dispatchable/stale statuses (batch 63 evidence) — no single-state bias in copy or examples.",
     "ST": "[batch 74, 2026-12-03] G: the terminal's datasets are national by construction (LIHTC nationwide, PHAs, queues, plants) and the ticker copy draws from multiple states — no single-state bias.",
-    "BV": "[batch 74, 2026-12-03] Y: answer examples span topics, but no explicit nationwide-coverage marketing claim set exists on the landing. Increment: add multi-state examples or a nationwide-scope line to the copy.",
-    "AG": "[batch 74, 2026-12-03] Y: same shared landing. Increment: add multi-state examples or a nationwide-scope line to the copy.",
+    "BV": "[batch 75, 2026-12-03] G (upgraded from Y — the increment is closed): the landing hero and the crawler-visible SEO prerender now state the nationwide scope explicitly — 'Live cited answers — serving every U.S. state and beyond, no single-market lens' (PR #1304, deploy dpl_8WeGuLz, live-verified twice in the served boundview.com HTML: the hero subtitle and the noscript SEO block). The example prompts carry no state bias.",
+    "AG": "[batch 75, 2026-12-03] G (upgraded from Y — the increment is closed): the landing hero and the crawler-visible SEO prerender now state the nationwide scope explicitly — 'Live cited answers — serving every U.S. state and beyond, no single-market lens' (PR #1304, deploy dpl_8WeGuLz, live-verified twice in the served ai.spaincos.com HTML: the hero subtitle and the noscript SEO block). The example prompts carry no state bias.",
     "DG": "[batch 74, 2026-12-03] Y: the marketing site shows one sample property; nationwide scope is implied but not demonstrated with multi-state examples. Increment: add multi-state examples or a nationwide-scope line to the copy.",
     "TT": "[batch 74, 2026-12-03] Y: the wall's offer coverage is network-side and staged. Increment: add multi-state examples or a nationwide-scope line to the copy."
    }
