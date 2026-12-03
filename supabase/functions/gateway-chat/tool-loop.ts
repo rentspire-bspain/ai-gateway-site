@@ -3311,6 +3311,9 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     const budget = Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS;
     const deadline = Date.now() + budget;
     const toolDefs = buildToolDefs(args.ctx);
+    // A2 DEBUG (temporary, owner E2E verification): surface exactly what the loop was offered
+    // so a narrated "tool not available" can be distinguished from a real offer gap.
+    (result as any).debug = { userToken: !!args.ctx.userToken, defCount: toolDefs.length, hasAgentAction: toolDefs.some((d: any) => d?.function?.name === "agent_action") };
     const emit = (e: ToolProgressEvent) => { try { args.onProgress?.(e); } catch { /* progress must never break the loop */ } };
     const reuseFinal = args.reuseFinal !== false;
     const nowIso = new Date().toISOString();
