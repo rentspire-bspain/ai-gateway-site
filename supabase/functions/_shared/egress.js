@@ -114,6 +114,7 @@ export function allowedTools({ isAdmin = false, isFleet = false, repoPrEnabled =
   if (mcpTools) for (const n of ["mcp_list_servers", "mcp_list_tools", "mcp_call_tool"]) t.add(n);   // v170 MCP: user's registered MCP servers, only on explicit MCP/tools intent
   if (isAdmin) t.add("query_comptrove");
   t.add("apify_call");   // v243 (owner directive 2026-11-16): Apify runs SERVER-SIDE via the Spain Runner proxy — every signed-in session may list datasets/actors and pull dataset items; actor runs are admin-gated inside the tool
+  t.add("agent_action"); // A2 agentic lane (PR #1279 scope): the agent_session action protocol — persistent workspaces + sandboxed execution on the Spain Runner, for signed-in sessions (the tool itself requires a JWT)
   if (isAdmin || isFleet) for (const n of ["run_runner_job", "runner_job_status"]) t.add(n);   // v175: Spain Runner execution — admin or fleet account, always offered (the "no execution tool" gap)
   if (isAdmin) t.add("github_write");   // v175: GitHub writes (branch/commit/PR/comment/issue — never merge)
   if (isAdmin && repoPrEnabled) t.add("propose_patch");
