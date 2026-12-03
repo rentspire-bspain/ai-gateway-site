@@ -232,7 +232,10 @@ export function looksToolWorthy(query: string, intent: { needs_search?: boolean;
     // v175: explicit tool calls and file deliverables always qualify — "use create_file
     // to build an xlsx" was classified "simple intent" and the loop skipped, so the model
     // answered with a markdown table and NO file (owner-reported 2026-11-12).
-    /\b(use|run|call|invoke) (the )?(create_file|read_document|platform_status|run_python|browser_step|ask_user|web_search|fetch_page|fetch_asset|dispatch_fleet|query_comptrove)\b/i.test(q) ||
+    /\b(use|run|call|invoke) (the )?(create_file|read_document|platform_status|run_python|browser_step|ask_user|web_search|fetch_page|fetch_asset|dispatch_fleet|query_comptrove|agent_action|apify_call)\b/i.test(q) ||
+    // A2: agent-lane asks (reverse-engineer / enumerate / inventory / marketplace scraping) are ALWAYS
+    // tool-worthy — the model must chain agent_action instead of declaring the task impossible.
+    /\b(agent_action|agent session|reverse[- ]engineer|enumerat\w+ (the )?(full |complete )?(inventory|catalog|marketplace|templates?|apps?)|full inventory|scrape (the )?(full |entire )?\w+)\b/i.test(q) ||
     /\b(create|build|make|generate|export|save) (an? |the )?(xlsx|excel|spreadsheet|docx|word doc|pdf|csv|file|report|document|deliverable)\b/i.test(q) ||
     /\b(xlsx|docx|pdf|spreadsheet)\b/i.test(q) ||
     // v220 (2026-11-14, owner-observed defect): webapp asks ALWAYS run the tool loop. The
