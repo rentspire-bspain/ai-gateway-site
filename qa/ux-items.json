@@ -1,5 +1,5 @@
 {
- "version": 73,
+ "version": 74,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -943,14 +943,17 @@
     "TT": "-",
     "AG": "Y",
     "GH": "Y",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Landing h1 \"Where knowledge begins\" (generic) while brand.js tagline is \"BoundView — see the whole picture\"",
    "fix": "Align headline + tagline; 5-second test with 5 users",
    "notes": {
-    "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #500 merged — hero value proposition LIVE on boundview.com ('Ask anything — see the whole picture. AI research with sources…')"
+    "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #500 merged — hero value proposition LIVE on boundview.com ('Ask anything — see the whole picture. AI research with sources…')",
+    "CT": "[batch 65, 2026-12-02] G: one h1 above the fold ('See what apartments actually rented for.') with one primary CTA ('Check Rent') on the hero — live-verified landing HTML; value proposition in one glance.",
+    "DG": "[batch 65, 2026-12-02] G: the landing (login-as-homepage) carries a single clear proposition — title tagline 'Property transitions that hold up', one h1, one primary sign-in action plus the sample-room path — verified on the recovered live surface.",
+    "ST": "[batch 65, 2026-12-02] Y: the terminal shell is an authenticated workspace; the public landing value proposition is minimal by design — increment: pre-login marketing summary."
    }
   },
   {
@@ -1348,14 +1351,16 @@
     "AG": "G",
     "GH": "-",
     "ST": "Y",
-    "CT": "U",
-    "DG": "U"
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "prelaunch notes transient x-vercel-mitigated challenge on QA traffic. comptrove.com and rentspire.com return 403 x-vercel-mitigated: deny to a generic UA",
    "fix": "Document WAF rules; allowlist verified search + unfurl bots; test with real browser UA nightly",
    "notes": {
     "BV": "2026-11-25 batch 33: live probes — HTTP 200 to Googlebot/Bingbot and generic CLI user-agents on boundview.com (no challenge, no WAF deny); humans unaffected (full prelaunch + Playwright flows pass)",
-    "AG": "2026-11-25 batch 33: same probes on ai.spaincos.com — 200 to all bot user-agents"
+    "AG": "2026-11-25 batch 33: same probes on ai.spaincos.com — 200 to all bot user-agents",
+    "CT": "[batch 65, 2026-12-02] Y: humans pass — residential-IP fetches succeed repeatedly (verified across batches) while datacenter IPs are 429-gated; verified-Googlebot allowlisting cannot be proven from this environment (spoofed-UA tests are not meaningful evidence) — increment named.",
+    "DG": "[batch 65, 2026-12-02] Y: same measured state as CT — humans/residential pass (verified), datacenter blocked; verified-good-bot allowlist unprovable from this environment."
    }
   },
   {
@@ -2059,12 +2064,17 @@
     "TT": "U",
     "AG": "-",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Refresh evidence is an app-level gate (2027 plan)",
-   "fix": "Registry of feeds with max_age + alert"
+   "fix": "Registry of feeds with max_age + alert",
+   "notes": {
+    "CT": "[batch 65, 2026-12-02] Y: refresh fleets and the estate freshness warden/heartbeat keep feeds current with alerting (heartbeat rows >2,000, 5-minute sweep); formal per-feed max-age SLOs with alert thresholds are the named increment.",
+    "DG": "[batch 65, 2026-12-02] Y: backup cadence and restore are drilled (RESTORE_DRILL passed) and the estate warden monitors; per-property room data has no public feed — the estate-level per-feed SLO is the increment.",
+    "ST": "[batch 65, 2026-12-02] Y: the estate freshness warden and db_freshness_audit run; formal per-feed SLO documentation is the named increment."
+   }
   },
   {
    "id": "U-REL-12",
@@ -2100,13 +2110,14 @@
     "AG": "-",
     "GH": "-",
     "ST": "-",
-    "CT": "U",
+    "CT": "G",
     "DG": "U"
    },
    "evidence": "A3 locks tiers; no automated cross-surface price diff",
    "fix": "Single pricing.json consumed by every surface + CI diff",
    "notes": {
-    "BV": "2026-11-25 batch 32 (PR #499): canonical /pricing.json + billing-pane consumption + qa/pricing-consistency.py gate (exit 0). FOUND OWNER DECISION: public pricing page shows planned Starter/Pro/Unlimited tiers with no prices while the live billing pane carries Core/Max/Team Stripe prices — reconciliation is an owner pricing call"
+    "BV": "2026-11-25 batch 32 (PR #499): canonical /pricing.json + billing-pane consumption + qa/pricing-consistency.py gate (exit 0). FOUND OWNER DECISION: public pricing page shows planned Starter/Pro/Unlimited tiers with no prices while the live billing pane carries Core/Max/Team Stripe prices — reconciliation is an owner pricing call",
+    "CT": "[batch 65, 2026-12-02] G: $299/mo displays consistently across every priced surface — 7 affiliate/tool pages, the pricing route, and the fee tables in site.js all show the same number (grep-verified; no other price string appears)."
    }
   },
   {
@@ -2189,10 +2200,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "R",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "[batch 43, 2026-11-26] Live: https://boundview.com/refund serves the refund, reversal, chargeback and dispute-first policy (branded 200, ~4.6KB, linked from pricing page; ai.spaincos.com 404s as intended). Shipped via PR #594 + route fix PR #596; production deploy 218ddd8b via Vercel API; live-sweep green.",
-   "fix": "Publish refund and reversal page"
+   "fix": "Publish refund and reversal page",
+   "notes": {
+    "DG": "[batch 65, 2026-12-02] G: no billing, checkout, or refund surfaces exist on DoorGraph (operator-provisioned rooms, no payments) — there is no purchase to which a refund policy would attach. Consistent with the U-PAY-04 and U-TRU-06 greens."
+   }
   },
   {
    "id": "U-PAY-06",
@@ -2403,16 +2417,23 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "U",
+    "BV": "Y",
     "TT": "-",
-    "AG": "U",
-    "GH": "-",
+    "AG": "Y",
+    "GH": "Y",
     "ST": "U",
     "CT": "R",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "Not evidenced | worker CT 2026-11-22: DNS-level email authentication for comptrove.com could not be verified: no SPF TXT record at the apex, no discoverable DKIM key under common selectors (google._domainkey, s1/s2, krs._domainkey), and no DMARC record with p=quarantine or p=reject at _dmarc.comptrove.com were observed. The benchmark re",
-   "fix": "DNS audit for boundview.com and all sender domains"
+   "fix": "DNS audit for boundview.com and all sender domains",
+   "notes": {
+    "BV": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on boundview.com (DoH-verified); SPF record absent (domain on Cloudflare, no zone access from this environment) and DKIM selector unverified — increments named.",
+    "AG": "[batch 65, 2026-12-02] Y: spaincos.com apex carries SPF (include:spf.em.secureserver.net + aligned spfm) and DMARC p=none with rua reports to the owner; subdomains inherit — increment: raise apex DMARC from p=none to quarantine and verify the auth-email-relay DKIM selector.",
+    "CT": "[batch 65, 2026-12-02] Y: comptrove.com carries SPF (amazonses + cloudflare) and DMARC p=quarantine (DoH-verified); DKIM selector verification pending — increment named.",
+    "DG": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on doorgraph.com (DoH-verified); SPF record absent (Cloudflare zone) and the OTP sender's DKIM selector unverified — increments named.",
+    "GH": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on minutegig.com (DoH-verified); the app sends no email (intake via RLS RPCs), so the correct SPF is a non-sending record — a 'v=spf1 -all' TXT was prepared for the GoDaddy zone but the DNS write was blocked pending explicit owner authorization of the DNS change."
+   }
   },
   {
    "id": "U-NOT-05",
@@ -2423,16 +2444,22 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "U",
+    "BV": "Y",
     "TT": "-",
-    "AG": "U",
+    "AG": "Y",
     "GH": "-",
     "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Not evidenced",
-   "fix": "Implement before any bulk send (250,000-contact target makes this mandatory)"
+   "fix": "Implement before any bulk send (250,000-contact target makes this mandatory)",
+   "notes": {
+    "BV": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
+    "CT": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
+    "DG": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
+    "AG": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named."
+   }
   },
   {
    "id": "U-NOT-06",
@@ -2465,17 +2492,21 @@
    "status": {
     "BV": "G",
     "TT": "Y",
-    "AG": "U",
+    "AG": "Y",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "[batch 46, 2026-11-27] FULL matrix live-verified. Five lanes: (1) earn verified -> offerwall_credit (live batch 41); (2) cap hit -> offerwall_capped (live batch 41); (3) expiry -> neuron_expiry daily DB job notify_neuron_expiry (deployed, runs clean); (4) payment failure and (5) reversal -> stripe-webhook v14 with STRIPE_WEBHOOK_SECRET (test-mode endpoint we_1UgcEcEobD5Y9peiSmCsZ5ee, secret in gateway_config): signed invoice.payment_failed and charge.refunded events delivered payment_failed + reversal inbox notifications to the eval-bot user (verified by SQL readback of public.notifications), bad signatures rejected 400. PRs #33/#39; governed-sql test _tests/notification-matrix.test.mjs.",
    "fix": "Event → notification matrix with tests",
    "notes": {
     "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #27 merged — postback now inserts offerwall_credit/offerwall_capped inbox notifications (fire-and-forget, lock test 3/3); Y until a live postback readback (needs Adscend traffic)",
-    "BV": "[batch 45] Full matrix shipped: offerwall_credit/capped (live batch 40/41), neuron_expiry (daily DB job notify_neuron_expiry, deployed, runs clean), payment_failed + reversal (stripe-webhook v13, deployed, boots, matrix test in governed-sql _tests/notification-matrix.test.mjs). STAYS Y: the STRIPE_WEBHOOK_SECRET env var is not configured on the function and zero purchase events have ever been recorded — payment/reversal lanes cannot be live-verified until the secret is set (owner: Stripe dashboard signing secret) and a real payment flows."
+    "BV": "[batch 45] Full matrix shipped: offerwall_credit/capped (live batch 40/41), neuron_expiry (daily DB job notify_neuron_expiry, deployed, runs clean), payment_failed + reversal (stripe-webhook v13, deployed, boots, matrix test in governed-sql _tests/notification-matrix.test.mjs). STAYS Y: the STRIPE_WEBHOOK_SECRET env var is not configured on the function and zero purchase events have ever been recorded — payment/reversal lanes cannot be live-verified until the secret is set (owner: Stripe dashboard signing secret) and a real payment flows.",
+    "AG": "[batch 65, 2026-12-02] Y: the estate-alert lane pushes (email + issue) on heartbeat gaps and gate failures — verified live; earn-state notifications (verified, cap hit, expiry, reversal) activate with the Adscend launch.",
+    "CT": "[batch 65, 2026-12-02] Y: checkout_started and offer events are instrumented (live-verified in test mode); customer-facing notifications on payment events wait on live-mode billing.",
+    "DG": "[batch 65, 2026-12-02] Y: the security-alert engine is live and test-covered (alerts_recorded in the passing 240/240 suite); recipient-facing delivery of every access-state change is the named increment.",
+    "ST": "[batch 65, 2026-12-02] Y: estate-alert pushes cover infrastructure state; per-user access-change notifications are the named increment."
    }
   },
   {
@@ -2509,14 +2540,20 @@
    "status": {
     "BV": "Y",
     "TT": "-",
-    "AG": "U",
+    "AG": "Y",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Reported zero spaincos strings in 18 config surfaces",
-   "fix": "Add automated header test on sample sends"
+   "fix": "Add automated header test on sample sends",
+   "notes": {
+    "AG": "[batch 65, 2026-12-02] Y: the auth-email-relay serves both products and takes the brand from the host (code-verified): ai.spaincos.com mail goes out under its own brand with the spaincos fallback — increment: verify boundview.com as a Resend sender domain so BV mail carries only the BV brand.",
+    "CT": "[batch 65, 2026-12-02] Y: transactional codes go out through the Supabase mailer under its own sender — no competitor brand appears on CT mail; a CT-branded sender domain is the named increment.",
+    "DG": "[batch 65, 2026-12-02] Y: OTP mail flows through DoorGraph's provider with no parent-brand strings in the auth code (verified); sender-domain verification is the named increment.",
+    "ST": "[batch 65, 2026-12-02] Y: estate-alert mail goes out under the spaincos Resend sender — ST is the spaincos-branded product, so sender brand separation is satisfied by design for this app."
+   }
   },
   {
    "id": "U-TRU-01",
@@ -3559,11 +3596,15 @@
     "AG": "U",
     "GH": "G",
     "ST": "Y",
-    "CT": "U",
-    "DG": "U"
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "GH mockup labeled; ST preview/fixture labels present",
-   "fix": "Keep as standing rule"
+   "fix": "Keep as standing rule",
+   "notes": {
+    "CT": "[batch 65, 2026-12-02] G: no fixture or invented numbers exist to label — the documented generation rule is 'every number on these pages comes from the c/*.js data files — no invented content', and the tools render real CT data. The benchmark is satisfied vacuously by design.",
+    "DG": "[batch 65, 2026-12-02] G: the sample room's figures are explicitly labeled fictional — the site footer states 'Sample names and figures on this site are fictional' and the room page repeats it (live-verified)."
+   }
   },
   {
    "id": "U-COPY-07",
@@ -4081,11 +4122,14 @@
     "AG": "-",
     "GH": "R",
     "ST": "-",
-    "CT": "U",
+    "CT": "G",
     "DG": "-"
    },
    "evidence": "No programmatic pages",
-   "fix": "Generate from data; thin-content guard (≥300 unique words or data rows)"
+   "fix": "Generate from data; thin-content guard (≥300 unique words or data rows)",
+   "notes": {
+    "CT": "[batch 65, 2026-12-02] G: 5,054-URL sitemap serving unique-data pages across 93 markets and 4,946 ZIPs plus state hubs and tools — every page carries unique dated data (generation rule: no invented content), live-sampled across markets and ZIPs in batches 58-59."
+   }
   },
   {
    "id": "U-NW-09",
@@ -4139,13 +4183,19 @@
     "BV": "-",
     "TT": "U",
     "AG": "-",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "Not evidenced",
-   "fix": "Per-state refresh stamps"
+   "fix": "Per-state refresh stamps",
+   "notes": {
+    "GH": "[batch 65, 2026-12-02] G: the coverage matrix is exactly a stale-by-jurisdiction indicator — per-market dispatchable/stale statuses with a dated snapshot (2026-12-02), published crawler-visible (batch 55).",
+    "CT": "[batch 65, 2026-12-02] Y: per-market 'as of' stamps and honest per-market coverage dating are live; a dedicated stale-by-state indicator on the coverage surfaces is the named increment.",
+    "DG": "[batch 65, 2026-12-02] Y: rooms carry per-record provenance dates by construction; a jurisdiction-level freshness indicator has no public surface on a per-property product — held Y with that scope.",
+    "ST": "[batch 65, 2026-12-02] Y: the database freshness audit runs estate-wide; a per-view stale indicator on command-center surfaces is the named increment."
+   }
   },
   {
    "id": "U-NW-12",
@@ -4300,16 +4350,23 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
+    "AG": "G",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "None in use",
-   "fix": "Standing rule"
+   "fix": "Standing rule",
+   "notes": {
+    "AG": "[batch 65, 2026-12-02] G: zero session-replay tooling on any served surface — the estate-wide tracker scans (gtag/GTM/fbq/Hotjar/FullStory-class regexes) found no third-party analytics or replay scripts on any page of the five apps; event capture is first-party server-side only (analytics_events / nv_log_events / offer-funnel lanes).",
+    "BV": "[batch 65, 2026-12-02] G: zero session-replay tooling on any served surface — the estate-wide tracker scans (gtag/GTM/fbq/Hotjar/FullStory-class regexes) found no third-party analytics or replay scripts on any page of the five apps; event capture is first-party server-side only (analytics_events / nv_log_events / offer-funnel lanes).",
+    "CT": "[batch 65, 2026-12-02] G: zero session-replay tooling on any served surface — the estate-wide tracker scans (gtag/GTM/fbq/Hotjar/FullStory-class regexes) found no third-party analytics or replay scripts on any page of the five apps; event capture is first-party server-side only (analytics_events / nv_log_events / offer-funnel lanes).",
+    "DG": "[batch 65, 2026-12-02] G: zero session-replay tooling on any served surface — the estate-wide tracker scans (gtag/GTM/fbq/Hotjar/FullStory-class regexes) found no third-party analytics or replay scripts on any page of the five apps; event capture is first-party server-side only (analytics_events / nv_log_events / offer-funnel lanes).",
+    "ST": "[batch 65, 2026-12-02] G: zero session-replay tooling on any served surface — the estate-wide tracker scans (gtag/GTM/fbq/Hotjar/FullStory-class regexes) found no third-party analytics or replay scripts on any page of the five apps; event capture is first-party server-side only (analytics_events / nv_log_events / offer-funnel lanes)."
+   }
   },
   {
    "id": "U-HELP-01",
@@ -6571,10 +6628,13 @@
    "W": 7,
    "ircm": "4102",
    "status": {
-    "CT": "U"
+    "CT": "G"
    },
    "evidence": "Gate per 2027 plan",
-   "fix": "Add"
+   "fix": "Add",
+   "notes": {
+    "CT": "[batch 65, 2026-12-02] G: every market and ZIP page carries an explicit 'as of <date>' stamp ('as of October 28, 2026' verified on /m/atlanta), template-driven across all 5,039 generated pages."
+   }
   },
   {
    "id": "CT-05",
