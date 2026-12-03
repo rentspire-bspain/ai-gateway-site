@@ -1,5 +1,5 @@
 {
- "version": 76,
+ "version": 77,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -2116,13 +2116,14 @@
     "GH": "-",
     "ST": "-",
     "CT": "G",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "A3 locks tiers; no automated cross-surface price diff",
    "fix": "Single pricing.json consumed by every surface + CI diff",
    "notes": {
     "BV": "2026-11-25 batch 32 (PR #499): canonical /pricing.json + billing-pane consumption + qa/pricing-consistency.py gate (exit 0). FOUND OWNER DECISION: public pricing page shows planned Starter/Pro/Unlimited tiers with no prices while the live billing pane carries Core/Max/Team Stripe prices — reconciliation is an owner pricing call",
-    "CT": "[batch 65, 2026-12-02] G: $299/mo displays consistently across every priced surface — 7 affiliate/tool pages, the pricing route, and the fee tables in site.js all show the same number (grep-verified; no other price string appears)."
+    "CT": "[batch 65, 2026-12-02] G: $299/mo displays consistently across every priced surface — 7 affiliate/tool pages, the pricing route, and the fee tables in site.js all show the same number (grep-verified; no other price string appears).",
+    "DG": "[batch 68, 2026-12-02] G: satisfied vacuously — DoorGraph displays no price or credit figure anywhere (no pricing page, no checkout, no billing surface; consistent with the batch-62/65 findings that no billing surfaces exist), so there is nothing that could be shown inconsistently. Sign-in remains closed and monetization is not wired."
    }
   },
   {
@@ -2424,9 +2425,9 @@
    "status": {
     "BV": "G",
     "TT": "-",
-    "AG": "Y",
+    "AG": "G",
     "GH": "G",
-    "ST": "U",
+    "ST": "G",
     "CT": "G",
     "DG": "Y"
    },
@@ -2434,10 +2435,11 @@
    "fix": "DNS audit for boundview.com and all sender domains",
    "notes": {
     "BV": "[batch 66, 2026-12-02] G: all three records now live and DoH-verified on boundview.com — SPF 'v=spf1 include:amazonses.com ~all' (created in Cloudflare this batch with the owner's explicit authorization, record id 1741c8e81b067a22d31e9dc14c806b87, no prior TXT at apex), DKIM key at resend._domainkey.boundview.com (218-char RSA public key, resolves via dns.google), and DMARC p=quarantine (batch 65). Matches the estate's Resend/SES sender used by the auth-email-relay.",
-    "AG": "[batch 65, 2026-12-02] Y: spaincos.com apex carries SPF (include:spf.em.secureserver.net + aligned spfm) and DMARC p=none with rua reports to the owner; subdomains inherit — increment: raise apex DMARC from p=none to quarantine and verify the auth-email-relay DKIM selector.",
+    "AG": "[batch 68, 2026-12-02] G: both former increments cleared at the owner's instruction — the spaincos.com apex DMARC was raised from p=none to p=quarantine (GoDaddy zone write, HTTP 200, DoH-verified live: 'v=DMARC1; p=quarantine; rua=mailto:dmarc_rua@onsecureserver.net,mailto:bspain+dmarc@spaincos.com; fo=1' — rua reporting to the owner preserved), and the auth-email-relay's DKIM selector is now verified: resend._domainkey.spaincos.com resolves with a 216-char RSA public key. SPF (secureserver + aligned spfm include) was already live. All three records aligned.",
     "CT": "[batch 66, 2026-12-02] G: comptrove.com now has all three DoH-verified — SPF 'include:amazonses.com include:_spf.mx.cloudflare.net ~all', DKIM key at resend._domainkey.comptrove.com (218-char RSA public key), DMARC 'p=quarantine; adkim=r; aspf=r' (relaxed alignment satisfies the benchmark). Also corrects a batch-65 recording error: the note said Y but the status cell was left at R.",
     "DG": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on doorgraph.com (DoH-verified); SPF record absent (Cloudflare zone) and the OTP sender's DKIM selector unverified — increments named.",
-    "GH": "[batch 66, 2026-12-02] G: minutegig.com is a non-sending domain (intake runs through RLS RPCs; no email is composed or sent) and its DNS is now complete per DoH — SPF 'v=spf1 -all' (written to the GoDaddy zone this batch with the owner's explicit authorization after the batch-65 block; registrar readback and Cloudflare DoH both confirm) and DMARC p=quarantine. No DKIM record is the correct posture for a domain that never sends; SPF -all fails every forgery outright."
+    "GH": "[batch 66, 2026-12-02] G: minutegig.com is a non-sending domain (intake runs through RLS RPCs; no email is composed or sent) and its DNS is now complete per DoH — SPF 'v=spf1 -all' (written to the GoDaddy zone this batch with the owner's explicit authorization after the batch-65 block; registrar readback and Cloudflare DoH both confirm) and DMARC p=quarantine. No DKIM record is the correct posture for a domain that never sends; SPF -all fails every forgery outright.",
+    "ST": "[batch 68, 2026-12-02] G: same completed set inherited from the spaincos.com apex — SPF (secureserver + aligned spfm), DMARC now p=quarantine (DoH-verified after the owner-directed raise, with rua reports to the owner), and the relay DKIM selector verified (resend._domainkey.spaincos.com, 216-char RSA key)."
    }
   },
   {
@@ -2453,7 +2455,7 @@
     "TT": "-",
     "AG": "Y",
     "GH": "-",
-    "ST": "U",
+    "ST": "Y",
     "CT": "Y",
     "DG": "Y"
    },
@@ -2463,7 +2465,8 @@
     "BV": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
     "CT": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
     "DG": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
-    "AG": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named."
+    "AG": "[batch 65, 2026-12-02] Y: only transactional mail exists (auth codes / OTP); no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign — held Y with the increment named.",
+    "ST": "[batch 68, 2026-12-02] Y: ST sends no mail of its own — the only email path for the spaincos.com family is the shared auth-email-relay's transactional codes, and no marketing campaigns run, so RFC 8058 one-click unsubscribe activates with the first campaign (same transactional-mail-only state already recorded for AG/BV/CT/DG in batch 65)."
    }
   },
   {
@@ -5607,10 +5610,13 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "U"
+    "BV": "G"
    },
    "evidence": "Not audited",
-   "fix": "Prompt policy"
+   "fix": "Prompt policy",
+   "notes": {
+    "BV": "[batch 68, 2026-12-02] G (code-verified): the entire upgrade surface is a single persistent tier chip in the header ('Free · Upgrade', linking to the pricing page) whose label is driven by the live x-bv-plan response header — the only upgrade affordance in the app. It is contextual (answers state their quality class and the next tier up in place), there is no upgrade modal, interstitial, toast nag, countdown or repeat prompt anywhere in the codebase (the only interstitial is the auth gate), and free-tier users see one passive chip rather than an interruptive prompt. Benchmark met: ≤1 per session, contextual, no dark patterns."
+   }
   },
   {
    "id": "BV-05",
