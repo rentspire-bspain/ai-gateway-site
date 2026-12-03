@@ -5506,7 +5506,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       if (councilRequested) finalResponse.x_council = { models: councilModels, chars: councilChars, synthesized: councilUsed, auto: autoCouncil };
       finalResponse.x_research = { sources: researchFindings.length, sub_questions: subResearchCount, intent_ok: intentOk, cite_align: citeAlign, zero_result_discard: zeroResultDiscard, lane: researchLane, skipped: researchSkip || null, detail: researchDetail || null, complexity: intent.complexity };
       finalResponse.x_tool_loop = toolLoop
-        ? { rounds: toolLoop.rounds, used: toolLoop.used, reused_final: !!toolLoop.finalData, tools: toolLoop.trace, skipped: toolLoop.skipped ?? null }
+        ? { rounds: toolLoop.rounds, used: toolLoop.used, reused_final: !!toolLoop.finalData, tools: toolLoop.trace, skipped: toolLoop.skipped ?? null, debug: (toolLoop as any).debug ?? null }
         : { skipped: toolLoopSkip || null };
   
       // v194 COMMAND VISIBILITY (owner directive 2026-11-13): truthful per-turn work log built
