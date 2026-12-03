@@ -3331,6 +3331,11 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     // v175: an explicit runner-execution ask FORCES run_runner_job on round 1 — GLM via
     // call-model answers text-only otherwise and the writer then claims it cannot launch jobs.
     const runnerForce = !!args.ctx.runnerAsk && toolDefs.some((d: any) => d?.function?.name === "run_runner_job");
+    // A2 AGENT FORCE (owner directive: prove the agent lane works E2E): when the user explicitly
+    // names agent_action (or an agent-lane ask like reverse-engineer/enumerate), the model must
+    // CALL it on round 1 — GLM was narrating fake "availability checks" via run_python instead of
+    // executing. Same forcing pattern as run_runner_job (v255).
+    const agentForce = /\bagent_action\b/i.test(String(args.ctx.userQuery || "")) && toolDefs.some((d: any) => d?.function?.name === "agent_action");
     for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
       emit({ phase: "round", round });
       const remaining = deadline - Date.now();
@@ -3350,7 +3355,7 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
             max_tokens: args.maxTokens,
             tools: toolDefs,
             // v145: on the forced run_python retry round the tool is FORCED (auto lets GLM answer text-only)
-            tool_choice: pyForceRound ? { type: "function", function: { name: "run_python" } } : (round === 1 && runnerForce ? { type: "function", function: { name: "run_runner_job" } } : "auto"),
+            tool_choice: pyForceRound ? { type: "function", function: { name: "run_python" } } : (round === 1 && runnerForce ? { type: "function", function: { name: "run_runner_job" } } : (round === 1 && agentForce ? { type: "function", function: { name: "agent_action" } } : "auto")),
             parallel_tool_calls: true
           }),
           signal: AbortSignal.timeout(Math.min(remaining, MODEL_CALL_TIMEOUT_MS))
