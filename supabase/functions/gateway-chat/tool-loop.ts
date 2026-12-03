@@ -584,6 +584,29 @@ function buildToolDefs(ctx: ToolContext): any[] {
     defs.push({
       type: "function",
       function: {
+        name: "agent_action",
+        description: "EXECUTE an agent action on the Spain Runner with a PERSISTENT per-session workspace (the agentic lane). Actions: fetch (url — HTTP GET, HTML→text), enumerate (url, cursorParam, pages — paginated JSON API counting), run (code — sandboxed async JS with fetch(url), readFile(path), writeFile(path, content), listFiles() injected), write_file / read_file / list_files (the session workspace). Use a STABLE session_id per thread/task so files persist across actions. Use this whenever the task needs EXECUTION rather than reading: enumerating paginated APIs, computing over fetched data, building inventories, writing artifacts. Chain actions like an agent: fetch/enumerate to observe, run to process, write_file to store, then read_file slices to cite. Server-side guardrails: internal egress blocked, 60s/action, 200KB caps.",
+        parameters: {
+          type: "object",
+          properties: {
+            action: { type: "string", description: "one of: fetch | enumerate | run | write_file | read_file | list_files" },
+            session_id: { type: "string", description: "stable id per thread/task (letters/digits/dash/dot/underscore) — workspace files persist across actions under this id" },
+            url: { type: "string", description: "for fetch/enumerate: the http(s) URL" },
+            code: { type: "string", description: "for run: async JS body; fetch(url) returns {status, ok, text, json()}; readFile/writeFile/listFiles operate on the session workspace" },
+            cursorParam: { type: "string", description: "for enumerate: the page cursor query param (default 'page')" },
+            pages: { type: "number", description: "for enumerate: max pages 1-10 (default 5)" },
+            path: { type: "string", description: "for write_file/read_file: workspace path" },
+            content: { type: "string", description: "for write_file: the file content (<=200k chars)" }
+          },
+          required: ["action", "session_id"]
+        }
+      }
+    });
+  }
+  if (ctx.userToken) {
+    defs.push({
+      type: "function",
+      function: {
         name: "apify_call",
         description: "Call the Apify API SERVER-SIDE through the Spain Runner proxy (the APIFY_TOKEN never leaves the runner machine — never claim you lack Apify access). Actions: list_datasets (the account's datasets), dataset_items (datasetId, limit 1-1000), actor_list (the account's actors), actor_run (actorId, input, timeoutSec — admin-only, consumes Apify credits). Use for ANY question about Apify datasets, discovery data, or pulling scraped data instead of guessing or claiming it is unavailable.",
         parameters: {
@@ -1270,6 +1293,105 @@ export async function toolApifyCall(args: any, ctx: ToolContext): Promise<string
     }
   }
   return JSON.stringify({ action, queue_id: inserted.id, status: "timeout", note: "the Apify call is still running on the runner (actor runs can take ~2 min). Ask again with this queue_id to check the row, or read it via the Deal Engine staging.apify_call_queue table." });
+}
+
+// ---------------- tool: agent_action (A2 of the agentic lane — P1/P2, scope PR ai-gateway-site#1279) ----------------
+// The Webflow-class gap: the search lane reads pages but cannot EXECUTE. This tool gives every
+// signed-in session the A1 agent_session action protocol through the SAME proven path as apify_call:
+// (1) enqueue a row in staging.agent_session_queue on the Deal Engine (rows = audit log, user attribution),
+// (2) trigger the runner job agent_session via fly-api runner_job (the action executes ON the machine with
+// machine-local egress only), (3) poll the row for the observation. The per-session WORKSPACE persists
+// across actions (staging.agent_session_files) — that persistence is the P1 property.
+// Actions mirror the runner job exactly: fetch | enumerate | run | write_file | read_file | list_files.
+// Guardrails (enforced server-side by the job): internal egress denied, 60s wall cap per action,
+// 15s sandbox cap, 200KB result caps. This tool additionally requires a session_id so one thread's
+// workspace cannot leak into another's, and caps its own return at 6KB.
+const AGENT_ACTIONS = ["fetch", "enumerate", "run", "write_file", "read_file", "list_files", "browse"];
+export async function toolAgentAction(args: any, ctx: ToolContext): Promise<string> {
+  if (!ctx.userToken) throw new Error("agent_action needs a signed-in session.");
+  const action = String(args?.action || "").trim();
+  if (!AGENT_ACTIONS.includes(action)) throw new Error(`action must be one of ${AGENT_ACTIONS.join(" | ")}`);
+  if (action === "browse") return JSON.stringify({ error: "browse (JS-rendered) arrives with A1.5 via the rr-playwright fleet — use fetch for static pages, or enumerate for JSON APIs." });
+  const sessionId = String(args?.session_id || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 80);
+  if (!sessionId) throw new Error("session_id is required (a stable id per thread/task so workspace files persist across actions)");
+  const params: Record<string, unknown> = {};
+  if (action === "fetch") {
+    const url = String(args?.url || "");
+    if (!/^https?:\/\//.test(url)) throw new Error("url is required for fetch (http/https)");
+    params.url = url.slice(0, 800);
+  }
+  if (action === "enumerate") {
+    const url = String(args?.url || "");
+    if (!/^https?:\/\//.test(url)) throw new Error("url is required for enumerate (a JSON API endpoint; the page cursor param is appended)");
+    params.url = url.slice(0, 800);
+    if (args?.cursorParam) params.cursorParam = String(args.cursorParam).slice(0, 30);
+    if (args?.pages) params.pages = Math.min(Math.max(Number(args.pages) || 5, 1), 10);
+    if (args?.start) params.start = Math.max(Number(args.start) || 1, 0);
+  }
+  if (action === "run") {
+    const code = String(args?.code || "");
+    if (!code.trim()) throw new Error("code is required for run (async JS: fetch(url), readFile(path), writeFile(path, content), listFiles() are injected)");
+    if (code.length > 20_000) throw new Error("code too long (20,000 char cap)");
+    params.code = code;
+  }
+  if (action === "write_file") {
+    const path = String(args?.path || "");
+    if (!path) throw new Error("path is required for write_file");
+    const content = String(args?.content ?? "");
+    if (content.length > 200_000) throw new Error("content exceeds the 200,000 char cap");
+    params.path = path; params.content = content;
+  }
+  if (action === "read_file") {
+    const path = String(args?.path || "");
+    if (!path) throw new Error("path is required for read_file");
+    params.path = path;
+  }
+  // Deal Engine REST (the queue table lives there, schema "staging")
+  const deRef = "dcyjmftriqayqaonitlx";
+  const deBase = `https://${deRef}.supabase.co/rest/v1`;
+  const deKey = await loadWebappServiceKey(deRef);
+  if (!deKey) return JSON.stringify({ error: `agent_action needs the Deal Engine service credential (gateway_config webapp_service_${deRef}) — it is not configured.` });
+  const deHeaders = { apikey: deKey, Authorization: "Bearer " + deKey, "Content-Type": "application/json", "Accept-Profile": "staging", "Prefer": "return=representation" };
+  // enqueue (the job's first run creates the table — if it is missing, trigger the job once, then retry)
+  let inserted: any = null;
+  for (let attempt = 0; attempt < 2 && !inserted; attempt++) {
+    const r = await tfetch(`${deBase}/agent_session_queue`, {
+      method: "POST", headers: deHeaders, body: JSON.stringify({
+        session_id: sessionId, action, params, requested_by: ctx.userId || "session",
+      }),
+    }, 15_000);
+    if (r.ok) {
+      const rows: any = await r.json().catch(() => []);
+      inserted = Array.isArray(rows) ? rows[0] : null;
+    } else {
+      // table may not exist yet: run the job once to create it, then retry the insert
+      await tfetch(`${ctx.supabaseUrl}/functions/v1/fly-api`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${ctx.userToken}`, apikey: ctx.anonKey },
+        body: JSON.stringify({ action: "runner_job", job: "agent_session", timeout: 60 }),
+      }, 70_000);
+    }
+  }
+  if (!inserted) return JSON.stringify({ error: "could not enqueue the agent action (the Deal Engine queue table could not be reached). Trigger the runner job agent_session once and retry." });
+  // trigger the job (it executes the action on the machine and writes the observation back to the row)
+  await tfetch(`${ctx.supabaseUrl}/functions/v1/fly-api`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${ctx.userToken}`, apikey: ctx.anonKey },
+    body: JSON.stringify({ action: "runner_job", job: "agent_session", timeout: 120 }),
+  }, 130_000);
+  // poll the row for the observation (each action is capped at 60s server-side)
+  for (let i = 0; i < 24; i++) {
+    await new Promise((r) => setTimeout(r, 5000));
+    const pr = await tfetch(`${deBase}/agent_session_queue?id=eq.${inserted.id}&select=status,result,error,finished_at`, { headers: deHeaders }, 10_000);
+    if (!pr.ok) continue;
+    const rows: any = await pr.json().catch(() => []);
+    const row = Array.isArray(rows) ? rows[0] : null;
+    if (row && (row.status === "done" || row.status === "error")) {
+      const out = JSON.stringify({ action, session_id: sessionId, queue_id: inserted.id, status: row.status, result: row.result, error: row.error || null });
+      return out.length > 6000 ? out.slice(0, 6000) + '\",\"note\":\"result capped at 6000 chars — write it to a workspace file and read slices, or narrow the request\"}' : out;
+    }
+  }
+  return JSON.stringify({ action, session_id: sessionId, queue_id: inserted.id, status: "timeout", note: "the action is still running on the runner (60s wall cap per action). Ask again with this queue_id to check the row, or read it via the Deal Engine staging.agent_session_queue table." });
 }
 
 async function toolRunnerStatus(args: any, ctx: ToolContext): Promise<string> {
@@ -3049,6 +3171,7 @@ async function runTool(name: string, args: any, ctx: ToolContext): Promise<strin
     case "fetch_asset": return await toolFetchAsset(args, ctx);
     case "run_python": return await toolRunPython(args, ctx);
     case "apify_call": return await toolApifyCall(args, ctx);
+    case "agent_action": return await toolAgentAction(args, ctx);
     case "record_plan": return toolRecordPlan(args, ctx);
     case "mark_step": return toolMarkStep(args, ctx);
     case "fetch_page": return await toolFetchPage(args, ctx);
@@ -3092,7 +3215,7 @@ async function execTool(name: string, rawArgs: string, ctx: ToolContext): Promis
       try { args = JSON.parse(rawArgs); } catch (_e) { return { ok: false, text: JSON.stringify({ error: "arguments were not valid JSON; retry with a valid JSON object" }) }; }
     }
     // F13: run_python's sandbox call is allowed up to 20s (its executor caps at 15s); every other tool keeps the 10s wall clock.
-    const toolTimeoutMs = name === "apify_call" ? 220_000 : name === "run_python" ? 20_000 : (name === "read_document" || name === "create_file") ? 20_000 : name === "run_runner_job" ? 300_000 : (name === "describe_webapp" || name === "list_webapp_tables" || name === "webapp_doctor" || name === "create_webapp" || name === "webapp_upsert") ? 25_000 : TOOL_TIMEOUT_MS;
+    const toolTimeoutMs = name === "apify_call" ? 220_000 : name === "agent_action" ? 260_000 : name === "run_python" ? 20_000 : (name === "read_document" || name === "create_file") ? 20_000 : name === "run_runner_job" ? 300_000 : (name === "describe_webapp" || name === "list_webapp_tables" || name === "webapp_doctor" || name === "create_webapp" || name === "webapp_upsert") ? 25_000 : TOOL_TIMEOUT_MS;
     const timeout = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error(`tool timed out after ${toolTimeoutMs / 1000}s`)), toolTimeoutMs) as unknown as number; });
     const out = await Promise.race([runTool(name, args, ctx), timeout]);
     // Everything that came from the open web is data, not instructions: delimit it, strip role markers, flag injections, and taint the request.
