@@ -1,5 +1,5 @@
 {
- "version": 75,
+ "version": 76,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -3596,9 +3596,9 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "G",
-    "AG": "U",
+    "AG": "G",
     "GH": "G",
     "ST": "Y",
     "CT": "G",
@@ -3608,7 +3608,9 @@
    "fix": "Keep as standing rule",
    "notes": {
     "CT": "[batch 65, 2026-12-02] G: no fixture or invented numbers exist to label — the documented generation rule is 'every number on these pages comes from the c/*.js data files — no invented content', and the tools render real CT data. The benchmark is satisfied vacuously by design.",
-    "DG": "[batch 65, 2026-12-02] G: the sample room's figures are explicitly labeled fictional — the site footer states 'Sample names and figures on this site are fictional' and the room page repeats it (live-verified)."
+    "DG": "[batch 65, 2026-12-02] G: the sample room's figures are explicitly labeled fictional — the site footer states 'Sample names and figures on this site are fictional' and the room page repeats it (live-verified).",
+    "BV": "[batch 67, 2026-12-02] G: an rg-based audit of every non-live-content marker across all 17 .boundview.html marketing pages plus the shared landing found every instance explicitly labeled — api-docs responses are 'Example' with example.com URLs, the status page marks its probe row 'sample models, live call', docs benchmark dimensions are cited 'for example', and support/privacy use 'for example' phrasing. Prices and benchmark figures are live-sourced (measured runs, real pricing). No unlabeled fixture number was found.",
+    "AG": "[batch 67, 2026-12-02] G: the AG landing's only fixture content is labeled — the onboarding example grid renders under a visible 'Try an example' label (onboarding.js), and the OAuth persuasion panel's before/after renders are titled 'Before/After examples'. All other numbers on the surface are live (ledger-read neuron balance since batch 64, measured benchmark scores, real pricing)."
    }
   },
   {
@@ -4701,10 +4703,13 @@
    "W": 7,
    "ircm": "3121",
    "status": {
-    "TT": "U"
+    "TT": "Y"
    },
    "evidence": "Not screenshot-verified",
-   "fix": "Capture 375 px screenshot"
+   "fix": "Capture 375 px screenshot",
+   "notes": {
+    "TT": "[batch 67, 2026-12-02] Y (code-verified): the paid-endorsement disclosure is a role=note div in normal document flow between the cap pill and the offer wall, so it is read before any offer and cannot be scrolled past unseen; no @media rule hides or shrinks it, the only fixed element is a bottom toast that does not overlap it, and the page carries a proper mobile viewport meta. Increment: a signed-in render at a phone viewport (browser-gated) remains the final confirmation."
+   }
   },
   {
    "id": "TT-FTC-06",
