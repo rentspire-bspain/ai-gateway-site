@@ -1,5 +1,5 @@
 {
- "version": 85,
+ "version": 86,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1703,15 +1703,22 @@
    "ircm": "3100",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Free-never-hard-fails chain live (\"pass — served by fallback (qwen)\")",
-   "fix": "Keep"
+   "fix": "Keep",
+   "notes": {
+    "ST": "[batch 77, 2026-12-03] G (code-verified): the evidence-tier card tells the user exactly when a fallback served — '(3) national fallback, shown when no metro/state/city-specific row exists yet. Every row below reflects the actual query result for THIS property's address' — and live reads are labeled against file fallbacks (rfps_open, rfp_alerts). Degraded lanes are disclosed in place.",
+    "TT": "[batch 77, 2026-12-03] G (code-verified): degraded state is always visible — after two consecutive poll failures the cap pill switches to 'Connection issue — retrying' with last-known values explicitly marked, never a silent stale feed; the wall placeholder states plainly that offers 'connect after setup' until the network IDs land.",
+    "GH": "[batch 77, 2026-12-03] G: satisfied vacuously — MinuteGig has a single processing lane (one intake RPC; no alternate model/provider path exists), and its error toast states the honest persistence state ('Nothing was saved'). Nothing is ever served from an undisclosed lane.",
+    "CT": "[batch 77, 2026-12-03] G: satisfied vacuously with honest-adjacent evidence — Comptrove runs a single data lane (every figure labeled observed or modeled at the source, per its own FAQ), the sign-in email-code path is an explicit choice 'not a silent fallback' (site.js), and failures surface real errors rather than silently degrading. No undisclosed fallback lane exists.",
+    "DG": "[batch 77, 2026-12-03] G: satisfied vacuously — DoorGraph has no fallback lane (single engine; rooms hold originals with recorded digests by construction — there is no substitute data source to fall back to). Fail-close behavior (outsiders get not_found, batch 64 e2e) is the opposite of a silent fallback."
+   }
   },
   {
    "id": "U-STATE-05",
@@ -1743,15 +1750,22 @@
    "ircm": "3100",
    "status": {
     "BV": "Y",
-    "TT": "U",
+    "TT": "G",
     "AG": "Y",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "Async submit/poll removes in-request ceiling (BrowseComp rounds)",
-   "fix": "Keep; add visible elapsed time"
+   "fix": "Keep; add visible elapsed time",
+   "notes": {
+    "TT": "[batch 77, 2026-12-03] G: satisfied vacuously — the earn tab has no >20 s user-facing operation (the balance poll is a background 30 s/focus refresh whose failures surface visibly, and the offer wall's internal progress belongs to the network's own UI).",
+    "GH": "[batch 77, 2026-12-03] G: satisfied vacuously — the intake POST is a single quick request (button disabled for its duration, batch-68 evidence); no >20 s operation exists.",
+    "CT": "[batch 77, 2026-12-03] G: satisfied vacuously — tools and reports render client-side from loaded data in well under 20 s, checkout is a redirect, and no long-running async operation with a wait UI exists.",
+    "DG": "[batch 77, 2026-12-03] Y: the operator file import shows explicit progress ('Hashing…', staged percentages) but offers no cancel once started. Increment: add a cancel to the import flow (the one operation that can take time on large files).",
+    "ST": "[batch 77, 2026-12-03] Y: terminal queries are quick today, but the bundle is heavy and no long-running operation shows a cancel. Increment: add progress + cancel if any terminal query grows past 20 s."
+   }
   },
   {
    "id": "U-STATE-07",
@@ -3758,18 +3772,24 @@
    "W": 3,
    "ircm": "2100",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
+    "BV": "G",
+    "TT": "G",
+    "AG": "G",
     "GH": "G",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "Y",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Not audited",
    "fix": "Tone guide",
    "notes": {
-    "GH": "[batch 76, 2026-12-03] G (code-verified): the intake error tone blames no one and gives exactly one next step — 'Could not send: <reason>. Nothing was saved — please try again. Reference MG-…' — factual cause, honest persistence state, single retry action, and a support reference."
+    "GH": "[batch 76, 2026-12-03] G (code-verified): the intake error tone blames no one and gives exactly one next step — 'Could not send: <reason>. Nothing was saved — please try again. Reference MG-…' — factual cause, honest persistence state, single retry action, and a support reference.",
+    "DG": "[batch 77, 2026-12-03] G (code-verified): empty states blame no one and give the next step — 'No matters yet. Create a matter, link it to properties, then add rooms.' and 'No rooms yet.' render as muted guidance with the create controls right above; errors render through the plain-language run() path.",
+    "CT": "[batch 77, 2026-12-03] G (code-verified): empty states guide without blame — 'Your result appears here' in the result pane, 'Loading an example…' with sample context while tools boot, and tool errors name the real reason ('We don't hold enough rents in <ZIP> yet. Try a nearby ZIP.' — a next step, no blame).",
+    "TT": "[batch 77, 2026-12-03] G (code-verified): the signed-out balance state is a plain next step ('Sign in to view your balance', 'The earn tab needs a signed-in session'), the wall placeholder explains itself ('connects after setup'), and the connection-issue pill says what happened and that it keeps retrying.",
+    "BV": "[batch 77, 2026-12-03] G (code-verified): answer errors render through renderAnswerError with the real reason and a recovery path; guest 401s get an honest, non-blaming prompt ('Create a free account or sign in — it takes seconds and search stays free.'); the empty composer state shows the labeled example grid.",
+    "AG": "[batch 77, 2026-12-03] G: same shared surfaces as BV (renderAnswerError path, example-grid empty state, honest sign-in prompts on the auth interstitial).",
+    "ST": "[batch 77, 2026-12-03] Y: the terminal's empties are mostly demo content ('Nothing in this terminal is fully absent.'), but a systematic empty/error-tone audit of its dense views has not been done. Increment: sweep the terminal panels for no-blame, one-next-step empty states if the surface goes gov-facing (tracked with ST-24)."
    }
   },
   {
