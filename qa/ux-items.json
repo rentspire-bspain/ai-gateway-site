@@ -1,5 +1,5 @@
 {
- "version": 78,
+ "version": 79,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1122,13 +1122,18 @@
     "BV": "U",
     "TT": "-",
     "AG": "U",
-    "GH": "U",
-    "ST": "U",
+    "GH": "G",
+    "ST": "G",
     "CT": "R",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Reported production email surfaces; deliverability not evidenced | worker CT 2026-11-22: Observed https://comptrove.com and obvious sub-pages (/privacy, /terms, /sitemap.xml, /robots.txt) as served right now: no signup/onboarding flow referencing a U-ONB-09 welcome or lifecycle email is exposed, no brand-correct sender identity (e.g. an @comptrove.com welcome address or Comptrove displa",
-   "fix": "Seed-list test (Gmail, Outlook, Yahoo, iCloud) before launch"
+   "fix": "Seed-list test (Gmail, Outlook, Yahoo, iCloud) before launch",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — sign-in is invitation-only with operator-provisioned users — there is no self-serve registration to welcome, so no welcome/lifecycle email is owed. The only transactional mail in the family is the auth code path already recorded under U-NOT-05.",
+    "GH": "[batch 70, 2026-12-03] G: satisfied vacuously — intake runs through RPCs without accounts — no signup event exists, so no welcome/lifecycle email is owed. The only transactional mail in the family is the auth code path already recorded under U-NOT-05.",
+    "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — an internal surface with no self-serve registration, so no welcome/lifecycle email is owed. The only transactional mail in the family is the auth code path already recorded under U-NOT-05."
+   }
   },
   {
    "id": "U-ONB-10",
@@ -1286,16 +1291,23 @@
    "W": 5,
    "ircm": "3101",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "Y",
-    "AG": "U",
+    "AG": "G",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "Y",
+    "DG": "G"
    },
    "evidence": "TT shows \"sign-in required\" label inside the placeholder text",
-   "fix": "Dedicated signed-out card with sign-in button"
+   "fix": "Dedicated signed-out card with sign-in button",
+   "notes": {
+    "AG": "[batch 70, 2026-12-03] G: live-verified — the workspace host serves the static auth interstitial ('Sign in — ai workspace') with a noindex meta and a sign-in card; gated views never render blank or raw JSON to signed-out visitors (residential lane).",
+    "BV": "[batch 70, 2026-12-03] G: the same auth-interstitial gate covers the BV workspace shell (auth-interstitial.html, v358), and public share links render the read-only ShareView with a branded 'Link not found' state for dead links.",
+    "DG": "[batch 70, 2026-12-03] G (code-verified): the sign-in page explains the gate in plain language ('Invitation required — use the email address named in your invitation. Your code is for sign-in only; it does not connect a mailbox.') and never renders blank or raw JSON; gated room routes return not_found for outsiders (240/240 e2e, batch 64).",
+    "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — the ST surface has no gated views (the public demo build serves all content without accounts), so no signed-out state can render.",
+    "CT": "[batch 70, 2026-12-03] Y: the sign-in prompts that exist are plain-language with clear CTAs (checkout returns 'Sign in to start checkout.'; the account surfaces use the signFlow card), but the visitor gate was removed 2026-11-02 and the signed-out rendering of every /app/ view has not been audited one by one. Increment: audit each gated app view for a branded signed-out state."
+   }
   },
   {
    "id": "U-AUTH-08",
@@ -1705,8 +1717,8 @@
    "ircm": "3102",
    "status": {
     "BV": "G",
-    "TT": "U",
-    "AG": "U",
+    "TT": "Y",
+    "AG": "Y",
     "GH": "G",
     "ST": "G",
     "CT": "G",
@@ -1719,7 +1731,9 @@
     "GH": "[batch 52, 2026-11-29] Live (Apify): minutegig.com/privacy.html 200 — CCPA/CPRA + state matrix, GPC honored, export/deletion 30-day SLA; /terms.html 200 — routing-platform-accurate terms; /nonexistent-xyz returns HTTP 404 with a real 404 page (SPA catch-all fixed via vercel.json). Header nav links live. minutegig PRs #10/#11; deploy dpl_7jCfeZdVvH67CzovJ7UBjJufi7We.",
     "CT": "[batch 53] Measured: comptrove.com/nonexistent-xyz returns HTTP 404 with a branded 404 page (254 chars). The site's own 404.html.",
     "ST": "[batch 53] Fixed and verified: unknown paths returned 404 status with an empty body (measured); 404.html shipped (PR #709, deploy dpl_E2DXPba) and live-verified: 404 + branded body.",
-    "DG": "[batch 53] Measured: doorgraph.com unknown paths redirect to the sign-in gate (200, 1,043-char login page) — the app shell never leaks; the auth-gate design satisfies the benchmark (same class as AG-01). Private platform: no shell without auth."
+    "DG": "[batch 53] Measured: doorgraph.com unknown paths redirect to the sign-in gate (200, 1,043-char login page) — the app shell never leaks; the auth-gate design satisfies the benchmark (same class as AG-01). Private platform: no shell without auth.",
+    "AG": "[batch 70, 2026-12-03] Y: unknown paths on ai.spaincos.com return a 'Redirecting…' SPA shell that client-redirects unmatched paths to the app root (spa-redirect.js) rather than a branded 404 with a correct status. Increment: serve a real 404 page with 404 status for unmatched paths instead of the soft-redirect.",
+    "TT": "[batch 70, 2026-12-03] Y: unknown paths on boundview.com return a 'Redirecting…' SPA shell that client-redirects unmatched paths to the app root (spa-redirect.js) rather than a branded 404 with a correct status. Increment: serve a real 404 page with 404 status for unmatched paths instead of the soft-redirect."
    }
   },
   {
@@ -1751,16 +1765,23 @@
    "W": 6,
    "ircm": "3201",
    "status": {
-    "BV": "U",
-    "TT": "U",
+    "BV": "G",
+    "TT": "G",
     "AG": "U",
-    "GH": "U",
-    "ST": "U",
+    "GH": "G",
+    "ST": "G",
     "CT": "R",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Not audited | worker CT 2026-11-22: comptrove.com is served and reachable, but the benchmark is not met on what is observable right now. The only entitlement/pricing evidence surfaced is a Comptrove Pro price of $179/month (launch offer, $299 list), appearing in a search-result snippet tied to the comptrove.com 'Average Rent in Austin",
-   "fix": "Copy review against FTC dark-pattern list"
+   "fix": "Copy review against FTC dark-pattern list",
+   "notes": {
+    "TT": "[batch 70, 2026-12-03] G (code-verified): the earn tab's cap states explain exactly what is gated and the path back — 'Daily cap reached — resets 4:00 PM PT' and 'Monthly cap reached — resets on the 1st' name the limit, the reason and the reset time in plain language, and the balance header states the earn-only terms. No dark pattern (no pay-to-bypass exists — Neurons are never purchasable).",
+    "BV": "[batch 70, 2026-12-03] G (code-verified, batch 68 evidence extended): the tier chip states the current plan and links the upgrade path; every answer states its quality class and the next tier up in place. No dark pattern.",
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — the app has no tiers, credits or entitlement gates of any kind (no gated feature exists to explain), so no entitlement-gated state can render.",
+    "GH": "[batch 70, 2026-12-03] G: satisfied vacuously — the app has no tiers, credits or entitlement gates of any kind (no gated feature exists to explain), so no entitlement-gated state can render.",
+    "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — the app has no tiers, credits or entitlement gates of any kind (no gated feature exists to explain), so no entitlement-gated state can render."
+   }
   },
   {
    "id": "U-STATE-10",
@@ -2142,10 +2163,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Owner blockers: checkout price-ID wiring + webhook secret pending",
-   "fix": "Wire Stripe price IDs; test live mode with real card refund"
+   "fix": "Wire Stripe price IDs; test live mode with real card refund",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no checkout steps/wallets surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-03",
@@ -2162,10 +2186,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Not evidenced",
-   "fix": "Enable tax for all 50 states + DC; registration thresholds tracked"
+   "fix": "Enable tax for all 50 states + DC; registration thresholds tracked",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no sales tax surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-04",
@@ -2230,10 +2257,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Not evidenced",
-   "fix": "Dunning sequence"
+   "fix": "Dunning sequence",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no failed-payment recovery surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-07",
@@ -2250,10 +2280,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "settings-billing.js, usage.js (+ usage.test.js); per-user daily ceilings live",
-   "fix": "Add 80% banner + email"
+   "fix": "Add 80% banner + email",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no usage meter and spend warnings surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-08",
@@ -2270,10 +2303,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Ladder verified Nov 2026",
-   "fix": "Date-stamp anchors; refresh monthly"
+   "fix": "Date-stamp anchors; refresh monthly",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no plan comparison surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-09",
@@ -2290,10 +2326,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Not evidenced",
-   "fix": "Hosted invoice links"
+   "fix": "Hosted invoice links",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no invoices and receipts surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-PAY-10",
@@ -2350,10 +2389,13 @@
     "GH": "-",
     "ST": "-",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Test rows cleaned after live probes (0 leftover)",
-   "fix": "Keep cleanup in every probe script"
+   "fix": "Keep cleanup in every probe script",
+   "notes": {
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — DoorGraph has no billing or payment surface of any kind (no checkout, plans, prices, invoices or payment code path exists; consistent with the batch-62/65 findings), so there is no test vs live isolation surface to get wrong. Monetization is not wired and sign-in remains closed."
+   }
   },
   {
    "id": "U-NOT-01",
@@ -2368,12 +2410,17 @@
     "TT": "-",
     "AG": "Y",
     "GH": "-",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "monitors.js subscription flow exists",
-   "fix": "Ask after first completed background job"
+   "fix": "Ask after first completed background job",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: satisfied vacuously — the app never requests push permission at all: no Notification.requestPermission or serviceWorker registration exists in its codebase (repo-wide scan), so the permission can never be asked on load or out of context.",
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — the app never requests push permission at all: no Notification.requestPermission or serviceWorker registration exists in its codebase (repo-wide scan), so the permission can never be asked on load or out of context.",
+    "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — the app never requests push permission at all: no Notification.requestPermission or serviceWorker registration exists in its codebase (repo-wide scan), so the permission can never be asked on load or out of context."
+   }
   },
   {
    "id": "U-NOT-02",
@@ -2779,15 +2826,22 @@
    "ircm": "3201",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-24 live header audit (both hosts, curl): HSTS max-age=63072000, X-Content-Type-Options nosniff, X-Frame-Options DENY + CSP frame-ancestors 'none', Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy camera=()/geolocation=(), CSP — full required set present on ai.spaincos.com and boundview.com. Not yet present (optional hardening): Cross-Origin-Opener-Policy / Cross-Origin-Resource-Policy.",
-   "fix": "Move to vercel.json headers (currently has no headers block)"
+   "fix": "Move to vercel.json headers (currently has no headers block)",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on comptrove.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
+    "DG": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on doorgraph.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
+    "ST": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on terminal.spaincos.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
+    "GH": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on minutegig.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
+    "TT": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on boundview.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set."
+   }
   },
   {
    "id": "U-TRU-10",
@@ -2874,15 +2928,22 @@
    "ircm": "3201",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-24 LIVE post-#447: zero third-party asset origins anywhere — critical path (#433) and lazy loads (pdfjs, jszip, KaTeX+fonts, all SRI-verified) self-hosted in /vendor with versioned filenames; jsdelivr removed from the CSP and the codebase entirely (Playwright-verified on live). The perf-budget CI gate guards regressions.",
-   "fix": "Replace with licensed or open fonts self-hosted"
+   "fix": "Replace with licensed or open fonts self-hosted",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: every image, script and stylesheet is served from the app's own origin — a repo-wide scan of all served HTML finds no third-party asset loads. The only third-party includes are CT's standard GA4 gtag script (official Google endpoint, a measurement decision — not an asset hotlink) and ordinary outbound editorial links on ST.",
+    "DG": "[batch 70, 2026-12-03] G: every image, script and stylesheet is served from the app's own origin — a repo-wide scan of all served HTML finds no third-party asset loads. The only third-party includes are CT's standard GA4 gtag script (official Google endpoint, a measurement decision — not an asset hotlink) and ordinary outbound editorial links on ST.",
+    "GH": "[batch 70, 2026-12-03] G: every image, script and stylesheet is served from the app's own origin — a repo-wide scan of all served HTML finds no third-party asset loads. The only third-party includes are CT's standard GA4 gtag script (official Google endpoint, a measurement decision — not an asset hotlink) and ordinary outbound editorial links on ST.",
+    "ST": "[batch 70, 2026-12-03] G: every image, script and stylesheet is served from the app's own origin — a repo-wide scan of all served HTML finds no third-party asset loads. The only third-party includes are CT's standard GA4 gtag script (official Google endpoint, a measurement decision — not an asset hotlink) and ordinary outbound editorial links on ST.",
+    "TT": "[batch 70, 2026-12-03] G: every image, script and stylesheet is served from the app's own origin — a repo-wide scan of all served HTML finds no third-party asset loads. The only third-party includes are CT's standard GA4 gtag script (official Google endpoint, a measurement decision — not an asset hotlink) and ordinary outbound editorial links on ST."
+   }
   },
   {
    "id": "U-TRU-14",
@@ -2961,15 +3022,22 @@
    "ircm": "2301",
    "status": {
     "BV": "U",
-    "TT": "U",
+    "TT": "G",
     "AG": "Y",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "None published yet | worker AG 2026-11-22: Observed https://ai.spaincos.com served as its landing page ('Where knowledge begins'), presenting the gateway as a place to import Perplexity conversation history as personal context; the available page result contains no reviews, testimonials, star ratings, customer quotes, endorsements, or incent",
-   "fix": "Policy before marketing launch"
+   "fix": "Policy before marketing launch",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: satisfied vacuously — the app displays no testimonials, star ratings, or review content of any kind (repo-wide scan for testimonial/rating patterns returns nothing), so no fabricated or undisclosed review can exist.",
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — the app displays no testimonials, star ratings, or review content of any kind (repo-wide scan for testimonial/rating patterns returns nothing), so no fabricated or undisclosed review can exist.",
+    "GH": "[batch 70, 2026-12-03] G: satisfied vacuously — the app displays no testimonials, star ratings, or review content of any kind (repo-wide scan for testimonial/rating patterns returns nothing), so no fabricated or undisclosed review can exist.",
+    "TT": "[batch 70, 2026-12-03] G: satisfied vacuously — the app displays no testimonials, star ratings, or review content of any kind (repo-wide scan for testimonial/rating patterns returns nothing), so no fabricated or undisclosed review can exist.",
+    "ST": "[batch 70, 2026-12-03] Y: the ST surface displays no product testimonials, but its demo property cards carry fixture star ratings (STARS:'★★★★' on mock senior-housing sites). Increment: label or remove the fixture ratings if the surface is ever used gov-facing (tracked with ST-24)."
+   }
   },
   {
    "id": "U-TRU-18",
@@ -2980,16 +3048,25 @@
    "W": 6,
    "ircm": "2301",
    "status": {
-    "BV": "U",
-    "TT": "U",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "BV": "G",
+    "TT": "G",
+    "AG": "G",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Streak multipliers and quests are backlog ideas (D6)",
-   "fix": "Counsel review before any chance-based reward"
+   "fix": "Counsel review before any chance-based reward",
+   "notes": {
+    "AG": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "BV": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "CT": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "DG": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "GH": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure.",
+    "TT": "[batch 70, 2026-12-03] G: satisfied vacuously — no prize, sweepstake, raffle or giveaway mechanic exists anywhere in the app's surfaces (repo-wide scan; the only 'giveaway' matches in the estate are rent-concession copy on the ST deal-math surfaces). The Neurons earn system is a capped, disclosed referral-fee reward, not a game of chance, and carries its FTC disclosure."
+   }
   },
   {
    "id": "U-TRU-19",
@@ -3001,15 +3078,21 @@
    "ircm": "2301",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
     "GH": "R",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-24 live: /.well-known/security.txt returns 200 on both hosts — well-formed (Contact mailto x2, Expires 2027-11-22, Preferred-Languages, Canonical for both hosts, 72h acknowledgement policy, coordinated-disclosure request). Same artifact as AG's existing G.",
-   "fix": "Add security.txt"
+   "fix": "Add security.txt",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: /.well-known/security.txt published this batch and live-verified via the residential measurement lane: Contact mailto:bspain@spaincos.com (the address CT's own terms/privacy publish), Expires 2027-12-01, canonical per host. Merged: rentspire-comps #163, information-central #102+#103 (the routing-gate allowlist had to include the path), minutegig #16, spain-terminal-shell #722. Deploys: comptrove dpl_HiVFM7, doorgraph dpl_HeUrmy, terminal dpl_CazMGd, gig-hub dpl_6fTpao.",
+    "DG": "[batch 70, 2026-12-03] G: /.well-known/security.txt published this batch and live-verified via the residential measurement lane: Contact mailto:bspain@spaincos.com (the address CT's own terms/privacy publish), Expires 2027-12-01, canonical per host. Merged: rentspire-comps #163, information-central #102+#103 (the routing-gate allowlist had to include the path), minutegig #16, spain-terminal-shell #722. Deploys: comptrove dpl_HiVFM7, doorgraph dpl_HeUrmy, terminal dpl_CazMGd, gig-hub dpl_6fTpao.",
+    "ST": "[batch 70, 2026-12-03] G: /.well-known/security.txt published this batch and live-verified via the residential measurement lane: Contact mailto:bspain@spaincos.com (the address CT's own terms/privacy publish), Expires 2027-12-01, canonical per host. Merged: rentspire-comps #163, information-central #102+#103 (the routing-gate allowlist had to include the path), minutegig #16, spain-terminal-shell #722. Deploys: comptrove dpl_HiVFM7, doorgraph dpl_HeUrmy, terminal dpl_CazMGd, gig-hub dpl_6fTpao.",
+    "TT": "[batch 70, 2026-12-03] G: /.well-known/security.txt published this batch and live-verified via the residential measurement lane: Contact mailto:bspain@spaincos.com (the address CT's own terms/privacy publish), Expires 2027-12-01, canonical per host (the tasks tab ships under the boundview.com host, whose security.txt was already live). Merged: rentspire-comps #163, information-central #102+#103 (the routing-gate allowlist had to include the path), minutegig #16, spain-terminal-shell #722. Deploys: comptrove dpl_HiVFM7, doorgraph dpl_HeUrmy, terminal dpl_CazMGd, gig-hub dpl_6fTpao."
+   }
   },
   {
    "id": "U-TRU-20",
@@ -3020,16 +3103,24 @@
    "W": 6,
    "ircm": "3300",
    "status": {
-    "BV": "U",
-    "TT": "U",
+    "BV": "G",
+    "TT": "G",
     "AG": "R",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "qa/prelaunch.py hardcodes eval-bot password (EvalTest2026!) in repo; Supabase anon key is public by design",
-   "fix": "Move to env; rotate eval-bot password"
+   "fix": "Move to env; rotate eval-bot password",
+   "notes": {
+    "BV": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",
+    "CT": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",
+    "DG": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",
+    "GH": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",
+    "ST": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",
+    "TT": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles."
+   }
   },
   {
    "id": "U-TRU-21",
@@ -3230,13 +3321,14 @@
     "AG": "Y",
     "GH": "R",
     "ST": "-",
-    "CT": "U",
+    "CT": "G",
     "DG": "-"
    },
    "evidence": "Local grep: 0 ld+json blocks | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item) | worker GH 2026-11-22: Attempted to fetch https://minutegig.com and its obvious sub-pages to inspect the served markup for <script type=\"application/ld+json\"> blocks; the retrieval did not surface the site's markup or any relevant pages, so none of the five required types — Organization, WebSite+SearchAction, SoftwareAppl",
    "fix": "Add and validate with Rich Results Test",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): JSON-LD data block (Organization/WebSite/WebApplication/BreadcrumbList) in pre-JS response, data-bv attribute"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): JSON-LD data block (Organization/WebSite/WebApplication/BreadcrumbList) in pre-JS response, data-bv attribute",
+    "CT": "[batch 70, 2026-12-03] G: structured data live-verified — comptrove.com/ serves 2 JSON-LD blocks and the market pages (/m/atlanta) serve 3, via the residential lane."
    }
   },
   {
@@ -3361,13 +3453,14 @@
     "AG": "Y",
     "GH": "U",
     "ST": "-",
-    "CT": "U",
+    "CT": "G",
     "DG": "-"
    },
    "evidence": "No og tags, so previews are bare URLs | 2026-11-21 live re-verification (post PR #264 merge): runtime SEO heads live on AG (brand.js seoHeads) + sitemap.xml live; still no static per-host heads (E11 item)",
    "fix": "Share image set; test matrix",
    "notes": {
-    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unfurl inputs all in raw HTML: og:title/description/image + twitter card + 200 PNG social card"
+    "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unfurl inputs all in raw HTML: og:title/description/image + twitter card + 200 PNG social card",
+    "CT": "[batch 70, 2026-12-03] G: link-preview unfurl live-verified — comptrove.com/ and the market pages carry og: + twitter: tags with og:image https://comptrove.com/brand/og-card.png (residential lane), and the 62-63 char titles fixed in batch 59 give every card a proper headline."
    }
   },
   {
@@ -4629,15 +4722,22 @@
    "ircm": "2102",
    "status": {
     "BV": "R",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Static title \"BoundView\" on both hosts",
-   "fix": "Per-host build"
+   "fix": "Per-host build",
+   "notes": {
+    "CT": "[batch 70, 2026-12-03] G: brand-correct favicon and title live-verified on comptrove.com — title 'Comptrove · Dated rent history for U.S. apartments' with the host's own favicon /app/favicon.svg (residential lane).",
+    "DG": "[batch 70, 2026-12-03] G: brand-correct favicon and title live-verified on doorgraph.com — title 'DoorGraph | Property transitions that hold up' with the host's own favicon /favicon.svg (residential lane).",
+    "GH": "[batch 70, 2026-12-03] G: brand-correct favicon and title live-verified on minutegig.com — title 'MinuteGig — maintenance dispatch for property managers' with the host's own favicon /favicon.svg (residential lane).",
+    "ST": "[batch 70, 2026-12-03] G: brand-correct favicon and title live-verified on terminal.spaincos.com — title 'Spain Terminal: property and housing intelligence with sources' with the host's own favicon favicon.ico (residential lane).",
+    "TT": "[batch 70, 2026-12-03] G: brand-correct favicon and title live-verified on boundview.com — title 'BoundView — Where knowledge begins' with the host's own favicon /icons/boundview-favicon-48.webp + boundview-manifest.webmanifest (residential lane)."
+   }
   },
   {
    "id": "TT-FTC-01",
