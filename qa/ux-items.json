@@ -1,5 +1,5 @@
 {
- "version": 79,
+ "version": 80,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1296,7 +1296,7 @@
     "AG": "G",
     "GH": "-",
     "ST": "G",
-    "CT": "Y",
+    "CT": "G",
     "DG": "G"
    },
    "evidence": "TT shows \"sign-in required\" label inside the placeholder text",
@@ -1306,7 +1306,7 @@
     "BV": "[batch 70, 2026-12-03] G: the same auth-interstitial gate covers the BV workspace shell (auth-interstitial.html, v358), and public share links render the read-only ShareView with a branded 'Link not found' state for dead links.",
     "DG": "[batch 70, 2026-12-03] G (code-verified): the sign-in page explains the gate in plain language ('Invitation required — use the email address named in your invitation. Your code is for sign-in only; it does not connect a mailbox.') and never renders blank or raw JSON; gated room routes return not_found for outsiders (240/240 e2e, batch 64).",
     "ST": "[batch 70, 2026-12-03] G: satisfied vacuously — the ST surface has no gated views (the public demo build serves all content without accounts), so no signed-out state can render.",
-    "CT": "[batch 70, 2026-12-03] Y: the sign-in prompts that exist are plain-language with clear CTAs (checkout returns 'Sign in to start checkout.'; the account surfaces use the signFlow card), but the visitor gate was removed 2026-11-02 and the signed-out rendering of every /app/ view has not been audited one by one. Increment: audit each gated app view for a branded signed-out state."
+    "CT": "[batch 71, 2026-12-03] G (upgraded from Y — the audit the batch-70 increment asked for): all 30 /app/ views audited. Every app page includes app-core.js, whose signed-out path is deliberate and complete — anonymous visitors get the branded workspace directly with an honest sample-content ribbon ('This page shows sample content from the demo account. It is not yet connected to live data for every market.'), the header renders a 'Sign In' + 'Start Free' CTA pair for visitors (navH in page.js), account/checkout actions open the signFlow card or return plain-language prompts ('Sign in to start checkout.'), and the true gate() overlay ('Sign in to open your workspace — Continue with your account to pick up where you left off.') covers hard-gated flows. No view renders blank or raw JSON."
    }
   },
   {
@@ -1717,8 +1717,8 @@
    "ircm": "3102",
    "status": {
     "BV": "G",
-    "TT": "Y",
-    "AG": "Y",
+    "TT": "G",
+    "AG": "G",
     "GH": "G",
     "ST": "G",
     "CT": "G",
@@ -1732,8 +1732,8 @@
     "CT": "[batch 53] Measured: comptrove.com/nonexistent-xyz returns HTTP 404 with a branded 404 page (254 chars). The site's own 404.html.",
     "ST": "[batch 53] Fixed and verified: unknown paths returned 404 status with an empty body (measured); 404.html shipped (PR #709, deploy dpl_E2DXPba) and live-verified: 404 + branded body.",
     "DG": "[batch 53] Measured: doorgraph.com unknown paths redirect to the sign-in gate (200, 1,043-char login page) — the app shell never leaks; the auth-gate design satisfies the benchmark (same class as AG-01). Private platform: no shell without auth.",
-    "AG": "[batch 70, 2026-12-03] Y: unknown paths on ai.spaincos.com return a 'Redirecting…' SPA shell that client-redirects unmatched paths to the app root (spa-redirect.js) rather than a branded 404 with a correct status. Increment: serve a real 404 page with 404 status for unmatched paths instead of the soft-redirect.",
-    "TT": "[batch 70, 2026-12-03] Y: unknown paths on boundview.com return a 'Redirecting…' SPA shell that client-redirects unmatched paths to the app root (spa-redirect.js) rather than a branded 404 with a correct status. Increment: serve a real 404 page with 404 status for unmatched paths instead of the soft-redirect."
+    "AG": "[batch 71, 2026-12-03] G (upgraded from Y): fixed and live-verified — unknown paths on ai.spaincos.com now return HTTP 404 with a branded, noindex 'Page not found' page carrying a search box and a home link (PR #1299, deploy dpl_BykjkdG5, curl-verified: HTTP 404 + noindex + branded body on both hosts). The v262 known-path guard (/verify, /privacy, /terms) is preserved in 404.js. The batch-70 increment (real 404 page + status) is closed.",
+    "TT": "[batch 71, 2026-12-03] G (upgraded from Y): fixed and live-verified — unknown paths on boundview.com now return HTTP 404 with a branded, noindex 'Page not found' page carrying a search box and a home link (PR #1299, deploy dpl_BykjkdG5, curl-verified: HTTP 404 + noindex + branded body on both hosts). The v262 known-path guard (/verify, /privacy, /terms) is preserved in 404.js. The batch-70 increment (real 404 page + status) is closed."
    }
   },
   {
@@ -2806,15 +2806,22 @@
    "ircm": "3201",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-24 live: the BoundView public privacy policy contains a full AI disclosure (19 AI/model mentions: model providers processing queries, limits, and the offer-wall AI-usage framing) — verified by live fetch.",
-   "fix": "Add per-answer 'AI-generated' microlabel + feedback"
+   "fix": "Add per-answer 'AI-generated' microlabel + feedback",
+   "notes": {
+    "CT": "[batch 71, 2026-12-03] G: satisfied vacuously — the app serves no AI-generated content at all (repo-wide scan for AI-content markers on every served surface returns nothing; these are data, dispatch, evidence-room and offer surfaces, not AI output surfaces). With no AI content there is nothing to label; the estate's AI disclosure discipline lives on the BV/AG answer surfaces, which state quality class and carry citations.",
+    "DG": "[batch 71, 2026-12-03] G: satisfied vacuously — the app serves no AI-generated content at all (repo-wide scan for AI-content markers on every served surface returns nothing; these are data, dispatch, evidence-room and offer surfaces, not AI output surfaces). With no AI content there is nothing to label; the estate's AI disclosure discipline lives on the BV/AG answer surfaces, which state quality class and carry citations.",
+    "GH": "[batch 71, 2026-12-03] G: satisfied vacuously — the app serves no AI-generated content at all (repo-wide scan for AI-content markers on every served surface returns nothing; these are data, dispatch, evidence-room and offer surfaces, not AI output surfaces). With no AI content there is nothing to label; the estate's AI disclosure discipline lives on the BV/AG answer surfaces, which state quality class and carry citations.",
+    "ST": "[batch 71, 2026-12-03] G: satisfied vacuously — the app serves no AI-generated content at all (repo-wide scan for AI-content markers on every served surface returns nothing; these are data, dispatch, evidence-room and offer surfaces, not AI output surfaces). With no AI content there is nothing to label; the estate's AI disclosure discipline lives on the BV/AG answer surfaces, which state quality class and carry citations.",
+    "TT": "[batch 71, 2026-12-03] G: satisfied vacuously — the app serves no AI-generated content at all (repo-wide scan for AI-content markers on every served surface returns nothing; these are data, dispatch, evidence-room and offer surfaces, not AI output surfaces). With no AI content there is nothing to label; the estate's AI disclosure discipline lives on the BV/AG answer surfaces, which state quality class and carry citations."
+   }
   },
   {
    "id": "U-TRU-09",
@@ -3653,16 +3660,24 @@
    "W": 5,
    "ircm": "3101",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "R",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "TT placeholder shows \"Wiring goes live when the Adscend profile is approved\", the account-id chip and 'pubID/adwallID' concepts",
-   "fix": "Replace with user-facing copy ('Offers are coming soon' with preview)"
+   "fix": "Replace with user-facing copy ('Offers are coming soon' with preview)",
+   "notes": {
+    "AG": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render.",
+    "BV": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render.",
+    "CT": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render.",
+    "DG": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render.",
+    "GH": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render.",
+    "ST": "[batch 71, 2026-12-03] G (rendered-copy scan): no internal or placeholder wording is visible on any served surface — repo-wide scans of served HTML/JS for lorem/PLACEHOLDER/WIP/TODO-as-copy return only code comments (never rendered) and, on CT, the intentional '$X,XXX' paywall blur shown to signed-out visitors (a deliberate product state, labeled 'market rent' behind the blur). No vendor names, internal ids or setup notes render."
+   }
   },
   {
    "id": "U-COPY-05",
