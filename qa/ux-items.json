@@ -1,5 +1,5 @@
 {
- "version": 84,
+ "version": 85,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -3075,18 +3075,18 @@
     "BV": "Y",
     "TT": "U",
     "AG": "U",
-    "GH": "Y",
-    "ST": "Y",
-    "CT": "Y",
-    "DG": "Y"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "2026-11-24: the public policy discloses service-provider categories (hosting, email delivery, model providers) and names the ad-network partner (Adscend) — but a full named sub-processor list + DPA remains pending for G.",
    "fix": "Publish list; DPA pack",
    "notes": {
-    "CT": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
-    "DG": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
-    "GH": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe).",
-    "ST": "[batch 75, 2026-12-03] Y: the privacy policy names no sub-processors — a scan of every estate privacy page returns zero sub-processor/vendor-list content. Increment: publish a sub-processor list (hosting, auth, email relay, payment) in the privacy policy, and a DPA template for Team/Enterprise buyers. This is one copy block per app, using the estate's known processors (Vercel, Supabase, Resend, Stripe)."
+    "CT": "[batch 76, 2026-12-03] G (upgraded from Y — the increment is closed): the privacy policy now publishes a Sub-processors section naming every service that processes data on our behalf (Vercel, Supabase, Stripe, Google Analytics), with review-on-change language, plus a Data processing addendum section offering the standard DPA to Team/Enterprise buyers on request. Merged: the batch-76 privacy PR; deployed and live-verified on comptrove.com via the residential lane (Sub-processors + DPA + processor names all present in the served page).",
+    "DG": "[batch 76, 2026-12-03] G (upgraded from Y — the increment is closed): the privacy policy now publishes a Sub-processors section naming every service that processes data on our behalf (Vercel, Supabase (incl. transactional email), Resend), with review-on-change language, plus a Data processing addendum section offering the standard DPA to Team/Enterprise buyers on request. Merged: the batch-76 privacy PR; deployed and live-verified on doorgraph.com via the residential lane (Sub-processors + DPA + processor names all present in the served page).",
+    "GH": "[batch 76, 2026-12-03] G (upgraded from Y — the increment is closed): the privacy policy now publishes a Sub-processors section naming every service that processes data on our behalf (Vercel, Supabase), with review-on-change language, plus a Data processing addendum section offering the standard DPA to Team/Enterprise buyers on request. Merged: the batch-76 privacy PR; deployed and live-verified on minutegig.com via the residential lane (Sub-processors + DPA + processor names all present in the served page).",
+    "ST": "[batch 76, 2026-12-03] G (upgraded from Y — the increment is closed): the privacy policy now publishes a Sub-processors section naming every service that processes data on our behalf (Vercel, Supabase), with review-on-change language, plus a Data processing addendum section offering the standard DPA to Team/Enterprise buyers on request. Merged: the batch-76 privacy PR; deployed and live-verified on terminal.spaincos.com via the residential lane (Sub-processors + DPA + processor names all present in the served page)."
    }
   },
   {
@@ -3761,13 +3761,16 @@
     "BV": "U",
     "TT": "U",
     "AG": "U",
-    "GH": "U",
+    "GH": "G",
     "ST": "U",
     "CT": "U",
     "DG": "U"
    },
    "evidence": "Not audited",
-   "fix": "Tone guide"
+   "fix": "Tone guide",
+   "notes": {
+    "GH": "[batch 76, 2026-12-03] G (code-verified): the intake error tone blames no one and gives exactly one next step — 'Could not send: <reason>. Nothing was saved — please try again. Reference MG-…' — factual cause, honest persistence state, single retry action, and a support reference."
+   }
   },
   {
    "id": "U-COPY-06",
