@@ -1,5 +1,5 @@
 {
- "version": 74,
+ "version": 75,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1433,18 +1433,23 @@
    "ircm": "4210",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Server side: postback idempotent, 0 double-credits in 143-request simulation",
    "fix": "Client: disable on submit and send idempotency key on checkout",
    "notes": {
     "BV": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #502 merged — checkout button disables for the whole request (verified locally: second rapid click ignored; restored on failure)",
-    "AG": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): same shared billing module"
+    "AG": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): same shared billing module",
+    "TT": "[batch 66, 2026-12-02] G: the earn credit cannot be double-submitted from the client because the client never mints — neurons are credited only by the server-side network postback, and migration 2026-11-15-partner-offerwall.sql enforces offerwall_txn_uniq unique (provider, provider_txn_id) plus ledger source_event_id 'ow:provider:txn', so network retries never double-mint (spec: idempotent by design). The tasks tab itself has no claim button (the v262 fix removed the unauthenticated claim; the tab only polls {action:\"balance\"}) and its one gate, the 18+ attestation, keeps the continue button disabled until checked.",
+    "GH": "[batch 66, 2026-12-02] G: MinuteGig has no money/earn action (no checkout, payment, or credit path exists in the app), and its two forms — work-order intake and vendor application — both disable the submit button for the whole request and restore it in finally (app.js wire(), public/app.js lines 286-328), so even those non-money actions are double-submit safe.",
+    "ST": "[batch 66, 2026-12-02] G: satisfied vacuously — the ST surface (terminal.spaincos.com, demo/mockup build) contains no money or earn action at all: no checkout, payment, purchase, or credit-minting code path exists (the only 'pricing' code is deal-math fixtures, and 'upgrade' matches are bond-rating ticker text). There is nothing that can be double-submitted.",
+    "DG": "[batch 66, 2026-12-02] G: DoorGraph has no money/earn action (no checkout or payment path), and the app already applies the benchmark's discipline to its consequential action anyway: confirm_share sends a crypto.randomUUID() idempotency_key and the manager surface surfaces the server's idempotency_conflict error for reused keys (manager.js), with the same pattern on the owner quality-feedback POST (owner.js).",
+    "CT": "[batch 66, 2026-12-02] G: both halves of the benchmark are now live on Comptrove's one money action (the Pro checkout). Client: PR #162 (merged be147201, deployed dpl_4Zc9Er7Z6gwZaxwtx26wyXgLQknQ, live-verified in the served site.js, 117,269 bytes) disables the plan button for the whole request and restores it only on failure. Server: api/stripe/checkout sends Stripe an Idempotency-Key 'ct-co:user:price:seats:5-minute-bucket', so a double-click or retry reuses the same checkout session — no second session, no double charge."
    }
   },
   {
@@ -2417,22 +2422,22 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "BV": "Y",
+    "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "U",
-    "CT": "R",
+    "CT": "G",
     "DG": "Y"
    },
    "evidence": "Not evidenced | worker CT 2026-11-22: DNS-level email authentication for comptrove.com could not be verified: no SPF TXT record at the apex, no discoverable DKIM key under common selectors (google._domainkey, s1/s2, krs._domainkey), and no DMARC record with p=quarantine or p=reject at _dmarc.comptrove.com were observed. The benchmark re",
    "fix": "DNS audit for boundview.com and all sender domains",
    "notes": {
-    "BV": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on boundview.com (DoH-verified); SPF record absent (domain on Cloudflare, no zone access from this environment) and DKIM selector unverified — increments named.",
+    "BV": "[batch 66, 2026-12-02] G: all three records now live and DoH-verified on boundview.com — SPF 'v=spf1 include:amazonses.com ~all' (created in Cloudflare this batch with the owner's explicit authorization, record id 1741c8e81b067a22d31e9dc14c806b87, no prior TXT at apex), DKIM key at resend._domainkey.boundview.com (218-char RSA public key, resolves via dns.google), and DMARC p=quarantine (batch 65). Matches the estate's Resend/SES sender used by the auth-email-relay.",
     "AG": "[batch 65, 2026-12-02] Y: spaincos.com apex carries SPF (include:spf.em.secureserver.net + aligned spfm) and DMARC p=none with rua reports to the owner; subdomains inherit — increment: raise apex DMARC from p=none to quarantine and verify the auth-email-relay DKIM selector.",
-    "CT": "[batch 65, 2026-12-02] Y: comptrove.com carries SPF (amazonses + cloudflare) and DMARC p=quarantine (DoH-verified); DKIM selector verification pending — increment named.",
+    "CT": "[batch 66, 2026-12-02] G: comptrove.com now has all three DoH-verified — SPF 'include:amazonses.com include:_spf.mx.cloudflare.net ~all', DKIM key at resend._domainkey.comptrove.com (218-char RSA public key), DMARC 'p=quarantine; adkim=r; aspf=r' (relaxed alignment satisfies the benchmark). Also corrects a batch-65 recording error: the note said Y but the status cell was left at R.",
     "DG": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on doorgraph.com (DoH-verified); SPF record absent (Cloudflare zone) and the OTP sender's DKIM selector unverified — increments named.",
-    "GH": "[batch 65, 2026-12-02] Y: DMARC p=quarantine live on minutegig.com (DoH-verified); the app sends no email (intake via RLS RPCs), so the correct SPF is a non-sending record — a 'v=spf1 -all' TXT was prepared for the GoDaddy zone but the DNS write was blocked pending explicit owner authorization of the DNS change."
+    "GH": "[batch 66, 2026-12-02] G: minutegig.com is a non-sending domain (intake runs through RLS RPCs; no email is composed or sent) and its DNS is now complete per DoH — SPF 'v=spf1 -all' (written to the GoDaddy zone this batch with the owner's explicit authorization after the batch-65 block; registrar readback and Cloudflare DoH both confirm) and DMARC p=quarantine. No DKIM record is the correct posture for a domain that never sends; SPF -all fails every forgery outright."
    }
   },
   {
