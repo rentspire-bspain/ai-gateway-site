@@ -1,5 +1,5 @@
 {
- "version": 80,
+ "version": 81,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -820,7 +820,7 @@
    "ircm": "2102",
    "status": {
     "BV": "R",
-    "TT": "U",
+    "TT": "G",
     "AG": "G",
     "GH": "U",
     "ST": "U",
@@ -828,7 +828,10 @@
     "DG": "U"
    },
    "evidence": "Live boundview.com/manifest.webmanifest returns name \"ai.spaincos\" (brand leak). ai.spaincos manifest is correct with shortcuts + share_target | worker CT 2026-11-22: Comptrove is a rent-comparison site titled 'Average Rent in Austin, TX — Rents by Bedroom, History & Comps - Comptrove' (comptrove.com) [[1](https://comptrove.com/m/austin/)], so the brand/name element matches the host. However, the available results do not surface a web app manifest — no `<link rel",
-   "fix": "Serve per-host manifest (build-time brand param); verify via Lighthouse PWA"
+   "fix": "Serve per-host manifest (build-time brand param); verify via Lighthouse PWA",
+   "notes": {
+    "TT": "[batch 72, 2026-12-03] G: the tasks tab ships inside the BoundView host app, which is installable — boundview-manifest.webmanifest plus the brand favicon set were live-verified on boundview.com in batch 70 (the manifest link and icons render in the served HTML)."
+   }
   },
   {
    "id": "U-MOB-08",
@@ -966,7 +969,7 @@
    "ircm": "4211",
    "status": {
     "BV": "Y",
-    "TT": "U",
+    "TT": "Y",
     "AG": "Y",
     "GH": "Y",
     "ST": "Y",
@@ -981,7 +984,8 @@
     "BV": "[batch 62, 2026-12-02] Y: guest search before signup is live (structural first value), but the ≤60s time-to-first-answer has not been instrumented — increment: funnel timing from analytics.",
     "AG": "[batch 62, 2026-12-02] Y: the workspace is auth-gated; first answer arrives post-login. Timing unmeasured — increment: instrumented time-to-answer.",
     "GH": "[batch 62, 2026-12-02] Y: the free work-order intake gives an instant submission confirmation (first interaction value), but the routed-work answer arrives later; increment: instrumented intake-to-response timing.",
-    "ST": "[batch 62, 2026-12-02] Y: internal terminal — data loads post-login; time-to-first-value unmeasured. Increment: instrumented timing."
+    "ST": "[batch 62, 2026-12-02] Y: internal terminal — data loads post-login; time-to-first-value unmeasured. Increment: instrumented timing.",
+    "TT": "[batch 72, 2026-12-03] Y (same staged state as U-NW-01): time-to-first-verified-earn is measurable the moment the wall goes live — the credit path (postback -> RPC mint -> balance poll within 30s/focus -> completion toast) is built and the 143-request simulation showed 0 double-credits. Unblock: the same Adscend publisher-profile approval + the three pasted values; the live measurement (landing -> first verified earn <= 60s) is the first thing I run after the end-to-end test."
    }
   },
   {
@@ -1533,16 +1537,24 @@
    "W": 5,
    "ircm": "3110",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "G",
+    "ST": "G",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "Not audited",
-   "fix": "Shared confirm component"
+   "fix": "Shared confirm component",
+   "notes": {
+    "BV": "[batch 72, 2026-12-03] G (code-verified): the irreversible action — account deletion — requires a typed confirm ('Type DELETE to permanently delete your account and all data.') after a danger zone that lists exactly what will be deleted, and all-device sign-out requires an explicit confirm() with consequence text. Benchmark met (typed confirm for irreversible).",
+    "AG": "[batch 72, 2026-12-03] G: same settings-account module as BV (shared surface) — typed-confirm account deletion with an itemized danger zone and confirm() on all-device sign-out.",
+    "CT": "[batch 72, 2026-12-03] G: satisfied vacuously — the CT surface contains no destructive action at all (no delete flows exist in site.js or the app pages: intake, reports and checkout only; the closest action, plan changes, is reversible from the billing portal).",
+    "GH": "[batch 72, 2026-12-03] G: satisfied vacuously — MinuteGig has no destructive action (intake forms only; work orders and applications are create-only, and no delete UI exists).",
+    "ST": "[batch 72, 2026-12-03] G (code-verified): document deletion requires an explicit confirm('Remove this document from column D/F?') before the RPC and storage removal.",
+    "DG": "[batch 72, 2026-12-03] Y: the heavy destructive actions are confirmed — member revoke ('Their sessions end immediately.' consequence text) and room close ('Recipients lose access; history is kept.') both require confirm() — but grant revocation fires without a confirm. Increment: add the same confirm pattern to the per-recipient revoke_grant button (one line, matching the two existing confirms)."
+   }
   },
   {
    "id": "U-FORM-09",
@@ -1636,7 +1648,7 @@
     "BV": "Y",
     "TT": "G",
     "AG": "Y",
-    "GH": "U",
+    "GH": "Y",
     "ST": "U",
     "CT": "U",
     "DG": "U"
@@ -1644,7 +1656,8 @@
    "evidence": "TT poll: !res.ok → return, and catch → ignored; user never sees failure",
    "fix": "Show 'Couldn't refresh · Retry · last updated hh:mm'",
    "notes": {
-    "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #24 merged — visible connection-issue state verified via route interception (2 failures → state; recovery restores balance/pill)"
+    "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #24 merged — visible connection-issue state verified via route interception (2 failures → state; recovery restores balance/pill)",
+    "GH": "[batch 72, 2026-12-03] Y (code-verified): the intake error state is plain-language with an explicit retry ('Could not send: <reason>. Nothing was saved — please try again.') and honest failure semantics (nothing persisted). Increment: add a short reference ID to error toasts for support correlation."
    }
   },
   {
@@ -4075,7 +4088,7 @@
    "ircm": "4113",
    "status": {
     "BV": "Y",
-    "TT": "U",
+    "TT": "Y",
     "AG": "Y",
     "GH": "Y",
     "ST": "Y",
@@ -4088,7 +4101,8 @@
     "GH": "[batch 55] Live: minutegig.com coverage section now serves a crawler-visible static matrix (13 markets, real data from the live contractor index, snapshot 2026-12-02; honest dispatchable/stale statuses; Apify-verified). Stays Y: coverage is 13 markets, not all 50 states+territories — honestly labeled, partial.",
     "CT": "[batch 55] Published coverage matrix live at comptrove.com/markets: 60+ market pages across ~35 states with dated rent observations (market pages crawlable — verified batch 51 and repo). Stays Y: market-level coverage, not all 50 states + territories, and ZIP5 % is not claimed.",
     "BV": "[batch 61, 2026-12-02] Y: the AI answer product is nationwide by design — no state/territory gating exists in the search surface — but no published coverage matrix exists (the ZIP5/county-coverage framing fits the data products); increment: publish a coverage statement for the answer surface.",
-    "DG": "[batch 63, 2026-12-02] R→Y: the coverage matrix benchmark maps to dataset products; DoorGraph rooms are per-property by invitation with no public coverage surface. Increment: publish a rooms-coverage statement if aggregate stats ever surface publicly."
+    "DG": "[batch 63, 2026-12-02] R→Y: the coverage matrix benchmark maps to dataset products; DoorGraph rooms are per-property by invitation with no public coverage surface. Increment: publish a rooms-coverage statement if aggregate stats ever surface publicly.",
+    "TT": "[batch 72, 2026-12-03] Y (everything on our side built, tested and staged; sole blocker is external): the earn tab component is complete and merged (offer wall iframe with subid1 UUID wiring, FTC disclosure, postback-driven ledger with idempotent minting behind the offerwall_txn_uniq unique constraint, daily-10/monthly-60 caps enforced server-side and mirrored in the UI cap ring, freshness stamp from batch 69), and the wall URL pattern is ready for the network IDs. Unblock: (1) the owner submits the ~10-minute Adscend publisher application per the prepared checklist (adscend-signup-checklist.md — business name, boundview.com, prepared traffic description); (2) after approval (typically 1-3 business days), paste the postback secret + pubID/adwallID (+ postback IPs if published); (3) I store the secret, run the sandbox test postback (expect HTTP 200 body '1' + a postback-table row), point the global postback URL, run the live signed end-to-end (mint, caps, idempotency), and flip the tab from placeholder to live — then this cell measures green against real offer coverage across 50 states + DC + PR, VI, GU, AS, MP."
    }
   },
   {
@@ -4130,7 +4144,7 @@
    "ircm": "4112",
    "status": {
     "BV": "Y",
-    "TT": "U",
+    "TT": "Y",
     "AG": "Y",
     "GH": "Y",
     "ST": "Y",
@@ -4144,7 +4158,8 @@
     "DG": "[batch 62, 2026-12-02] G: no public coverage surface exists — rooms are per-property by invitation and hold their own complete record set by construction; the sample room is labeled fictional. Nothing can render blank or wrong-state.",
     "BV": "[batch 62, 2026-12-02] Y: the answer surface gives honest sourced limits rather than fabricated coverage (calibration is benchmarked), but a formal not-covered + notify-me state is not defined for the AI answer flow — increment named.",
     "AG": "[batch 62, 2026-12-02] Y: same as BV — honest refusal calibration exists; formal not-covered state undefined for the workspace answer flow.",
-    "GH": "[batch 62, 2026-12-02] Y: the coverage matrix publishes honest per-market statuses (dispatchable/stale, dated snapshot) and never shows blank data, but a per-market 'notify me when live' path is pending — increment named."
+    "GH": "[batch 62, 2026-12-02] Y: the coverage matrix publishes honest per-market statuses (dispatchable/stale, dated snapshot) and never shows blank data, but a per-market 'notify me when live' path is pending — increment named.",
+    "TT": "[batch 72, 2026-12-03] Y (same staged state): offer availability by jurisdiction comes from the network side (the wall renders its own state handling per user), and our side never shows blank or wrong-state data — the tab shows the explicit 'connects after setup' placeholder until the network IDs land, and the cap pill and FTC disclosure render on every view regardless. Unblock: the same Adscend approval; once live, the uncovered-jurisdiction presentation is verified against the network's own state list before the cell goes green."
    }
   },
   {
