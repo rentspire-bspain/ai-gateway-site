@@ -1,5 +1,5 @@
 {
- "version": 81,
+ "version": 82,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1543,7 +1543,7 @@
     "GH": "G",
     "ST": "G",
     "CT": "G",
-    "DG": "Y"
+    "DG": "G"
    },
    "evidence": "Not audited",
    "fix": "Shared confirm component",
@@ -1553,7 +1553,7 @@
     "CT": "[batch 72, 2026-12-03] G: satisfied vacuously — the CT surface contains no destructive action at all (no delete flows exist in site.js or the app pages: intake, reports and checkout only; the closest action, plan changes, is reversible from the billing portal).",
     "GH": "[batch 72, 2026-12-03] G: satisfied vacuously — MinuteGig has no destructive action (intake forms only; work orders and applications are create-only, and no delete UI exists).",
     "ST": "[batch 72, 2026-12-03] G (code-verified): document deletion requires an explicit confirm('Remove this document from column D/F?') before the RPC and storage removal.",
-    "DG": "[batch 72, 2026-12-03] Y: the heavy destructive actions are confirmed — member revoke ('Their sessions end immediately.' consequence text) and room close ('Recipients lose access; history is kept.') both require confirm() — but grant revocation fires without a confirm. Increment: add the same confirm pattern to the per-recipient revoke_grant button (one line, matching the two existing confirms)."
+    "DG": "[batch 73, 2026-12-03] G (upgraded from Y — the grant-revoke increment is closed): information-central PR #104 (merged, deployed dpl_8WpR9ia) adds the same confirm-with-consequence pattern to the per-recipient Revoke button ('Revoke <name>'s access to this room?'), matching the existing confirms on member revoke and room close. Every destructive action on the DoorGraph operator surface now requires an explicit confirm; the deployed bundle carries the change (the gated surface itself renders only to signed-in operators)."
    }
   },
   {
@@ -1648,7 +1648,7 @@
     "BV": "Y",
     "TT": "G",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "U",
     "CT": "U",
     "DG": "U"
@@ -1657,7 +1657,7 @@
    "fix": "Show 'Couldn't refresh · Retry · last updated hh:mm'",
    "notes": {
     "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #24 merged — visible connection-issue state verified via route interception (2 failures → state; recovery restores balance/pill)",
-    "GH": "[batch 72, 2026-12-03] Y (code-verified): the intake error state is plain-language with an explicit retry ('Could not send: <reason>. Nothing was saved — please try again.') and honest failure semantics (nothing persisted). Increment: add a short reference ID to error toasts for support correlation."
+    "GH": "[batch 73, 2026-12-03] G (upgraded from Y — the ref-ID increment is closed and live): minutegig PR #17 (squash-merged, deployed dpl_95wS9mU) adds an attempt-scoped support reference to every intake submission — successes already show the server's reference #, and failures now end 'Nothing was saved — please try again. Reference MG-<ts>-<rand>.' (also logged to console.error for correlation). Live-verified in the served app.js on minutegig.com. Plain language + retry + reference ID — all three legs of the benchmark are live."
    }
   },
   {
