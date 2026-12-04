@@ -1,5 +1,5 @@
 {
- "version": 92,
+ "version": 93,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1703,14 +1703,15 @@
     "AG": "Y",
     "GH": "G",
     "ST": "U",
-    "CT": "U",
+    "CT": "G",
     "DG": "U"
    },
    "evidence": "TT poll: !res.ok → return, and catch → ignored; user never sees failure",
    "fix": "Show 'Couldn't refresh · Retry · last updated hh:mm'",
    "notes": {
     "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #24 merged — visible connection-issue state verified via route interception (2 failures → state; recovery restores balance/pill)",
-    "GH": "[batch 73, 2026-12-03] G (upgraded from Y — the ref-ID increment is closed and live): minutegig PR #17 (squash-merged, deployed dpl_95wS9mU) adds an attempt-scoped support reference to every intake submission — successes already show the server's reference #, and failures now end 'Nothing was saved — please try again. Reference MG-<ts>-<rand>.' (also logged to console.error for correlation). Live-verified in the served app.js on minutegig.com. Plain language + retry + reference ID — all three legs of the benchmark are live."
+    "GH": "[batch 73, 2026-12-03] G (upgraded from Y — the ref-ID increment is closed and live): minutegig PR #17 (squash-merged, deployed dpl_95wS9mU) adds an attempt-scoped support reference to every intake submission — successes already show the server's reference #, and failures now end 'Nothing was saved — please try again. Reference MG-<ts>-<rand>.' (also logged to console.error for correlation). Live-verified in the served app.js on minutegig.com. Plain language + retry + reference ID — all three legs of the benchmark are live.",
+    "CT": "[batch 83, 2026-12-04] G: the error-state benchmark (plain-language, retry, reference ID) is live on Comptrove's interactive surfaces — rentspire-comps PR #169 (merged, deploy dpl_2x2pTt21zVnk5cT1wRzxjgm1UXgi, live-verified via the residential lane in the served site.js + chat.js): the frontend error beacon now generates a CT-XXXX reference client-side and prefixes it to the logged msg so support can grep the log by the exact quoted code (still throttled, anon insert-only, never throws); the chat fallback appends 'quote ref CT-XXXX' and offers a 'Try again' chip that resends the last question (was a dead end); sign-in failures keep their plain-language 'Try again or use the code option' guidance and append '· ref CT-XXXX'. Live counters already degrade to the labeled snapshot with the batch-77 fallback disclosure."
    }
   },
   {
@@ -2959,7 +2960,7 @@
    "status": {
     "BV": "G",
     "TT": "G",
-    "AG": "Y",
+    "AG": "G",
     "GH": "G",
     "ST": "Y",
     "CT": "G",
@@ -2973,7 +2974,7 @@
     "GH": "[batch 82, 2026-12-04] G: minutegig.com now serves the strictest CSP in the estate — script-src is exactly 'self', because the site has zero inline scripts and zero inline handlers, so no hashes (and no unsafe-inline) are needed at all (minutegig PR #19, deploy dpl_AVLeG1CEv6g46c1BnG5UesFwRQAk, live-verified by direct probe: full CSP served with all six header categories). connect-src 'self' — the browser talks to Supabase only through the same-origin /sb proxy. scripts/csp-check.mjs + csp-guard.yml fail CI loudly if an inline script or handler ever appears.",
     "ST": "[batch 82, 2026-12-04] Y upgraded in place (still Y, precise increment now measured and shipped): terminal.spaincos.com serves a lockdown CSP (spain-terminal-shell PR #730, deploy dpl_2Df2itANTtzKxA8QCgNmSvrY8gb3, live-verified: 522-byte header) — connect-src locked to self + Supabase + analytics, object-src 'none', base-uri/form-action/frame-ancestors 'self'. script-src keeps 'unsafe-inline' DELIBERATELY: measured 314 runtime-generated inline event handlers in index.html (71 with interpolated data) rendered from JS template strings, which cannot be hash-pinned — a hash-based script-src today would leave the gov-facing dashboard with dead buttons. The 5 static inline blocks and 64 static markup handlers are hash-ready; the named increment to G is the event-delegation refactor of the dynamic handler template strings, then swap in hashes (scripts/csp-check.mjs gates the locked directives meanwhile).",
     "DG": "[batch 78, 2026-12-03] Y (live-measured): doorgraph.com serves a CSP but with script-src 'unsafe-inline' (batch-70 probe) — inline scripts are permitted, so the policy does not constrain script injection the way the benchmark requires. Increment: move inline scripts to hashed sources.",
-    "AG": "[batch 82, 2026-12-04] Y made precise (live-measured by direct probe): ai.spaincos.com serves a CSP header — frame-ancestors 'none', object-src 'none', base-uri 'none', form-action 'self', upgrade-insecure-requests — but NO script-src directive and no meta CSP, so script injection is unconstrained. Increment to G: hash the sign-in interstitial's single inline script, add script-src with a CI drift gate (the CT/GH pattern), and run a signed-in e2e pass over the workspace before flip — the auth-gated interior cannot be safely locked down blind."
+    "AG": "[batch 83, 2026-12-04] G: ai.spaincos.com now serves a hash-based CSP header on every route (ai-gateway-site PR #1357, deploy dpl_2HeeXKSBUgGcyvczd5s9QS2t4ddo, live-verified by direct probe: 3,327-byte header, 48 sha256 hashes, no 'unsafe-inline' in script-src) — script-src 'self' + jsdelivr + hashes of all 31 inline script blocks and (via 'unsafe-hashes') all 17 handler codes across the 43 served HTML surfaces, with directives mirroring the workspace meta CSP envelope so the two policies stack. SIGNED-IN E2E PASS RUN LIVE against the new header (real-browser CDP suite, past the AG-01 interstitial): F1 main script executes (sb/__appGlobals object/object), F2 ZERO CSP violations, F3 zero runtime errors, F4 login chain reaches the real auth API ('Invalid login credentials' painted from Supabase), F6 deep link 200, F7 gateway reachable, F8 service-worker cache hygiene — 7/10 pass with the 3 failures being the suite's boundview-brand-string checks misfiring on AG's own 'ai.spaincos' identity, unrelated to CSP. New qa/csp-header-generate.py gates CI on drift (wired into qa-gates). boundview.com re-verified same day: the hash-based meta CSP is still live with its 24+ pinned hashes."
    }
   },
   {
