@@ -599,13 +599,13 @@ function buildToolDefs(ctx: ToolContext): any[] {
       type: "function",
       function: {
         name: "agent_action",
-        description: "EXECUTE an agent action on the Spain Runner with a PERSISTENT per-session workspace (the agentic lane). Actions: fetch (url — HTTP GET, HTML→text), enumerate (url, cursorParam, pages — paginated JSON API counting), run (code — sandboxed async JS with fetch(url), readFile(path), writeFile(path, content), listFiles() injected), write_file / read_file / list_files (the session workspace). Use a STABLE session_id per thread/task so files persist across actions. Use this whenever the task needs EXECUTION rather than reading: enumerating paginated APIs, computing over fetched data, building inventories, writing artifacts. Chain actions like an agent: fetch/enumerate to observe, run to process, write_file to store, then read_file slices to cite. Server-side guardrails: internal egress blocked, 60s/action, 200KB caps.",
+        description: "EXECUTE an agent action on the Spain Runner with a PERSISTENT per-session workspace (the agentic lane). Actions: fetch (url — HTTP GET, HTML→text), browse (url, waitMs?, format? 'html' — renders the page in headless Chromium so JS-hydrated content like Webflow grids appears; use when fetch returns an empty shell or 'No items found'), enumerate (url, cursorParam, pages — paginated JSON API counting), run (code — sandboxed async JS with fetch(url), readFile(path), writeFile(path, content), listFiles() injected), write_file / read_file / list_files (the session workspace). Use a STABLE session_id per thread/task so files persist across actions. Use this whenever the task needs EXECUTION rather than reading: enumerating paginated APIs, computing over fetched data, building inventories, writing artifacts. Chain actions like an agent: fetch/enumerate to observe, run to process, write_file to store, then read_file slices to cite. Server-side guardrails: internal egress blocked, 60s/action, 200KB caps.",
         parameters: {
           type: "object",
           properties: {
-            action: { type: "string", description: "one of: fetch | enumerate | run | write_file | read_file | list_files" },
+            action: { type: "string", description: "one of: fetch | enumerate | run | write_file | read_file | list_files | browse" },
             session_id: { type: "string", description: "stable id per thread/task (letters/digits/dash/dot/underscore) — workspace files persist across actions under this id" },
-            url: { type: "string", description: "for fetch/enumerate: the http(s) URL" },
+            url: { type: "string", description: "for fetch/browse/enumerate: the http(s) URL" },
             code: { type: "string", description: "for run: async JS body; fetch(url) returns {status, ok, text, json()}; readFile/writeFile/listFiles operate on the session workspace" },
             cursorParam: { type: "string", description: "for enumerate: the page cursor query param (default 'page')" },
             pages: { type: "number", description: "for enumerate: max pages 1-10 (default 5)" },
@@ -1325,7 +1325,6 @@ export async function toolAgentAction(args: any, ctx: ToolContext): Promise<stri
   if (!ctx.userToken) throw new Error("agent_action needs a signed-in session.");
   const action = String(args?.action || "").trim();
   if (!AGENT_ACTIONS.includes(action)) throw new Error(`action must be one of ${AGENT_ACTIONS.join(" | ")}`);
-  if (action === "browse") return JSON.stringify({ error: "browse (JS-rendered) arrives with A1.5 via the rr-playwright fleet — use fetch for static pages, or enumerate for JSON APIs." });
   const sessionId = String(args?.session_id || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 80);
   if (!sessionId) throw new Error("session_id is required (a stable id per thread/task so workspace files persist across actions)");
   const params: Record<string, unknown> = {};
@@ -1333,6 +1332,13 @@ export async function toolAgentAction(args: any, ctx: ToolContext): Promise<stri
     const url = String(args?.url || "");
     if (!/^https?:\/\//.test(url)) throw new Error("url is required for fetch (http/https)");
     params.url = url.slice(0, 800);
+  }
+  if (action === "browse") {
+    const url = String(args?.url || "");
+    if (!/^https?:\/\//.test(url)) throw new Error("url is required for browse (http/https)");
+    params.url = url.slice(0, 800);
+    if (args?.waitMs) params.waitMs = Math.min(Math.max(Number(args.waitMs) || 8000, 1000), 30000);
+    if (args?.format === "html") params.format = "html";
   }
   if (action === "enumerate") {
     const url = String(args?.url || "");
