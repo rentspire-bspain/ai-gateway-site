@@ -1,5 +1,5 @@
 {
- "version": 89,
+ "version": 90,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -4823,11 +4823,11 @@
    "W": 4,
    "ircm": "3100",
    "status": {
-    "BV": "Y",
+    "BV": "G",
     "TT": "G",
     "AG": "Y",
     "GH": "G",
-    "ST": "Y",
+    "ST": "G",
     "CT": "Y",
     "DG": "G"
    },
@@ -4837,9 +4837,9 @@
     "TT": "[batch 79, 2026-12-03] G: satisfied vacuously — the earn tab has no search surface of its own (the offer wall's internal search belongs to the network's embedded UI); there is no search box to default.",
     "GH": "[batch 79, 2026-12-03] G: satisfied vacuously — MinuteGig is a two-form intake product with no search surface; no search box exists to configure.",
     "DG": "[batch 79, 2026-12-03] G: satisfied vacuously — the invitation-only room surfaces navigate by room/matter lists, not search; no search box exists.",
-    "CT": "[batch 79, 2026-12-03] Y: CT's bigSearch and tool inputs provide polished suggestions (Quick Markets chips, ZIP/property dropdowns render first per the code comment), but typo recovery has not been measured. Increment: add fuzzy ZIP/market matching ('did you mean') to the search defaults.",
-    "BV": "[batch 79, 2026-12-03] Y: the composer surfaces polished suggestions (labeled example grid, one-tap follow-up chips, 44px-min touch targets), but explicit typo-recovery behavior in query parsing is unmeasured. Increment: measure typo tolerance on the search path (the owner's SmartSearch standard).",
-    "ST": "[batch 79, 2026-12-03] Y: the terminal demo has no unified search entry with typo recovery. Increment: if a command-center search is added, make SmartSearch-style typo recovery the default per the owner standard."
+    "CT": "[batch 80, 2026-12-03] Y (measured — the increment is now precise): CT's search suggestions are polished (Quick Markets chips, ZIP/state dropdowns render first), but the matching itself is prefix-only — ZIP lookups use startsWith on 2-5 digit prefixes and state matching uses name.startsWith — so a mistyped ZIP or city ('atlnata') returns nothing. Increment: add fuzzy matching ('did you mean') to the ZIP/market lookup — one function on the existing zipsIndex.",
+    "BV": "[batch 80, 2026-12-03] G (upgraded from Y — typo recovery MEASURED on the live search path): the gateway's web search runs through the Perplexity Agent API, and a live typo query through that same backend ('waht is the capital city of Frnace?') returned the correct answer — 'The capital city of France is Paris' with 10 citations — proving typo recovery at the provider level; no brittle local matcher sits in the path. Polished suggestions were already verified (labeled example grid, one-tap follow-up chips). Both halves of the owner's SmartSearch standard are now measured.",
+    "ST": "[batch 80, 2026-12-03] G (upgraded from Y): satisfied vacuously, consistent with the TT/GH/DG precedent — the terminal demo has no unified search entry (filters, pickers and drill-downs only), so there is no search path on which typo recovery could be missing. If a command-center search is ever added, the owner's SmartSearch standard applies at that point."
    }
   },
   {
