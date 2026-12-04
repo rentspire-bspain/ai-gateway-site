@@ -279,17 +279,36 @@ Deno.serve(async (req: Request): Promise<Response> => {
     if (action === "status") {
       const id = String(a.id || "");
       if (!id) return json({ error: "id required" }, 400);
-      const rows = await rest(svc, true)("get", `agent_jobs?id=eq.${id}&select=id,status,steps,result,error,created_at,finished_at`);
-      return json(rows?.[0] ?? { error: "not found" });
+      const rows = await rest(svc, true)("get", `agent_jobs?id=eq.${id}&select=*`);
+      const row = rows?.[0];
+      // v15 WATCHDOG: any status poll doubles as a liveness check — a pending job (never kicked /
+      // broken retrigger chain) or a stale running row (dead tick) gets a fresh run kicked, so the
+      // checkpoint-and-resume chain can never silently die while someone is watching.
+      try {
+        if (row && (row.status === "pending" || (row.status === "running" && row.claimed_at && Date.now() - Date.parse(row.claimed_at) > 5 * 60_000))) {
+          if (row.status === "running") await rest(svc, true)("patch", `agent_jobs?id=eq.${id}&status=eq.running`, { status: "pending", claimed_at: null });
+          const ck = await cronKey(svc);
+          if (ck) await fetch(`${SB_URL}/functions/v1/agent-jobs`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-cron-key": ck },
+            body: JSON.stringify({ action: "run" }),
+            signal: AbortSignal.timeout(10_000),
+          }).catch(() => {});
+        }
+      } catch { /* watchdog is best-effort */ }
+      if (!row) return json({ error: "not found" });
+      return json({ id: row.id, status: row.status, steps: row.steps, result: row.result, error: row.error, created_at: row.created_at, finished_at: row.finished_at });
     }
     if (action === "run") {
       const key = req.headers.get("x-cron-key") || String(a.key || "");
       const expected = await cronKey(svc);
       if (!expected || key !== expected) return json({ error: "forbidden (cron key required)" }, 403);
       const deadline = Date.now() + CRON_BUDGET_MS;
-      // orphan requeue: running rows whose worker died (platform wall clock) get re-marked so they can't stick forever
+      // orphan requeue: running rows whose worker died (platform wall clock) are REQUEUED as pending —
+      // the transcript survives, so the next tick resumes where the dead one stopped. Only rows whose
+      // transcript hit the cap (nothing left to add) are errored out so a poison job can't loop forever.
       const staleBefore = new Date(Date.now() - JOB_MAX_MS).toISOString();
-      await rest(svc, true)("patch", `agent_jobs?status=eq.running&claimed_at=lt.${staleBefore}`, { status: "error", error: "stale run (worker died or exceeded wall clock)", finished_at: new Date().toISOString() });
+      await rest(svc, true)("patch", `agent_jobs?status=eq.running&claimed_at=lt.${staleBefore}`, { status: "pending", claimed_at: null, error: null });
       const { rows } = { rows: await rest(svc, true)("get", `agent_jobs?status=eq.pending&order=created_at.asc&limit=${CRON_MAX}&select=*`) } as any;
       if (!rows?.length) return json({ processed: 0 });
       let processed = 0;
@@ -310,7 +329,18 @@ Deno.serve(async (req: Request): Promise<Response> => {
           }
           processed += 1;
         } catch (e) {
-          await rest(svc, true)("patch", `agent_jobs?id=eq.${job.id}`, { status: "error", error: (e instanceof Error ? e.message : "agent job failed").slice(0, 400), finished_at: new Date().toISOString() });
+          const msg = (e instanceof Error ? e.message : "agent job failed").slice(0, 400);
+          // v16: transient failures (model timeouts, network blips) REQUEUE — the transcript survives
+          // and the watchdog/next tick resumes. Only cap-out (transcript at the message cap) hard-errors.
+          const transient = /timed? ?out|signal|abort|network|fetch|ECONN|502|503|504/i.test(msg);
+          const capOut = Array.isArray(job.transcript) && job.transcript.length >= 100;
+          if (transient && !capOut) {
+            await rest(svc, true)("patch", `agent_jobs?id=eq.${job.id}`, { status: "pending", claimed_at: null, error: `transient (${msg.slice(0, 120)}) — requeued` });
+            const ck = await cronKey(svc);
+            if (ck) await fetch(`${SB_URL}/functions/v1/agent-jobs`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-key": ck }, body: JSON.stringify({ action: "run" }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
+          } else {
+            await rest(svc, true)("patch", `agent_jobs?id=eq.${job.id}`, { status: "error", error: msg, finished_at: new Date().toISOString() });
+          }
         }
         if (Date.now() > deadline) break;
       }
