@@ -1,5 +1,5 @@
 {
- "version": 90,
+ "version": 91,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -4828,7 +4828,7 @@
     "AG": "Y",
     "GH": "G",
     "ST": "G",
-    "CT": "Y",
+    "CT": "G",
     "DG": "G"
    },
    "evidence": "Command palette and sidebar search exist; typo recovery unverified",
@@ -4837,7 +4837,7 @@
     "TT": "[batch 79, 2026-12-03] G: satisfied vacuously — the earn tab has no search surface of its own (the offer wall's internal search belongs to the network's embedded UI); there is no search box to default.",
     "GH": "[batch 79, 2026-12-03] G: satisfied vacuously — MinuteGig is a two-form intake product with no search surface; no search box exists to configure.",
     "DG": "[batch 79, 2026-12-03] G: satisfied vacuously — the invitation-only room surfaces navigate by room/matter lists, not search; no search box exists.",
-    "CT": "[batch 80, 2026-12-03] Y (measured — the increment is now precise): CT's search suggestions are polished (Quick Markets chips, ZIP/state dropdowns render first), but the matching itself is prefix-only — ZIP lookups use startsWith on 2-5 digit prefixes and state matching uses name.startsWith — so a mistyped ZIP or city ('atlnata') returns nothing. Increment: add fuzzy matching ('did you mean') to the ZIP/market lookup — one function on the existing zipsIndex.",
+    "CT": "[batch 81, 2026-12-03] G (upgraded from Y — the measured increment is fixed and live): rentspire-comps PR #165 (merged, deployed dpl_3N48ZoF, live-verified in the served 119,083-byte site.js via the residential lane) adds fuzzy 'did you mean' matching — when the prefix and substring passes find nothing, one Levenshtein pass over the ZIP index (distance <=1 for 4-5 digit queries) or the city index (<=1, or <=2 for 5+ char names) surfaces up to 3 tappable corrections ranked by distance then rent volume, under a 'Did you mean' header. Unit-verified: atlnata->atlanta, houson->houston, chcago->chicago, 30311->30301. With the polished suggestions already measured, both halves of the owner's SmartSearch standard are now live on Comptrove.",
     "BV": "[batch 80, 2026-12-03] G (upgraded from Y — typo recovery MEASURED on the live search path): the gateway's web search runs through the Perplexity Agent API, and a live typo query through that same backend ('waht is the capital city of Frnace?') returned the correct answer — 'The capital city of France is Paris' with 10 citations — proving typo recovery at the provider level; no brittle local matcher sits in the path. Polished suggestions were already verified (labeled example grid, one-tap follow-up chips). Both halves of the owner's SmartSearch standard are now measured.",
     "ST": "[batch 80, 2026-12-03] G (upgraded from Y): satisfied vacuously, consistent with the TT/GH/DG precedent — the terminal demo has no unified search entry (filters, pickers and drill-downs only), so there is no search path on which typo recovery could be missing. If a command-center search is ever added, the owner's SmartSearch standard applies at that point."
    }
