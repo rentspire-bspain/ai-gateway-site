@@ -1375,9 +1375,11 @@ export async function toolAgentAction(args: any, ctx: ToolContext): Promise<stri
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${ctx.userToken}`, apikey: ctx.anonKey },
     body: JSON.stringify({ action: "runner_job", job: "agent_session", timeout: 120 }),
-  }, 130_000);
+  }, Math.min(130_000, Math.max(5_000, ((ctx as any).loopDeadline ?? Infinity) - Date.now())));
   // poll the row for the observation (each action is capped at 60s server-side)
   for (let i = 0; i < 24; i++) {
+    // v613: never poll past the loop deadline — the handoff must fire before the platform wall clock
+    if ((ctx as any).loopDeadline && Date.now() + 5_000 > (ctx as any).loopDeadline) break;
     await new Promise((r) => setTimeout(r, 5000));
     const pr = await tfetch(`${deBase}/rpc/agent_queue_result`, {
       method: "POST", headers: { ...deHeaders, "Accept-Profile": "public" }, body: JSON.stringify({ p_id: inserted.id }),
@@ -3308,11 +3310,15 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     // executed actions and cannot finish in one 25s pass. Agentic asks opt into the A4 budget;
     // every other request keeps the fast default. Evidence gathered before any budget ends is kept.
     const agentLaneAsk = /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
-    const AGENT_LANE_BUDGET_MS = Number(Deno.env.get("AGENT_LANE_BUDGET_MS")) || 300_000; // 5 minutes
+    const AGENT_LANE_BUDGET_MS = Number(Deno.env.get("AGENT_LANE_BUDGET_MS")) || 240_000; // v613: 300s->240s — the platform wall clock (~400s) was killing over-budget agent asks mid-round BEFORE the loop could break and hand off to agent-jobs; 240s leaves margin for the writer + handoff
     const AGENT_LANE_MAX_ROUNDS = Number(Deno.env.get("AGENT_LANE_MAX_ROUNDS")) || 30;
     const budget = agentLaneAsk ? AGENT_LANE_BUDGET_MS : (Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS);
     const maxRounds = agentLaneAsk ? AGENT_LANE_MAX_ROUNDS : MAX_TOOL_ROUNDS;
     const deadline = Date.now() + budget;
+    // v613: tool executors (agent_action polling especially) must respect the loop deadline —
+    // a 120s poll cycle starting late was pushing the invocation past the platform wall clock
+    // before the loop could break and hand off to agent-jobs.
+    (args.ctx as any).loopDeadline = deadline;
     const toolDefs = buildToolDefs(args.ctx);
     // A2 DEBUG (temporary, owner E2E verification): surface exactly what the loop was offered
     // so a narrated "tool not available" can be distinguished from a real offer gap.
