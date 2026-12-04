@@ -3303,7 +3303,15 @@ const TOOL_GUIDANCE = (nowIso: string, planAllowed = true, planCompact = false, 
 export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult> {
   const result: ToolLoopResult = { used: false, rounds: 0, finalData: null, evidence: "", trace: [] };
   try {
-    const budget = Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS;
+    // A4 (Addendum 112): agent-lane asks get a MULTI-MINUTE budget — the 25s default exists so
+    // ordinary questions reach the writer fast (v381b), but a Webflow-class task needs dozens of
+    // executed actions and cannot finish in one 25s pass. Agentic asks opt into the A4 budget;
+    // every other request keeps the fast default. Evidence gathered before any budget ends is kept.
+    const agentLaneAsk = /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
+    const AGENT_LANE_BUDGET_MS = Number(Deno.env.get("AGENT_LANE_BUDGET_MS")) || 300_000; // 5 minutes
+    const AGENT_LANE_MAX_ROUNDS = Number(Deno.env.get("AGENT_LANE_MAX_ROUNDS")) || 30;
+    const budget = agentLaneAsk ? AGENT_LANE_BUDGET_MS : (Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS);
+    const maxRounds = agentLaneAsk ? AGENT_LANE_MAX_ROUNDS : MAX_TOOL_ROUNDS;
     const deadline = Date.now() + budget;
     const toolDefs = buildToolDefs(args.ctx);
     // A2 DEBUG (temporary, owner E2E verification): surface exactly what the loop was offered
@@ -3334,7 +3342,7 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     // CALL it on round 1 — GLM was narrating fake "availability checks" via run_python instead of
     // executing. Same forcing pattern as run_runner_job (v255).
     const agentForce = /\bagent_action\b/i.test(String(args.ctx.userQuery || "")) && toolDefs.some((d: any) => d?.function?.name === "agent_action");
-    for (let round = 1; round <= MAX_TOOL_ROUNDS; round++) {
+    for (let round = 1; round <= maxRounds; round++) {
       emit({ phase: "round", round });
       const remaining = deadline - Date.now();
       if (remaining < MIN_REMAINING_FOR_ROUND_MS) { result.skipped = result.skipped || "loop time budget exhausted"; break; }
