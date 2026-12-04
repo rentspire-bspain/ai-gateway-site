@@ -1,0 +1,69 @@
+{
+ "answer": "**LIHTC credits are claimed over 10 years.** Federal Low-Income Housing Tax Credits are generally claimed annually over a **10-year period**, beginning when the property is placed in service, with an option to defer the start to the next tax year, according to the Congressional Research Service [[1](https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf)].\n\n- **Claim period:** 10 annual installments \u2014 roughly one-tenth of the total awarded credit each year [[1](https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf)].\n- **Start date:** The first year is when the building is placed in service; the owner can elect to instead begin claiming in the following tax year [[1](https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf)].\n- **Compliance period:** In exchange, the property must remain rent- and income-restricted for at least 15 years, which is longer than the credit period itself [[1](https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf)].\n\n\n\n**Suggested Follow-ups**\n\n- Compare the 9% credit vs. 4% credit LIHTC subprograms and their per-unit subsidy levels.\n- Explain the LIHTC syndication process and typical investor pricing.\n- Outline the LIHTC compliance and recapture rules after year 10.\n\n## Sources\n\n1. [An Introduction to the Low-Income Housing \u2014 congress.gov](https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "An Introduction to the Low-Income Housing",
+   "url": "https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 2,
+   "title": "Low Income Housing Tax Credit (LIHTC)",
+   "url": "https://www.mass.gov/info-details/low-income-housing-tax-credit-lihtc",
+   "domain": "mass.gov"
+  },
+  {
+   "n": 3,
+   "title": "Low-Income Housing Tax Credit (LIHTC) Program",
+   "url": "https://www.lhc.la.gov/low-income-housing-tax-credit-lihtc-program",
+   "domain": "lhc.la.gov"
+  },
+  {
+   "n": 4,
+   "title": "CHAPTER 1 \u2013 LIHTC PROGRAM OVERVIEW",
+   "url": "https://www.michigan.gov/mshda/-/media/Project/Websites/mshda/rental/Property-Managers/Compliance-for-Rental-Housing/Manuals-Policies-and-Codes/LIHTC-Compliance-Manual/CM-Chapter-1-LIHTC-Program-Overview.pdf",
+   "domain": "michigan.gov"
+  },
+  {
+   "n": 5,
+   "title": "An Introduction to the Low-Income Housing Tax Credit",
+   "url": "https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.65.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 6,
+   "title": "IHCDA: Impact - LIHTC",
+   "url": "https://www.in.gov/ihcda/impact-journey/lihtc",
+   "domain": "in.gov"
+  },
+  {
+   "n": 7,
+   "title": "An Introduction to the Low-Income Housing",
+   "url": "https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.67.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 8,
+   "title": "An Introduction to the Low-Income Housing Tax Credit",
+   "url": "https://crsreports.congress.gov/product/pdf/RS/RS22389",
+   "domain": "crsreports.congress.gov"
+  },
+  {
+   "n": 9,
+   "title": "Low Income Housing Tax Credit (LIHTC) Program",
+   "url": "https://housing.az.gov/programs/rental-development/low-income-housing-tax-credit-lihtc-program",
+   "domain": "housing.az.gov"
+  },
+  {
+   "n": 10,
+   "title": "An Overview of the Low-Income Housing Tax Credit (LIHTC)",
+   "url": "https://taxfoundation.org/research/all/federal/low-income-housing-tax-credit-lihtc/",
+   "domain": "taxfoundation.org"
+  }
+ ],
+ "ttfb": 7.0,
+ "dt": 8.9,
+ "done": true,
+ "error": null
+}

@@ -1,0 +1,38 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#fff;color:#1b1b1b;font:16px/1.6 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+.w{max-width:760px;margin:0 auto;padding:28px 24px 40px}h1.q{font-size:22px;line-height:1.3;margin:0 0 18px;font-weight:600}
+.lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6b7280;margin-bottom:6px}
+h1,h2,h3{line-height:1.3}table{border-collapse:collapse;margin:12px 0}td,th{border:1px solid #d1d5db;padding:5px 9px}
+code{background:#f3f4f6;padding:1px 4px;border-radius:3px}pre{background:#f3f4f6;padding:10px;overflow:auto;border-radius:6px}
+pre code{background:none}.src{margin-top:22px;border-top:1px solid #e5e7eb;padding-top:12px;font-size:13px;color:#374151}
+.src li{margin:2px 0;word-break:break-all}.meta{font-size:12px;color:#6b7280;margin-top:18px}a{color:#0b5cad}</style><div class="w"><div class="lab">T02</div><h1 class="q">What properties make up the Spain Terminal&#x27;s scorable multifamily universe?</h1><p><strong>The scorable universe is 1,881 new-build listings across Costa Blanca North, Costa Blanca South, Costa Cálida, and Costa del Sol — not multifamily buildings alone.</strong> The set includes apartments, villas, townhouses, penthouses, and bungalows, per the dataset published on Hugging Face (AVENATERMINAL/spain-new-build-properties-2026) [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9">1</a>][<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">4</a>].</p>
+<p><strong>Composition</strong></p>
+<ul>
+<li><strong>Count:</strong> 1,881 listings in the 2026 new-build dataset [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9">1</a>]</li>
+<li><strong>Regions:</strong> four — Costa Blanca North, Costa Blanca South, Costa Cálida, and Costa del Sol [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9">1</a>][<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">4</a>]</li>
+<li><strong>Property types:</strong> apartments, villas, townhouses, penthouses, and bungalows [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">4</a>]</li>
+</ul>
+<p><strong>What's scored on each listing</strong></p>
+<p>Every record carries the full attribute set the investment scoring runs against [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">4</a>]:</p>
+<ul>
+<li>Location and property type</li>
+<li>Price and price per square metre</li>
+<li>Bedrooms and bathrooms</li>
+<li>Built area (m²)</li>
+<li><strong>Investment score</strong></li>
+<li><strong>Estimated rental yields</strong></li>
+<li><strong>Market discount</strong></li>
+<li>Pool, beach distance, and construction status [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">4</a>]</li>
+</ul>
+<p><strong>A note on &quot;multifamily&quot;</strong></p>
+<p>Since the scorable universe mixes apartments with detached villas and townhouses, the multifamily-relevant subset would be the apartments (plus possibly penthouses and bungalows depending on your definition) — the 1,881 figure is the total across all types [<a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9">1</a>]. There's also a companion training dataset (AVENATERMINAL/avena-property-1b) on Hugging Face that supports the scoring model [<a href="https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl">2</a>][<a href="https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md">5</a>].</p>
+<h2>Sources</h2>
+<ol>
+<li><a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9">Upload 2 files · AVENATERMINAL/spain-new-build-properties-2026 at d2b83d7 — huggingface.co</a></li>
+<li><a href="https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl">avena-training-data-v2.jsonl · AVENATERMINAL/avena-property-1b at main — huggingface.co</a></li>
+<li><a href="https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md">README.md · AVENATERMINAL/spain-new-build-properties-2026 at [redacted credential] — huggingface.co</a></li>
+<li><a href="https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md">README.md · AVENATERMINAL/avena-property-1b at main — huggingface.co</a></li>
+</ol>
+<blockquote>
+<p>Note: credential-like values (connection strings, keys or tokens) were redacted from this answer.</p>
+</blockquote>
+<div class="src"><div class="lab">Sources (10)</div><ol style="list-style:none;padding:0"><li>[1] Upload 2 files · AVENATERMINAL/spain-new-build-properties-2026 at d2b83d7 &mdash; https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c8216</li><li>[2] avena-training-data-v2.jsonl · AVENATERMINAL/avena-property-1b at main &mdash; https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl</li><li>[3] Upload README.md with huggingface_hub · AVENATERMINAL/spain-new-build-properties-2026 at f86b0d9 &mdash; https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/f86b0d95a12e5c1b249a73b30c6cbe0e653</li><li>[4] README.md · AVENATERMINAL/spain-new-build-properties-2026 at 9620077169e1d2df9b8e57d84a2be3c0cf5ef72e &mdash; https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef</li><li>[5] README.md · AVENATERMINAL/avena-property-1b at main &mdash; https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md</li><li>[6] Multifamily Housing - Physical Inspection Scores By State &mdash; https://www.hud.gov/stat/mfh/inspection-scores</li><li>[7] Spain’s Azora Adds to US Multifamily Holdings &mdash; https://www.costar.com/article/60999422/spains-azora-adds-to-us-multifamily-holdings</li><li>[8] Spain Multifamily Market Perspectives 2026 &mdash; https://www.jll.com/en-us/insights/market-perspectives/spain-multifamily-market-perspectives</li><li>[9] Uniform Multifamily Rules &mdash; https://www.tdhca.texas.gov/sites/default/files/multifamily/docs/16-UniformMFRules-10TAC10-SubA-EandG.pdf</li><li>[10] Projects &mdash; https://www.reental.co/en/news/proyectos</li></ol></div><div class="meta">BoundView &middot; ttfb 8.1s &middot; total 11.5s &middot; 3679 chars</div></div>

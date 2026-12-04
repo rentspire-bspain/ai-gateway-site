@@ -1,0 +1,69 @@
+{
+ "answer": "The LIHTC initial compliance period is **15 years**, beginning with the first taxable year of the building's credit period [[3](https://ohiohome.org/compliance/documents/OHFA-Compliance-Manual.pdf)][[4](https://home.treasury.gov/news/featured-stories/housing-crisis-in-focus-lihtc-best-practices-to-discourage-qualified-contracts-and-keep-housing-affordable-for-longer)].\n\nThe term can carry a second meaning: \"initial compliance\" sometimes refers to the **12-month lease-up window** after a building is placed in service, during which it must meet its minimum set-aside requirement [[1](https://www.chfa.org/assets/1/19/LIHTC_Glossary_of_Terms_-_Final.pdf?14618)][[3](https://ohiohome.org/compliance/documents/OHFA-Compliance-Manual.pdf)]. The 15-year period is the one relevant to the credit itself \u2014 buildings must remain in compliance throughout it to avoid credit recapture.\n\n\n\n**Suggested Follow-ups**\n\n- Explain the LIHTC extended use period and how it relates to the 15-year compliance period\n- Summarize the qualified contract provisions in Treasury's LIHTC best-practices report\n- Compare state LIHTC compliance manual differences (California vs. Ohio vs. Michigan)\n\n## Sources\n\n1. [Low-Income Housing Tax Credit Program Glossary of Terms 2026 \u2014 chfa.org](https://www.chfa.org/assets/1/19/LIHTC_Glossary_of_Terms_-_Final.pdf?14618)\n3. [Low-Income Housing Tax Credit Program (LIHTC) Compliance Manual \u2014 ohiohome.org](https://ohiohome.org/compliance/documents/OHFA-Compliance-Manual.pdf)\n4. [Housing Crisis in Focus: LIHTC Best Practices to Discourage Qualified Contracts and Keep Housing Affordable for Longer | U.S. Department of the Treasury \u2014 home.treasury.gov](https://home.treasury.gov/news/featured-stories/housing-crisis-in-focus-lihtc-best-practices-to-discourage-qualified-contracts-and-keep-housing-affordable-for-longer)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "Low-Income Housing Tax Credit Program Glossary of Terms 2026",
+   "url": "https://www.chfa.org/assets/1/19/LIHTC_Glossary_of_Terms_-_Final.pdf?14618",
+   "domain": "chfa.org"
+  },
+  {
+   "n": 2,
+   "title": "Compliance Online Reference Manual - treasurer.ca.gov",
+   "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/2026%20Compliance%20Manual.pdf",
+   "domain": "treasurer.ca.gov"
+  },
+  {
+   "n": 3,
+   "title": "Low-Income Housing Tax Credit Program (LIHTC) Compliance Manual",
+   "url": "https://ohiohome.org/compliance/documents/OHFA-Compliance-Manual.pdf",
+   "domain": "ohiohome.org"
+  },
+  {
+   "n": 4,
+   "title": "Housing Crisis in Focus: LIHTC Best Practices to Discourage Qualified Contracts and Keep Housing Affordable for Longer | U.S. Department of the Treasury",
+   "url": "https://home.treasury.gov/news/featured-stories/housing-crisis-in-focus-lihtc-best-practices-to-discourage-qualified-contracts-and-keep-housing-affordable-for-longer",
+   "domain": "home.treasury.gov"
+  },
+  {
+   "n": 5,
+   "title": "manual_1 - California State Treasurer",
+   "url": "https://www.treasurer.ca.gov/sites/default/files/2025-12/manual_1.pdf",
+   "domain": "treasurer.ca.gov"
+  },
+  {
+   "n": 6,
+   "title": "Low-Income Housing Tax Credit Program Compliance Manual 2022",
+   "url": "https://www.lhc.la.gov/hubfs/Document%20Libraries/Housing%20Development/Funding%20Opportunities/LIHTC/LIHTC%20Manual%202022.pdf",
+   "domain": "lhc.la.gov"
+  },
+  {
+   "n": 7,
+   "title": "Qualified Contract Guide",
+   "url": "https://www.destatehousing.com/wp-content/uploads/2024/02/lihtc-qualified-contract-guide.pdf",
+   "domain": "destatehousing.com"
+  },
+  {
+   "n": 8,
+   "title": "Chapter 9 - Extended Use Period - State of Michigan",
+   "url": "https://www.michigan.gov/mshda/-/media/Project/Websites/mshda/rental/Property-Managers/Compliance-for-Rental-Housing/Manuals-Policies-and-Codes/LIHTC-Compliance-Manual/CM-Chapter-9-Extended-Use-Period.pdf",
+   "domain": "michigan.gov"
+  },
+  {
+   "n": 9,
+   "title": "Compliance Online Reference Manual - treasurer.ca.gov",
+   "url": "https://www.treasurer.ca.gov/sites/default/files/ctcac/2026%20CTCAC%20Compliance%20Manual.pdf",
+   "domain": "treasurer.ca.gov"
+  },
+  {
+   "n": 10,
+   "title": "LIHTC Compliance",
+   "url": "https://www.nifa.org/developers-property-managers/lihtc-compliance",
+   "domain": "nifa.org"
+  }
+ ],
+ "ttfb": 5.4,
+ "dt": 6.8,
+ "done": true,
+ "error": null
+}

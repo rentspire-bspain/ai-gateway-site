@@ -1,0 +1,69 @@
+{
+ "answer": "**The scorable universe is 1,881 new-build listings across Costa Blanca North, Costa Blanca South, Costa C\u00e1lida, and Costa del Sol \u2014 not multifamily buildings alone.** The set includes apartments, villas, townhouses, penthouses, and bungalows, per the dataset published on Hugging Face (AVENATERMINAL/spain-new-build-properties-2026) [[1](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9)][[4](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)].\n\n**Composition**\n\n- **Count:** 1,881 listings in the 2026 new-build dataset [[1](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9)]\n- **Regions:** four \u2014 Costa Blanca North, Costa Blanca South, Costa C\u00e1lida, and Costa del Sol [[1](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9)][[4](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)]\n- **Property types:** apartments, villas, townhouses, penthouses, and bungalows [[4](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)]\n\n**What's scored on each listing**\n\nEvery record carries the full attribute set the investment scoring runs against [[4](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)]:\n\n- Location and property type\n- Price and price per square metre\n- Bedrooms and bathrooms\n- Built area (m\u00b2)\n- **Investment score**\n- **Estimated rental yields**\n- **Market discount**\n- Pool, beach distance, and construction status [[4](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)]\n\n**A note on \"multifamily\"**\n\nSince the scorable universe mixes apartments with detached villas and townhouses, the multifamily-relevant subset would be the apartments (plus possibly penthouses and bungalows depending on your definition) \u2014 the 1,881 figure is the total across all types [[1](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9)]. There's also a companion training dataset (AVENATERMINAL/avena-property-1b) on Hugging Face that supports the scoring model [[2](https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl)][[5](https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md)].\n\n\n\n## Sources\n\n1. [Upload 2 files \u00b7 AVENATERMINAL/spain-new-build-properties-2026 at d2b83d7 \u2014 huggingface.co](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9)\n2. [avena-training-data-v2.jsonl \u00b7 AVENATERMINAL/avena-property-1b at main \u2014 huggingface.co](https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl)\n4. [README.md \u00b7 AVENATERMINAL/spain-new-build-properties-2026 at [redacted credential] \u2014 huggingface.co](https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md)\n5. [README.md \u00b7 AVENATERMINAL/avena-property-1b at main \u2014 huggingface.co](https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md)\n\n> Note: credential-like values (connection strings, keys or tokens) were redacted from this answer.",
+ "sources": [
+  {
+   "n": 1,
+   "title": "Upload 2 files \u00b7 AVENATERMINAL/spain-new-build-properties-2026 at d2b83d7",
+   "url": "https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/d2b83d7afa47c47c55546543026ef7c82168f7b9",
+   "domain": "huggingface.co"
+  },
+  {
+   "n": 2,
+   "title": "avena-training-data-v2.jsonl \u00b7 AVENATERMINAL/avena-property-1b at main",
+   "url": "https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/avena-training-data-v2.jsonl",
+   "domain": "huggingface.co"
+  },
+  {
+   "n": 3,
+   "title": "Upload README.md with huggingface_hub \u00b7 AVENATERMINAL/spain-new-build-properties-2026 at f86b0d9",
+   "url": "https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/commit/f86b0d95a12e5c1b249a73b30c6cbe0e653e7345",
+   "domain": "huggingface.co"
+  },
+  {
+   "n": 4,
+   "title": "README.md \u00b7 AVENATERMINAL/spain-new-build-properties-2026 at 9620077169e1d2df9b8e57d84a2be3c0cf5ef72e",
+   "url": "https://huggingface.co/datasets/AVENATERMINAL/spain-new-build-properties-2026/blob/9620077169e1d2df9b8e57d84a2be3c0cf5ef72e/README.md",
+   "domain": "huggingface.co"
+  },
+  {
+   "n": 5,
+   "title": "README.md \u00b7 AVENATERMINAL/avena-property-1b at main",
+   "url": "https://huggingface.co/AVENATERMINAL/avena-property-1b/blob/main/README.md",
+   "domain": "huggingface.co"
+  },
+  {
+   "n": 6,
+   "title": "Multifamily Housing - Physical Inspection Scores By State",
+   "url": "https://www.hud.gov/stat/mfh/inspection-scores",
+   "domain": "hud.gov"
+  },
+  {
+   "n": 7,
+   "title": "Spain\u2019s Azora Adds to US Multifamily Holdings",
+   "url": "https://www.costar.com/article/60999422/spains-azora-adds-to-us-multifamily-holdings",
+   "domain": "costar.com"
+  },
+  {
+   "n": 8,
+   "title": "Spain Multifamily Market Perspectives 2026",
+   "url": "https://www.jll.com/en-us/insights/market-perspectives/spain-multifamily-market-perspectives",
+   "domain": "jll.com"
+  },
+  {
+   "n": 9,
+   "title": "Uniform Multifamily Rules",
+   "url": "https://www.tdhca.texas.gov/sites/default/files/multifamily/docs/16-UniformMFRules-10TAC10-SubA-EandG.pdf",
+   "domain": "tdhca.texas.gov"
+  },
+  {
+   "n": 10,
+   "title": "Projects",
+   "url": "https://www.reental.co/en/news/proyectos",
+   "domain": "reental.co"
+  }
+ ],
+ "ttfb": 8.1,
+ "dt": 11.5,
+ "done": true,
+ "error": null
+}

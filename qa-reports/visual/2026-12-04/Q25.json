@@ -1,0 +1,69 @@
+{
+ "answer": "A LIHTC project qualifies for the automatic, noncompetitive 4% credit when **qualified private activity bonds (PABs) \u2014 a type of tax-exempt bond \u2014 finance at least 25% of the project's aggregate basis**, a threshold that dropped from 50% starting in 2026 [[1](https://www.congress.gov/crs-product/RS22389)].\n\nKey details:\n\n- **Bond test**: PAB proceeds (plus certain other \"eligible basis\" financing) must cover **25% or more** of the aggregate basis of the project's buildings and land. The 50% test applied through 2025; the reduction to 25% took effect in 2026 [[1](https://www.congress.gov/crs-product/RS22389)].\n- **Automatic, but not unconditional**: \"Noncompetitive\" means the 4% credit doesn't require an allocation from a state housing agency's competitive pool \u2014 if the bond test is met, the credit follows automatically [[1](https://www.congress.gov/crs-product/RS22389)]. The project must still satisfy all other federal LIHTC requirements (income limits, rent restrictions, extended use periods) as well as any applicable state housing-agency rules [[1](https://www.congress.gov/crs-product/RS22389)].\n\n\n\n**Suggested Follow-ups**\n\n- Compare the 4% automatic credit against the competitive 9% credit allocation process.\n- List the federal LIHTC compliance rules a 4% project must meet beyond the bond test.\n- Explain how state Qualified Allocation Plans affect 4% LIHTC deals.\n\n## Sources\n\n1. [An Introduction to the Low-Income Housing Tax Credit | Congress.gov \u2014 congress.gov](https://www.congress.gov/crs-product/RS22389)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "An Introduction to the Low-Income Housing Tax Credit | Congress.gov",
+   "url": "https://www.congress.gov/crs-product/RS22389",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 2,
+   "title": "CRS INSIGHT",
+   "url": "https://www.congress.gov/crs_external_products/IN/PDF/IN12070/IN12070.1.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 3,
+   "title": "4% LIHTC Qualified Allocation Plan",
+   "url": "https://ohiohome.org/ppd/documents/4-LIHTC-QAP-Final.pdf",
+   "domain": "ohiohome.org"
+  },
+  {
+   "n": 4,
+   "title": "State Allocation to Developers",
+   "url": "https://www.congress.gov/crs_external_products/RS/HTML/RS22389.web.html",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 5,
+   "title": "Low-Income Housing Tax Credit \u2013 IHDA",
+   "url": "https://www.ihda.org/developers/tax-credits/low-income-tax-credit/",
+   "domain": "ihda.org"
+  },
+  {
+   "n": 6,
+   "title": "An Introduction to the Low-Income Housing",
+   "url": "https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.70.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 7,
+   "title": "An Introduction to the Low-Income Housing",
+   "url": "https://www.congress.gov/crs_external_products/RS/PDF/RS22389/RS22389.71.pdf",
+   "domain": "congress.gov"
+  },
+  {
+   "n": 8,
+   "title": "LOW INCOME HOUSING TAX CREDIT Qualified Allocation Plan",
+   "url": "https://dhcd.dc.gov/sites/default/files/dc/sites/dhcd/publication/attachments/DHCD's%202025%20Qualified%20Allocation%20Plan%20Draft_0.pdf",
+   "domain": "dhcd.dc.gov"
+  },
+  {
+   "n": 9,
+   "title": "LOW INCOME HOUSING TAX CREDIT PROGRAM SUMMARY",
+   "url": "https://www.nj.gov/dca/hmfa/developers/docs/lihtc/tcap/tc_tcap_summary_oversightcommittee.pdf",
+   "domain": "nj.gov"
+  },
+  {
+   "n": 10,
+   "title": "[PDF] Affordable Rental Housing Funding - City of Long Beach",
+   "url": "https://www.longbeach.gov/globalassets/lbcd/media-library/documents/housing--neighborhood-services/affordable-rental-housing/affordable-housing-funding",
+   "domain": "longbeach.gov"
+  }
+ ],
+ "ttfb": 5.1,
+ "dt": 7.5,
+ "done": true,
+ "error": null
+}

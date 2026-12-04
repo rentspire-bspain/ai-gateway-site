@@ -1,0 +1,69 @@
+{
+ "answer": "**October 1, 2026.** That is the date HUD began including deficiencies under NSPIRE's new affirmative requirements in the numerical scoring of property inspections, per Notice PIH 2025-27 / H 2025-06 [[2](https://www.hud.gov/sites/dfiles/OCHCO/documents/PIH-2025-27.pdf)] and the Federal Register notice [[3](https://www.federalregister.gov/documents/full_text/html/2026/09/29/2026-19881.html)].\n\nA few specifics on how this works:\n\n- **NSPIRE** is the **National Standards for the Physical Inspection of Real Estate**, HUD's inspection standards framework [[1](https://www.hud.gov/reac/nspire-notices)][[7](https://nlihc.org/sites/default/files/AG-2026/CH4/15_National_Standards_for_Physical_Inspection_of_Real_Estate_NSPIRE_Chapter_4.pdf)].\n- The scoring change applies to properties whose inspections are **numerically scored** \u2014 typically multifamily and public housing programs [[2](https://www.hud.gov/sites/dfiles/OCHCO/documents/PIH-2025-27.pdf)][[3](https://www.federalregister.gov/documents/full_text/html/2026/09/29/2026-19881.html)].\n- **Voucher-program (HCV) inspections are not numerically scored** under NSPIRE, so the October 1, 2026 scoring date does not affect them in the same way [[1](https://www.hud.gov/reac/nspire-notices)][[4](https://www.hud.gov/sites/default/files/PIH/documents/PIH-2026-18.pdf)].\n- The affirmative requirements are a shift from NSPIRE's older defect-based model toward standards requiring proactive conditions (e.g., working smoke detectors, functional heating, etc.) rather than just penalizing observed deficiencies [[5](https://www.hud.gov/sites/dfiles/PIH/documents/PIH_2024-39.pdf)][[7](https://nlihc.org/sites/default/files/AG-2026/CH4/15_National_Standards_for_Physical_Inspection_of_Real_Estate_NSPIRE_Chapter_4.pdf)].\n- HUD had previously postponed the compliance date for these requirements before settling on the October 1, 2026 scoring inclusion [[6](https://nlihc.org/resource/hud-postpones-nspire-new-affirmative-requirements-compliance-date)].\n\n\n\n**Suggested Follow-ups**\n\n- Pull the full text of Notice PIH 2025-27 / H 2025-06 and summarize which specific affirmative requirements are now scored.\n- Compare the pre- and post-October 1, 2026 NSPIRE scoring methodologies for multifamily owners.\n- Check whether Notice PIH 2026-18 [[4](https://www.hud.gov/sites/default/files/PIH/documents/PIH-2026-18.pdf)] adjusts any thresholds or inspection frequencies tied to the new scoring.\n\n## Sources\n\n1. [NSPIRE Official Notices and Proposed Rules | HUD.gov / U.S. Department of Housing and Urban Development (HUD) \u2014 hud.gov](https://www.hud.gov/reac/nspire-notices)\n2. [Notice PIH 2025-27 / H 2025-06 \u2014 hud.gov](https://www.hud.gov/sites/dfiles/OCHCO/documents/PIH-2025-27.pdf)\n3. [Department of Housing and Urban Development - Federal Register \u2014 federalregister.gov](https://www.federalregister.gov/documents/full_text/html/2026/09/29/2026-19881.html)\n4. [Notice PIH 2026-18 \u2014 hud.gov](https://www.hud.gov/sites/default/files/PIH/documents/PIH-2026-18.pdf)\n5. [U.S. DEPARTMENT OF HOUSING AND URBAN DEVELOPMENT WASHINGTON ... \u2014 hud.gov](https://www.hud.gov/sites/dfiles/PIH/documents/PIH_2024-39.pdf)\n6. [HUD Postpones NSPIRE New Affirmative Requirements Compliance Date \u2014 nlihc.org](https://nlihc.org/resource/hud-postpones-nspire-new-affirmative-requirements-compliance-date)\n7. [NATIONAL STANDARDS FOR PHYSICAL INSPECTION OF ... - nlihc.org \u2014 nlihc.org](https://nlihc.org/sites/default/files/AG-2026/CH4/15_National_Standards_for_Physical_Inspection_of_Real_Estate_NSPIRE_Chapter_4.pdf)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "NSPIRE Official Notices and Proposed Rules | HUD.gov / U.S. Department of Housing and Urban Development (HUD)",
+   "url": "https://www.hud.gov/reac/nspire-notices",
+   "domain": "hud.gov"
+  },
+  {
+   "n": 2,
+   "title": "Notice PIH 2025-27 / H 2025-06",
+   "url": "https://www.hud.gov/sites/dfiles/OCHCO/documents/PIH-2025-27.pdf",
+   "domain": "hud.gov"
+  },
+  {
+   "n": 3,
+   "title": "Department of Housing and Urban Development - Federal Register",
+   "url": "https://www.federalregister.gov/documents/full_text/html/2026/09/29/2026-19881.html",
+   "domain": "federalregister.gov"
+  },
+  {
+   "n": 4,
+   "title": "Notice PIH 2026-18",
+   "url": "https://www.hud.gov/sites/default/files/PIH/documents/PIH-2026-18.pdf",
+   "domain": "hud.gov"
+  },
+  {
+   "n": 5,
+   "title": "U.S. DEPARTMENT OF HOUSING AND URBAN DEVELOPMENT WASHINGTON ...",
+   "url": "https://www.hud.gov/sites/dfiles/PIH/documents/PIH_2024-39.pdf",
+   "domain": "hud.gov"
+  },
+  {
+   "n": 6,
+   "title": "HUD Postpones NSPIRE New Affirmative Requirements Compliance Date",
+   "url": "https://nlihc.org/resource/hud-postpones-nspire-new-affirmative-requirements-compliance-date",
+   "domain": "nlihc.org"
+  },
+  {
+   "n": 7,
+   "title": "NATIONAL STANDARDS FOR PHYSICAL INSPECTION OF ... - nlihc.org",
+   "url": "https://nlihc.org/sites/default/files/AG-2026/CH4/15_National_Standards_for_Physical_Inspection_of_Real_Estate_NSPIRE_Chapter_4.pdf",
+   "domain": "nlihc.org"
+  },
+  {
+   "n": 8,
+   "title": "7 23 HUD Issues Final Scoring Notice as NSPIRE Goes Into Effect",
+   "url": "https://archives.hud.gov/offices/pih/announcements/7-7-23-HUD-Issues-Final-Scoring-Notice-as-NSPIRE-Goes-Into-Effect.pdf",
+   "domain": "archives.hud.gov"
+  },
+  {
+   "n": 9,
+   "title": "Federal Register, Volume 88 Issue 129 (Friday, July 7, 2023)",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2023-07-07/html/2023-14362.htm",
+   "domain": "govinfo.gov"
+  },
+  {
+   "n": 10,
+   "title": "Federal Register, Volume 91 Issue 187 (Tuesday, September 29 ...",
+   "url": "https://www.govinfo.gov/content/pkg/FR-2026-09-29/html/2026-19881.htm",
+   "domain": "govinfo.gov"
+  }
+ ],
+ "ttfb": 4.5,
+ "dt": 7.2,
+ "done": true,
+ "error": null
+}
