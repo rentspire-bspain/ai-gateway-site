@@ -1,5 +1,5 @@
 {
- "version": 88,
+ "version": 89,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1413,16 +1413,24 @@
    "W": 4,
    "ircm": "3100",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "G",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "G"
    },
    "evidence": "Not audited",
-   "fix": "Shared form component with message contract"
+   "fix": "Shared form component with message contract",
+   "notes": {
+    "CT": "[batch 79, 2026-12-03] G (code-verified): validation fires on submit with per-field blur-state errors that say what and how to fix — 'Enter a valid email address.', 'Use 12+ characters with an uppercase letter, a lowercase letter and a number.' — each error renders in the field's own error slot.",
+    "GH": "[batch 79, 2026-12-03] G (code-verified): submit-time checkValidity with a plain message naming what and how to fix — 'Fill in the required fields (marked *) and a valid email.' — plus native reportValidity for per-field messages; nothing blocks typing.",
+    "BV": "[batch 79, 2026-12-03] G (code-verified): submit-time validation with actionable messages in the field's status slot — 'Enter a valid email address.' (signin/signup/settings flows, i18n-translated), 'Enter a valid https website address.' (connector URLs) — each says what is wrong and what a valid entry looks like.",
+    "AG": "[batch 79, 2026-12-03] G: same shared validation surfaces as BV (validEmail guards with actionable per-field status messages, translated).",
+    "DG": "[batch 79, 2026-12-03] G (code-verified): HTML5 required attributes enforce on submit with visible per-form message slots; server rejections surface as plain-language reasons ('That confirmation key belongs to a different reviewed selection.') in the form's own message area — what and how to fix, never silent.",
+    "ST": "[batch 79, 2026-12-03] Y: the terminal's many inputs rely on native HTML validation without a systematic message-quality pass; some flows show plain errors but the estate-wide standard (what + how to fix) has not been audited across 200+ files. Increment: audit the main input flows if the surface goes gov-facing."
+   }
   },
   {
    "id": "U-FORM-02",
@@ -4815,16 +4823,24 @@
    "W": 4,
    "ircm": "3100",
    "status": {
-    "BV": "U",
-    "TT": "U",
+    "BV": "Y",
+    "TT": "G",
     "AG": "Y",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "G",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "G"
    },
    "evidence": "Command palette and sidebar search exist; typo recovery unverified",
-   "fix": "Add fuzzy match test set"
+   "fix": "Add fuzzy match test set",
+   "notes": {
+    "TT": "[batch 79, 2026-12-03] G: satisfied vacuously — the earn tab has no search surface of its own (the offer wall's internal search belongs to the network's embedded UI); there is no search box to default.",
+    "GH": "[batch 79, 2026-12-03] G: satisfied vacuously — MinuteGig is a two-form intake product with no search surface; no search box exists to configure.",
+    "DG": "[batch 79, 2026-12-03] G: satisfied vacuously — the invitation-only room surfaces navigate by room/matter lists, not search; no search box exists.",
+    "CT": "[batch 79, 2026-12-03] Y: CT's bigSearch and tool inputs provide polished suggestions (Quick Markets chips, ZIP/property dropdowns render first per the code comment), but typo recovery has not been measured. Increment: add fuzzy ZIP/market matching ('did you mean') to the search defaults.",
+    "BV": "[batch 79, 2026-12-03] Y: the composer surfaces polished suggestions (labeled example grid, one-tap follow-up chips, 44px-min touch targets), but explicit typo-recovery behavior in query parsing is unmeasured. Increment: measure typo tolerance on the search path (the owner's SmartSearch standard).",
+    "ST": "[batch 79, 2026-12-03] Y: the terminal demo has no unified search entry with typo recovery. Increment: if a command-center search is added, make SmartSearch-style typo recovery the default per the owner standard."
+   }
   },
   {
    "id": "U-DES-07",
