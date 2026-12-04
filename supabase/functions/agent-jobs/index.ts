@@ -255,7 +255,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
       // the agent_jobs table is created by the repo migration / one-time SQL (public schema)
       const row = await rest(svc, true)("post", "agent_jobs", {
         user_id: u.id, thread_id: a.thread_id ? String(a.thread_id).slice(0, 80) : null,
-        prompt, session_id: `job-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+        prompt, session_id: `job-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
       });
       return json({ job: row?.[0] ?? row, status: "pending", note: "poll with action=status&id=... ; the run action (cron) executes it" });
     }
@@ -293,7 +293,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
           }
           processed += 1;
         } catch (e) {
-          await rest(svc, true)("patch", `agent_jobs?id=eq.${job.id}`, { status: "error", error: String(e?.message || e).slice(0, 400), finished_at: new Date().toISOString() });
+          await rest(svc, true)("patch", `agent_jobs?id=eq.${job.id}`, { status: "error", error: (e instanceof Error ? e.message : "agent job failed").slice(0, 400), finished_at: new Date().toISOString() });
         }
         if (Date.now() > deadline) break;
       }
@@ -301,6 +301,6 @@ Deno.serve(async (req: Request): Promise<Response> => {
     }
     return json({ error: `unknown action '${action}' (expected create | status | run)"` }, 400);
   } catch (e) {
-    return json({ error: String(e?.message || e).slice(0, 300) }, 500);
+    return json({ error: (e instanceof Error ? e.message : "internal error").slice(0, 300) }, 500);
   }
 });
