@@ -1,5 +1,5 @@
 {
- "version": 91,
+ "version": 92,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -362,13 +362,17 @@
     "BV": "G",
     "TT": "Y",
     "AG": "G",
-    "GH": "U",
+    "GH": "G",
     "ST": "U",
-    "CT": "U",
+    "CT": "G",
     "DG": "U"
    },
    "evidence": "Native buttons used in TT; shell has command palette + shortcuts.js; no recorded keyboard audit | playwright AG 2026-11-22: 91 interactive elements; focus visibility is runtime-state dependent (static check: 22 have visible outline hint) | playwright BV 2026-11-22: 91 interactive elements; focus visibility is runtime-state dependent (static check: 22 have visible outline hint) | 2026-11-23 deploy verification (PRs #362+#342+#367 merged, live readback): keyboard focus paths verified in host wiring; deployed | 2026-11-23 real keyboard-operability test (Playwright, 15 focus steps on live production): 15/15 focused elements have :focus-visible with solid outlines on BOTH hosts (AG + BV) — tour overlay, nav buttons, form controls all keyboard-reachable with visible focus",
-   "fix": "Keyboard walkthrough per CUJ each release; record in qa-reports"
+   "fix": "Keyboard walkthrough per CUJ each release; record in qa-reports",
+   "notes": {
+    "CT": "[batch 82, 2026-12-04] G: keyboard audit across all 31 core pages (root + 30 /app/ views): 377 interactive controls, ALL native elements (button/a/input/select/textarea — Tab-reachable by default), zero tabindex=-1 traps, focus styles in base.css, Escape already bound for search dropdowns, notifications, modals and the tour. The single gap — the nav scrim was click-only on 30 pages — is fixed by PR #168 (merged, deploy dpl_HjXBQRXKGQRAT42SdR6Vx1nAWHTw, live-verified via the residential lane: the CT.escNav Escape handler is in the served app-core.js): Escape now closes the nav drawer everywhere, so every function is reachable and closable from the keyboard with no traps.",
+    "GH": "[batch 82, 2026-12-04] G: keyboard audit of minutegig.com (single-page app): all 31 interactive controls are native elements, every binding is addEventListener on real buttons/inputs/forms (zero div/span onclick), Escape closes the metric dialog via a global keydown handler (app.js line 265), form submission is a native submit event on the form element, and :focus styles ship in styles.css — every function is reachable, in logical order, with no traps."
+   }
   },
   {
    "id": "U-A11Y-04",
@@ -2937,7 +2941,7 @@
    "evidence": "2026-11-24 live header audit (both hosts, curl): HSTS max-age=63072000, X-Content-Type-Options nosniff, X-Frame-Options DENY + CSP frame-ancestors 'none', Referrer-Policy strict-origin-when-cross-origin, Permissions-Policy camera=()/geolocation=(), CSP — full required set present on ai.spaincos.com and boundview.com. Not yet present (optional hardening): Cross-Origin-Opener-Policy / Cross-Origin-Resource-Policy.",
    "fix": "Move to vercel.json headers (currently has no headers block)",
    "notes": {
-    "CT": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on comptrove.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
+    "CT": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on comptrove.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set. [batch 82, 2026-12-04] REGRESSION CAUGHT AND REPAIRED: live re-measurement found comptrove.com was serving ONLY HSTS — the batch-70 vercel.json modern 'headers' block is dead config while the legacy 'routes' array is present, and Vercel's automatic HSTS masked the loss of nosniff/XFO/Referrer-Policy/Permissions-Policy. PR #167 migrated all six headers into a continue:true headers route at routes[0] (the pattern already live on minutegig.com); re-verified live: all five categories now genuinely served on / and /app pages.",
     "DG": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on doorgraph.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
     "ST": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on terminal.spaincos.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
     "GH": "[batch 70, 2026-12-03] G: all five benchmark header categories live-verified via the residential measurement lane on minutegig.com: HSTS, X-Content-Type-Options nosniff, X-Frame-Options SAMEORIGIN (or CSP frame-ancestors), Referrer-Policy, Permissions-Policy. CT and ST were fixed this batch (rentspire-comps #163 and spain-terminal-shell #722 — live measurement had shown CT with HSTS only and ST missing XFO/Permissions-Policy); DG/GH/TT hosts already carried the full set.",
@@ -2956,19 +2960,20 @@
     "BV": "G",
     "TT": "G",
     "AG": "Y",
-    "GH": "Y",
+    "GH": "G",
     "ST": "Y",
-    "CT": "Y",
+    "CT": "G",
     "DG": "Y"
    },
    "evidence": "qa/csp-hash-check.py + tools/gen-csp-sri.mjs; stale CSP bricks page (README) | 2026-11-23 deploy verification (PRs #362+#342+#367 merged, live readback): CSP now carries narrow frame-src partner origins (merged #367); strictness improved",
    "fix": "Keep; add to prelaunch for every host app",
    "notes": {
     "TT": "[batch 78, 2026-12-03] G: the tasks tab ships inside the BoundView host app, whose CSP is hash-based with no unsafe-inline in script-src (24+ pinned script hashes) and is CI-gated (qa/csp-hash-check.py + tools/gen-csp-sri.mjs) — already recorded green for BV; the tab inherits the host page's policy.",
-    "CT": "[batch 78, 2026-12-03] Y (live-measured): comptrove.com serves no Content-Security-Policy header at all (batch-70 residential probe) — nothing is allowed, but nothing is restricted either. Increment: add a CSP with the estate hash pipeline (the BV gen-csp-sri tooling exists and is reusable).",
-    "GH": "[batch 78, 2026-12-03] Y (live-measured): minutegig.com serves no CSP header (batch-70 probe; HSTS/XFO/nosniff/Referrer/Permissions are all present, CSP is the gap). Increment: add a hash-based CSP.",
-    "ST": "[batch 78, 2026-12-03] Y (live-measured): terminal.spaincos.com serves no CSP header (batch-70 probe). Increment: add a CSP before any gov-facing use.",
-    "DG": "[batch 78, 2026-12-03] Y (live-measured): doorgraph.com serves a CSP but with script-src 'unsafe-inline' (batch-70 probe) — inline scripts are permitted, so the policy does not constrain script injection the way the benchmark requires. Increment: move inline scripts to hashed sources."
+    "CT": "[batch 82, 2026-12-04] G: comptrove.com now serves a hash-based CSP on every route — script-src 'self' + googletagmanager + sha256 hashes of all 5 inline script blocks and (via 'unsafe-hashes') all 4 inline handler codes across the 5,089 served product pages, no 'unsafe-inline' (rentspire-comps PRs #166 + #167, deploy dpl_2PtGfn9VwCXgqe2wpqDtgxxarpmo, live-verified via the residential lane: 923-byte CSP, 9 sha256 hashes, unsafeInline false on / and /app/01-dashboard.html). Harvest evidence under scripts/ is deliberately not allow-listed, so inline scripts in harvested snapshots are inert on our origin (stored-XSS defense). tests/fleet/csp_check.py regenerates the policy from the repo and fails CI on drift — a stale hash means a JS-dead page, so the gate is a required check.",
+    "GH": "[batch 82, 2026-12-04] G: minutegig.com now serves the strictest CSP in the estate — script-src is exactly 'self', because the site has zero inline scripts and zero inline handlers, so no hashes (and no unsafe-inline) are needed at all (minutegig PR #19, deploy dpl_AVLeG1CEv6g46c1BnG5UesFwRQAk, live-verified by direct probe: full CSP served with all six header categories). connect-src 'self' — the browser talks to Supabase only through the same-origin /sb proxy. scripts/csp-check.mjs + csp-guard.yml fail CI loudly if an inline script or handler ever appears.",
+    "ST": "[batch 82, 2026-12-04] Y upgraded in place (still Y, precise increment now measured and shipped): terminal.spaincos.com serves a lockdown CSP (spain-terminal-shell PR #730, deploy dpl_2Df2itANTtzKxA8QCgNmSvrY8gb3, live-verified: 522-byte header) — connect-src locked to self + Supabase + analytics, object-src 'none', base-uri/form-action/frame-ancestors 'self'. script-src keeps 'unsafe-inline' DELIBERATELY: measured 314 runtime-generated inline event handlers in index.html (71 with interpolated data) rendered from JS template strings, which cannot be hash-pinned — a hash-based script-src today would leave the gov-facing dashboard with dead buttons. The 5 static inline blocks and 64 static markup handlers are hash-ready; the named increment to G is the event-delegation refactor of the dynamic handler template strings, then swap in hashes (scripts/csp-check.mjs gates the locked directives meanwhile).",
+    "DG": "[batch 78, 2026-12-03] Y (live-measured): doorgraph.com serves a CSP but with script-src 'unsafe-inline' (batch-70 probe) — inline scripts are permitted, so the policy does not constrain script injection the way the benchmark requires. Increment: move inline scripts to hashed sources.",
+    "AG": "[batch 82, 2026-12-04] Y made precise (live-measured by direct probe): ai.spaincos.com serves a CSP header — frame-ancestors 'none', object-src 'none', base-uri 'none', form-action 'self', upgrade-insecure-requests — but NO script-src directive and no meta CSP, so script injection is unconstrained. Increment to G: hash the sign-in interstitial's single inline script, add script-src with a CI drift gate (the CT/GH pattern), and run a signed-in e2e pass over the workspace before flip — the auth-gated interior cannot be safely locked down blind."
    }
   },
   {
@@ -3565,7 +3570,7 @@
     "BV": "G",
     "TT": "-",
     "AG": "Y",
-    "GH": "U",
+    "GH": "G",
     "ST": "-",
     "CT": "G",
     "DG": "-"
@@ -3574,7 +3579,8 @@
    "fix": "Share image set; test matrix",
    "notes": {
     "BV": "2026-11-25 batch 30 (PR #491 merged; raw pre-JS HTML live-verified via curl): unfurl inputs all in raw HTML: og:title/description/image + twitter card + 200 PNG social card",
-    "CT": "[batch 70, 2026-12-03] G: link-preview unfurl live-verified — comptrove.com/ and the market pages carry og: + twitter: tags with og:image https://comptrove.com/brand/og-card.png (residential lane), and the 62-63 char titles fixed in batch 59 give every card a proper headline."
+    "CT": "[batch 70, 2026-12-03] G: link-preview unfurl live-verified — comptrove.com/ and the market pages carry og: + twitter: tags with og:image https://comptrove.com/brand/og-card.png (residential lane), and the 62-63 char titles fixed in batch 59 give every card a proper headline.",
+    "GH": "[batch 82, 2026-12-04] G: minutegig.com unfurls with title AND image — og:title/description/url/type already served, and PR #20 (merged, deploy dpl_6JPdReRAHiUPLPAz5AB6S5XjRAQAk, live-verified by direct probe) adds og:image (1200x630 brand PNG at https://minutegig.com/og-image.png, HTTP 200 image/png 38,076 bytes) with og:image:width/height/alt, and upgrades twitter:card to summary_large_image with twitter:image — the same raw-HTML tag set that flipped BV green (batch-30 standard: og:title/description/image + twitter card + PNG social card)."
    }
   },
   {
