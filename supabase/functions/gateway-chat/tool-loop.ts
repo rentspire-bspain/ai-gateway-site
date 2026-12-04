@@ -277,6 +277,17 @@ export function needsComputation(query: string, intent?: { needs_data?: boolean;
 export function shouldRunToolLoop(opts: { complexity?: string; model: string; stream?: boolean; query: string; intent: { needs_search?: boolean; needs_data?: boolean }; clientOptOut?: boolean; perplexityUsed?: boolean; researchSources?: number }): { run: boolean; reason?: string } {
   if (!toolLoopEnabled()) return { run: false, reason: "disabled (TOOL_LOOP != 1)" };
   if (opts.clientOptOut) return { run: false, reason: "client opted out" };
+  // v614 AGENT-LANE HARD GATE (owner directive 2026-12-03): an explicit agent-lane ask ALWAYS
+  // enters the tool loop — before every skip path below. Live observation: identical
+  // agent-lane prompts were stochastically routed around the loop (research_sufficient /
+  // research_deadline races upstream), the model then answered "no such tool is available",
+  // and the async handoff could never fire. Web research can never substitute for executing
+  // agent_action; only the model-not-tool-capable and call-model cooldown walls outrank it.
+  if (/\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(opts.query)) {
+    if (!modelSupportsTools(opts.model)) return { run: false, reason: "model not tool-capable" };
+    if (Date.now() < toolsUnsupportedUntil) return { run: false, reason: "call-model does not pass tools (cooldown)" };
+    return { run: true, reason: "agent-lane hard gate" };
+  }
   // v250 FAST-PATH FIX (2026-11-16, pre-launch battery: "current 30-year mortgage rate?"
   // was marked a data lookup (needs_data) -> the gate opened -> the tool loop re-searched
   // what the live research lane had already answered: 34s for a one-line fact. The v121

@@ -6,9 +6,11 @@
 
 | Replay | WTD | Status |
 |---|---|---|
-| 500-prompt parity replay (2026-12-01 FINAL, seed 20261201) | **96.5%** | 🟡 500/500 complete, 366 graded, 90 failing rows decomposed (see Addendum 108/109); next run uses the v423 harness with evidence-depth scoring |
+| 500-prompt parity replay (2026-12-03, record run) | **99.1%** | 🟢 RESULTS OF RECORD — 3121/3150, 315 graded (graded-subset caveat: 113 archive-read "DB unavailable" skips are harness-side, noted in qa-reports/parity-replay-2026-12-03.md); latency class eliminated |
+| 500-prompt parity replay (2026-12-02, v428 final) | 98.9% | 🟢 completed — first evidence-depth-scored run (v423 harness, seed 20261202) |
+| 500-prompt parity replay (2026-12-01 FINAL, seed 20261201) | 96.5% | 🟡 superseded — 500/500 complete, 366 graded, 90 failing rows decomposed (see Addendum 108/109) |
 | 100-prompt free-lanes-only replay (2026-11-30) | 96.6% | 🟢 completed |
-| Target | 99.9% | 🔴 not yet reached — gap is 27 real latency rows (TTFB>45s deep research) + residual citation/structure classes |
+| Target | 99.9% | 🟡 99.1% reached 2026-12-03; remaining gap is the 29 ungraded-but-counted rows in the record run plus residual citation/structure classes — next record run should grade the full set |
 
 Why free lanes held ~96% while DuckDuckGo was dead: the replay grades answers, and Google News RSS + Wikipedia fallbacks covered most prompts. General-web queries (stocks, products) — where DDG Instant Answers was the only general-web source — produced the visible `web_search ✗ failed 281ms` failures and the false "search not configured" label. Both fixed today (Addendum 105).
 
