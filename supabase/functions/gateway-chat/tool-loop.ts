@@ -1356,24 +1356,18 @@ export async function toolAgentAction(args: any, ctx: ToolContext): Promise<stri
   if (!deKey) return JSON.stringify({ error: `agent_action needs the Deal Engine service credential (gateway_config webapp_service_${deRef}) — it is not configured.` });
   const deHeaders = { apikey: deKey, Authorization: "Bearer " + deKey, "Content-Type": "application/json", "Accept-Profile": "staging", "Prefer": "return=representation" };
   // enqueue (the job's first run creates the table — if it is missing, trigger the job once, then retry)
+  // A2 v2: enqueue via the public RPC pair (agent_queue_enqueue/agent_queue_result) — the Deal
+  // Engine REST API does not expose the staging schema (only public/graphql_public/pdi), so the
+  // direct table insert could never succeed. The RPCs are SECURITY DEFINER, service-role only.
   let inserted: any = null;
-  for (let attempt = 0; attempt < 2 && !inserted; attempt++) {
-    const r = await tfetch(`${deBase}/agent_session_queue`, {
-      method: "POST", headers: deHeaders, body: JSON.stringify({
-        session_id: sessionId, action, params, requested_by: ctx.userId || "session",
-      }),
-    }, 15_000);
-    if (r.ok) {
-      const rows: any = await r.json().catch(() => []);
-      inserted = Array.isArray(rows) ? rows[0] : null;
-    } else {
-      // table may not exist yet: run the job once to create it, then retry the insert
-      await tfetch(`${ctx.supabaseUrl}/functions/v1/fly-api`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${ctx.userToken}`, apikey: ctx.anonKey },
-        body: JSON.stringify({ action: "runner_job", job: "agent_session", timeout: 60 }),
-      }, 70_000);
-    }
+  const r = await tfetch(`${deBase}/rpc/agent_queue_enqueue`, {
+    method: "POST", headers: { ...deHeaders, "Accept-Profile": "public" }, body: JSON.stringify({
+      p_session_id: sessionId, p_action: action, p_params: params, p_requested_by: ctx.userId || "session",
+    }),
+  }, 15_000);
+  if (r.ok) {
+    const id = await r.json().catch(() => null);
+    if (id) inserted = { id };
   }
   if (!inserted) return JSON.stringify({ error: "could not enqueue the agent action (the Deal Engine queue table could not be reached). Trigger the runner job agent_session once and retry." });
   // trigger the job (it executes the action on the machine and writes the observation back to the row)
@@ -1385,10 +1379,11 @@ export async function toolAgentAction(args: any, ctx: ToolContext): Promise<stri
   // poll the row for the observation (each action is capped at 60s server-side)
   for (let i = 0; i < 24; i++) {
     await new Promise((r) => setTimeout(r, 5000));
-    const pr = await tfetch(`${deBase}/agent_session_queue?id=eq.${inserted.id}&select=status,result,error,finished_at`, { headers: deHeaders }, 10_000);
+    const pr = await tfetch(`${deBase}/rpc/agent_queue_result`, {
+      method: "POST", headers: { ...deHeaders, "Accept-Profile": "public" }, body: JSON.stringify({ p_id: inserted.id }),
+    }, 10_000);
     if (!pr.ok) continue;
-    const rows: any = await pr.json().catch(() => []);
-    const row = Array.isArray(rows) ? rows[0] : null;
+    const row = await pr.json().catch(() => null);
     if (row && (row.status === "done" || row.status === "error")) {
       const out = JSON.stringify({ action, session_id: sessionId, queue_id: inserted.id, status: row.status, result: row.result, error: row.error || null });
       return out.length > 6000 ? out.slice(0, 6000) + '\",\"note\":\"result capped at 6000 chars — write it to a workspace file and read slices, or narrow the request\"}' : out;
