@@ -28,6 +28,8 @@ jobs:
           python-version: "3.12"
       - name: CSP inline-script hash gate
         run: python3 qa/csp-hash-check.py
+      - name: CSP header hash gate (all served surfaces)
+        run: python3 qa/csp-header-generate.py
       - name: Pricing single-source gate
         run: python3 qa/pricing-consistency.py
       - name: Register/doc drift gate (headline integrity)
