@@ -4806,3 +4806,36 @@ P7 approval contract adopted (ask_first default, safe_actions allowlisted-local-
 - Deployed warden: **v15** (figure_depth_e2e on the 15-min cycle)
 - Live gates: commit CSP gate (proven blocking), deploy type gate, deploy health gate, deploy parity smoke (passed live ×3), warden deep cycle, v423 replay harness
 - Owner-gated remainder: Cloudflare connector reauth (DNS records ready to apply — card with owner), Deal Engine cross-project read authorization, connector OAuth registrations, Stripe/Twilio/Google keys, Resend DNS application
+
+---
+
+## Addendum 112 — Agentic Lane Gap Analysis: Perplexity vs BoundView (owner directive 2026-12-03: dedicated section of record)
+
+**Owner question: "Have you done full screenshot comparisons of responses of Perplexity vs BoundView.com for all of the prompts that were given?"**
+
+**Honest answer: No.** The 500-prompt replay is metric-based (ratios, structure parity, citations, figure presence, latency) — it scores text, not the agentic UX. No visual side-by-side comparison suite exists. The only visual sample is the owner's Webflow prompt pair (owner's Perplexity screenshots vs BoundView's answer). The current live verification is the Webflow prompt itself firing real `agent_action` tool calls through the full stack (trace below). A true visual comparison suite (same prompts rendered side by side on both products) remains unbuilt and is tracked as a gap row in this section.
+
+### The full gap table (Perplexity agentic responses vs BoundView, 2026-12-03)
+
+| Gap | Perplexity's behavior | BoundView status (2026-12-03) | Close |
+|---|---|---|---|
+| Queue enqueue | — | **CLOSED 2026-12-03**: the Deal Engine REST API does not expose the staging schema (public/graphql_public/pdi only) — the direct table insert could never succeed. Fixed via SECURITY DEFINER public RPCs `agent_queue_enqueue` / `agent_queue_result` (owner-authorized, created on the runner; same pattern as rr-playwright-queue). Gateway v594+ enqueues through them (PR #1322). E2E verified: queue id returned, action executed on weathered-star-8281, observation quoted in the answer | ✅ |
+| Execution budget | 5+ minutes autonomous, dozens of steps | Tool loop dies at ~45s / 4 rounds ("loop time budget exhausted" — visible in every E2E trace). A Webflow-class task cannot finish in one turn | 🔴 A4 |
+| Async continuation | Thread keeps working after the first response; posts artifacts when done | Everything must complete within one request cycle | 🔴 A4 |
+| Visual comparison suite | — | No screenshot-comparison harness exists; replay is text-metric only | 🔴 A5 |
+| Artifact cards | DOCX/XLSX attachments downloadable in-thread | create_file exists; no download attachments, no inventory artifact surface | 🔴 A3 |
+| Live agent UI | Step-by-step chips showing browsing/commands as they happen | Research-phase chips only; agent actions do not render in the steps UI | 🟡 A3 |
+| JS-rendered browse | Real browser behind every page read | fetch only (static); A1.5 playwright delegation to the rr-playwright fleet unwired (the `browse` action returns a not-yet-enabled notice) | 🔴 A1.5 |
+| Orchestrator quality | Frontier-model planning; 60/60 sample verification | GLM-5.3 narrated and fabricated under tool load; the tool-forcing patches (PRs #1282/#1283/#1284) compensate, but the free-model ceiling is real and named | 🟡 standing risk |
+
+### What is proven live (A1 + A2, 2026-12-03)
+
+- **A1 (P1)**: agent_session job live on weathered-star-8281 — SELFTEST PASS (egress guard, HTML strip, sandboxed fetch, workspace persistence). Queue tables + grants live on the Deal Engine.
+- **A2 (P2)**: `agent_action` live in gateway v594+ — E2E trace: prompt → real tool call → RPC enqueue (queue id `8c4e40fd-b252-4837-9149-7a2295df6069`, status done) → runner execution (14.8s) → observation returned and quoted (the Webflow templates URL serves HTML, not JSON — the correct next-probe finding, the same discovery Perplexity's session made).
+- **Latent platform bugs fixed en route (call-model v65)**: (1) toolsBody was computed but never sent — every model was tool-blind and narrated fake tool-unavailable errors; (2) a management-API deploy dropped call-model's env GATEWAY_TOKEN, breaking all model lanes ~21h (masked by the Perplexity backup lane — the 2026-11-23 incident class, this time self-inflicted); restored via owner-authorized compiled fallback pending env re-set; (3) agent-lane asks fell into simple-intent / research_sufficient skips.
+
+### Sequencing to full agentic parity (rows above, in build order)
+
+A1.5 (browse via playwright fleet) → A3 (artifact cards + live agent UI in the steps chips) → A4 (multi-minute loop budget + async thread continuation) → A5 (visual comparison suite: same prompts rendered side by side on both products, screenshot-diffed). The 45-second loop budget and missing async continuation are architecturally as important as the queue — with them missing, a Webflow-class task still cannot complete even with the queue closed.
+
+*Section of record appended 2026-12-03 per owner directive; supersedes the interim P1/P2/P13 table posted in-session the same day.*
