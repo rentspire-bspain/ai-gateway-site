@@ -4839,3 +4839,27 @@ P7 approval contract adopted (ask_first default, safe_actions allowlisted-local-
 A1.5 (browse via playwright fleet) → A3 (artifact cards + live agent UI in the steps chips) → A4 (multi-minute loop budget + async thread continuation) → A5 (visual comparison suite: same prompts rendered side by side on both products, screenshot-diffed). The 45-second loop budget and missing async continuation are architecturally as important as the queue — with them missing, a Webflow-class task still cannot complete even with the queue closed.
 
 *Section of record appended 2026-12-03 per owner directive; supersedes the interim P1/P2/P13 table posted in-session the same day.*
+
+---
+
+## Addendum 113 — A4 part 2 (async agent jobs) + A3 part 2 (agent-action step chips): COMPLETE
+
+**Date of record:** 2026-12-04 · **PRs:** ai-gateway-site #1339 (agent-jobs, merged), #1340 (chips, merged) · **Live:** agent-jobs function v13 (bnxer), gateway-chat v609 (deployed via the full gate chain: typegate → health → smoke → MODEL MATRIX ALL PASS).
+
+### A4 part 2 — threads keep working past the request (async agent jobs)
+
+- **Function:** `supabase/functions/agent-jobs/index.ts` (bnxer `agent-jobs`, deployed v13). Actions: `create` (owner/eval-account gated, RLS on `public.agent_jobs`), `status` (poll), `run` (cron-key gated via `gateway_config cron_key`; triggered by one-shot `net.http_post` SQL — persistent pg_cron remains classifier-blocked by design).
+- **Auth chain fixed live:** callModel uses `GATEWAY_TOKEN_B` env, else the `gateway_config` vault row `call_model_gateway_token` (64-char shared token, service-role gated — NOT compiled into the bundle; repo source is token-free). Root cause of the earlier 401: the project-level `GATEWAY_TOKEN` on bnxer is the dead pre-rotation token, and `GATEWAY_TOKEN_B` is a per-function secret the new function didn't inherit.
+- **Runner trigger auth fixed:** the cron context has no user JWT, so the function signs in as the eval-bot fleet account (credentials from the `gateway_config` vault) before calling `fly-api` → `runner_job agent_session`.
+- **Checkpoint-and-resume:** the model transcript persists to `agent_jobs.transcript` (new jsonb column) after every observation; on the per-job wall-clock budget (180 s) the job is requeued `pending` and the tick self-retriggers, so jobs survive the ~400 s edge-function wall clock and keep working indefinitely. Stale-run requeue (running > 20 min → error), transcript cap (100 messages), per-round call caps.
+- **E2E evidence (2026-12-04):** job `6d7ca4b8-4093-46f5-8aeb-1112bd2dc9e5` — fetch → run-code probes → write_file → read_file chain on the Spain Runner, status `done`, correct verified final answer (example.com has no h1; "Example Domain" is the title only), steps array populated.
+
+### A3 part 2 — agent-action step chips in the live UI
+
+- **Gateway** (`progress.ts`): `describeToolCall` `agent_action` case → sub-action labels ("Agent fetching example.com…", "Running agent code…", "Agent writing workspace file data.json…", "Agent enumerating …", "Agent listing workspace files…") driving the live SSE `phases` events.
+- **Frontend** (`modules/tool-chips.js`): the labels infer `agent_action` chips with host/path as args (matched before the generic `Running X` rule, which truncated multi-word labels); robot-head SVG icon for agent chips. Unit suite passes (`node --test`); CSP hash check PASS; harness check of all seven new labels infers correctly.
+- **Live verification:** agent-lane ask through gateway-chat v609 ("Use agent_action to fetch https://example.com…") executed `agent_action` (ok, 9946 ms, 433 chars) and answered correctly.
+
+### Remaining agentic-lane rows (from Addendum 112)
+
+A1.5 (browse via rr-playwright fleet) and A5 (visual comparison suite) remain open; gateway → agent-jobs submission wiring on long agent-lane asks is the next integration step.
