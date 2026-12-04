@@ -175,6 +175,16 @@ export function describeToolCall(name: string, rawArgs: string): string {
     case "create_event": return "Preparing a calendar event for your approval…";
     case "record_plan": return Array.isArray(a.steps) ? `Planning ${a.steps.length} steps…` : "Planning…";
     case "mark_step": return `Verifying step ${a.step ?? ""}…`.replace(" …", "…");
+    case "agent_action": { // A3 part 2: agent-action step chips — describe the sub-action, not just "agent_action"
+      const act = String(a.action || "");
+      if (act === "fetch") return host(a.url) ? `Agent fetching ${host(a.url)}…` : "Agent fetching a page…";
+      if (act === "enumerate") return host(a.url) ? `Agent enumerating ${host(a.url)}…` : "Agent enumerating pages…";
+      if (act === "run") return "Running agent code…";
+      if (act === "write_file") return a.path ? `Agent writing workspace file ${clip(a.path, 40)}…` : "Agent writing a workspace file…";
+      if (act === "read_file") return a.path ? `Agent reading workspace file ${clip(a.path, 40)}…` : "Agent reading a workspace file…";
+      if (act === "list_files") return "Agent listing workspace files…";
+      return "Running an agent action…";
+    }
     default: return `Running ${name}…`;
   }
 }
