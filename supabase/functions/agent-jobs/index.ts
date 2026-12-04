@@ -252,12 +252,29 @@ Deno.serve(async (req: Request): Promise<Response> => {
       if (!u || !ALLOWED_EMAILS.includes(u.email)) return json({ error: "forbidden (owner or eval account required)" }, 403);
       const prompt = String(a.prompt || "").trim();
       if (prompt.length < 8) return json({ error: "prompt required" }, 400);
+      // optional seeded transcript (gateway-chat hands off an in-flight agent loop here — A4 part 2 integration)
+      let seed: any[] = Array.isArray(a.transcript) ? a.transcript.filter((m: any) => m && typeof m === "object" && m.role) : [];
+      seed = seed.slice(-60).map((m: any) => ({
+        role: String(m.role).slice(0, 16),
+        content: typeof m.content === "string" ? m.content.slice(0, 6_000) : (m.content ?? null),
+        ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}),
+        ...(m.tool_call_id ? { tool_call_id: String(m.tool_call_id).slice(0, 64) } : {}),
+      }));
       // the agent_jobs table is created by the repo migration / one-time SQL (public schema)
       const row = await rest(svc, true)("post", "agent_jobs", {
         user_id: u.id, thread_id: a.thread_id ? String(a.thread_id).slice(0, 80) : null,
         prompt, session_id: `job-${Date.now()}-${crypto.randomUUID().slice(0, 8)}`,
+        ...(seed.length ? { transcript: seed } : {}),
       });
-      return json({ job: row?.[0] ?? row, status: "pending", note: "poll with action=status&id=... ; the run action (cron) executes it" });
+      // A4 part 2 integration: auto-kick the run — no external cron trigger needed on handoff
+      const ck = await cronKey(svc);
+      if (ck) await fetch(`${SB_URL}/functions/v1/agent-jobs`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-cron-key": ck },
+        body: JSON.stringify({ action: "run" }),
+        signal: AbortSignal.timeout(10_000),
+      }).catch(() => {});
+      return json({ job: row?.[0] ?? row, status: "pending", note: "poll with action=status&id=... ; the run is auto-kicked" });
     }
     if (action === "status") {
       const id = String(a.id || "");

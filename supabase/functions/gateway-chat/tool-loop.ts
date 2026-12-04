@@ -3540,6 +3540,36 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
       // If the loop ends here (round cap / deadline) the evidence is handed to the normal writing call.
     }
 
+    // A4 part 2 integration: an agent-lane ask that exhausted its budget mid-task (model never
+    // delivered a final answer but real agent actions ran) is handed off to the async agent-jobs
+    // queue — the seeded transcript lets the job resume exactly where the request left off, so
+    // the thread keeps working past the request. Best-effort: any failure leaves the normal path untouched.
+    if (agentLaneAsk && !result.finalData && args.ctx.userToken && result.trace.some((t: any) => t.tool === "agent_action")) {
+      try {
+        const seedMsgs = msgs.slice(-60).map((m: any) => ({
+          role: m.role, content: typeof m.content === "string" ? m.content.slice(0, 6_000) : m.content,
+          ...(m.tool_calls ? { tool_calls: m.tool_calls } : {}), ...(m.tool_call_id ? { tool_call_id: m.tool_call_id } : {}),
+        }));
+        const jr = await fetch(`${args.ctx.supabaseUrl}/functions/v1/agent-jobs`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${args.ctx.userToken}`, apikey: args.ctx.anonKey },
+          body: JSON.stringify({ action: "create", prompt: String(args.ctx.userQuery || "").slice(0, 4_000), transcript: seedMsgs }),
+          signal: AbortSignal.timeout(15_000),
+        });
+        if (jr.ok) {
+          const jd = await jr.json().catch(() => null);
+          const jid = String(jd?.job?.id || "");
+          if (jid) {
+            (result as any).asyncJob = jid;
+            evidenceParts.push(
+              `[agent continuation] The task exceeded the in-request agent budget, so it was handed to the async agent queue (job ${jid}); the run is auto-kicked and resumes from the transcript above. Tell the user in ONE short sentence that the work continues in the background and will land in this thread's agent job (${jid}); then summarize the concrete progress so far from the tool results. Do NOT claim unfinished steps are done.`,
+            );
+            emit({ phase: "end", id: "agent-continuation", tool: "agent_action", label: `Agent continuing in background (job ${jid.slice(0, 8)}…)…`, ok: true, round: result.rounds });
+          }
+        }
+      } catch { /* handoff is best-effort — never break the response */ }
+    }
+
     if (args.ctx.plan?.length) {
       const pl = args.ctx.plan;
       evidenceParts.unshift("[plan status]\n" + pl.map((p) => `${p.n}. [${p.status.toUpperCase()}] ${p.text}${p.evidence ? ` — evidence: ${p.evidence}` : ""}`).join("\n") +
