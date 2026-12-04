@@ -4134,7 +4134,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       // v381b: when the research deadline already fired, the answer must ship — the tool
       // loop re-searches what the (still-running) background research is already covering.
       if (gate.run && !flagOn("tool_loop")) { toolLoopSkip = "flag_off"; }
-      else if (gate.run && researchDeadlineHit) { toolLoopSkip = "research_deadline"; }
+      else if (gate.run && researchDeadlineHit && !agentAsk) { toolLoopSkip = "research_deadline"; } // v614: agent-lane asks are exempt — research can never substitute for agent_action
       else if (gate.run) {
         // v121 SPEED: when live research already returned a solid source set, the tool loop mostly
         // RE-searches the same thing (measured 12-16s added latency) — skip it except for extreme
@@ -4691,6 +4691,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                   meta.x_quality = { verdict_initial: dr.verdict, verdict: dr.verdict, action_kind: dr.action_kind, offer_only: dr.verdict === "limitation_with_action" && dr.action_kind === "offer", rewritten: false };
                 }
                 meta.x_research = { sources: researchFindings.length, sub_questions: subResearchCount, intent_ok: intentOk, cite_align: citeAlign, zero_result_discard: zeroResultDiscard, lane: researchLane, skipped: researchSkip || null, detail: researchDetail || null, complexity: intent.complexity };
+                meta.x_loop = { skip: toolLoopSkip || null, reason: (toolLoop as any)?.skipped ?? null, rounds: toolLoop?.rounds ?? null, used: toolLoop?.used ?? null }; // v615: streaming runs never surfaced why the tool loop skipped — diagnose agent-lane gating live
                 if (credRedactedStream) meta.x_redacted = { count: credRedactedStream };
                 if (toolCtx.plan?.length) meta.x_plan = toolCtx.plan.map((p: any) => ({ n: p.n, text: p.text, status: p.status, evidence: p.evidence }));
                 try { settledActual = computeActualCost(String(intent?.complexity || ""), 0, Math.ceil(finalText.length / 4)); } catch (_sc) { /* settle falls back to creditHold */ }
