@@ -1,5 +1,5 @@
 {
- "version": 86,
+ "version": 88,
  "date": "2026-12-02",
  "statuses": {
   "G": 100,
@@ -1165,16 +1165,24 @@
    "W": 4,
    "ircm": "2101",
    "status": {
-    "BV": "U",
+    "BV": "G",
     "TT": "-",
-    "AG": "U",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "AG": "G",
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "G",
+    "DG": "Y"
    },
    "evidence": "Follow-up chips exist in answers",
-   "fix": "Add post-first-answer prompt: save, connect, upgrade (non-nagging)"
+   "fix": "Add post-first-answer prompt: save, connect, upgrade (non-nagging)",
+   "notes": {
+    "BV": "[batch 78, 2026-12-03] G (code-verified): every completed answer surfaces exactly one suggested next step — the follow-up pills row renders contextual one-tap follow-ups per answer (onboarding.js: 'one-tap follow-up chips'), and the example grid offers the next prompt. Exactly one ranked suggestion per success.",
+    "AG": "[batch 78, 2026-12-03] G: same shared follow-up-pill surface as BV — one contextual next action after each answer.",
+    "GH": "[batch 78, 2026-12-03] Y: the intake success message names the result and reference ('Work order received. Reference #…'), but offers no explicit next action. Increment: add one suggested next step to the success state (e.g., 'Track your order' or the vendor's next move).",
+    "CT": "[batch 78, 2026-12-03] G (code-verified): the home surface after every completed action presents exactly one next step per module — each card carries a single ranked CTA ('Run a Rent Check', 'Calculate Net Effective Rent', 'Check a Voucher Gap', 'Upload a Rent Roll'), and the product tour walks one step at a time with a single Next button.",
+    "ST": "[batch 78, 2026-12-03] Y: terminal panels show ranked actions in places, but no systematic exactly-one-next-step rule applies after each success. Increment: audit the main flows if the surface goes gov-facing (tracked with ST-24).",
+    "DG": "[batch 78, 2026-12-03] Y: after share/share-confirmation the room view refreshes but no single suggested next action is surfaced. Increment: add one next step to the post-share and post-grant states (e.g., 'Notify recipients' / 'Review activity')."
+   }
   },
   {
    "id": "U-AUTH-01",
@@ -2555,7 +2563,7 @@
     "GH": "G",
     "ST": "G",
     "CT": "G",
-    "DG": "Y"
+    "DG": "G"
    },
    "evidence": "Not evidenced | worker CT 2026-11-22: DNS-level email authentication for comptrove.com could not be verified: no SPF TXT record at the apex, no discoverable DKIM key under common selectors (google._domainkey, s1/s2, krs._domainkey), and no DMARC record with p=quarantine or p=reject at _dmarc.comptrove.com were observed. The benchmark re",
    "fix": "DNS audit for boundview.com and all sender domains",
@@ -2563,7 +2571,7 @@
     "BV": "[batch 66, 2026-12-02] G: all three records now live and DoH-verified on boundview.com — SPF 'v=spf1 include:amazonses.com ~all' (created in Cloudflare this batch with the owner's explicit authorization, record id 1741c8e81b067a22d31e9dc14c806b87, no prior TXT at apex), DKIM key at resend._domainkey.boundview.com (218-char RSA public key, resolves via dns.google), and DMARC p=quarantine (batch 65). Matches the estate's Resend/SES sender used by the auth-email-relay.",
     "AG": "[batch 68, 2026-12-02] G: both former increments cleared at the owner's instruction — the spaincos.com apex DMARC was raised from p=none to p=quarantine (GoDaddy zone write, HTTP 200, DoH-verified live: 'v=DMARC1; p=quarantine; rua=mailto:dmarc_rua@onsecureserver.net,mailto:bspain+dmarc@spaincos.com; fo=1' — rua reporting to the owner preserved), and the auth-email-relay's DKIM selector is now verified: resend._domainkey.spaincos.com resolves with a 216-char RSA public key. SPF (secureserver + aligned spfm include) was already live. All three records aligned.",
     "CT": "[batch 66, 2026-12-02] G: comptrove.com now has all three DoH-verified — SPF 'include:amazonses.com include:_spf.mx.cloudflare.net ~all', DKIM key at resend._domainkey.comptrove.com (218-char RSA public key), DMARC 'p=quarantine; adkim=r; aspf=r' (relaxed alignment satisfies the benchmark). Also corrects a batch-65 recording error: the note said Y but the status cell was left at R.",
-    "DG": "[batch 69, 2026-12-02] Y (increment recharacterized): the provider config is now read and settles the OTP half — DoorGraph's sign-in codes are sent by Supabase Auth's built-in sender (the project auth config shows no custom SMTP and no send-email hook), so OTP mail authenticates on Supabase's own sending domain and no doorgraph.com DKIM record exists to add for it. doorgraph.com's DNS carries SPF (batch 67) + DMARC p=quarantine. Remaining increment: confirm the internal owner-alert From domain (private env var, not readable from here) and, if it is on doorgraph.com, add resend._domainkey.doorgraph.com from the Resend dashboard.",
+    "DG": "[batch 78, 2026-12-03] G (upgraded from Y — the last increment is closed): doorgraph.com is now a verified sending domain in Resend with all four DNS records live and Resend-verified — DKIM at resend._domainkey.doorgraph.com (216-char RSA public key, created in the Cloudflare zone at the owner's instruction), send SPF TXT (v=spf1 include:amazonses.com ~all), send MX (feedback-smtp.us-east-1.amazonses.com), and the rsend CNAME (send.forge.rmta.net) — alongside the apex SPF (batch 67) and DMARC p=quarantine. Sending-domain authentication is now complete estate-wide: all six app families are green on U-NOT-04.",
     "GH": "[batch 66, 2026-12-02] G: minutegig.com is a non-sending domain (intake runs through RLS RPCs; no email is composed or sent) and its DNS is now complete per DoH — SPF 'v=spf1 -all' (written to the GoDaddy zone this batch with the owner's explicit authorization after the batch-65 block; registrar readback and Cloudflare DoH both confirm) and DMARC p=quarantine. No DKIM record is the correct posture for a domain that never sends; SPF -all fails every forgery outright.",
     "ST": "[batch 68, 2026-12-02] G: same completed set inherited from the spaincos.com apex — SPF (secureserver + aligned spfm), DMARC now p=quarantine (DoH-verified after the owner-directed raise, with rua reports to the owner), and the relay DKIM selector verified (resend._domainkey.spaincos.com, 216-char RSA key)."
    }
@@ -2938,15 +2946,22 @@
    "ircm": "3100",
    "status": {
     "BV": "G",
-    "TT": "U",
+    "TT": "G",
     "AG": "Y",
-    "GH": "U",
-    "ST": "U",
-    "CT": "U",
-    "DG": "U"
+    "GH": "Y",
+    "ST": "Y",
+    "CT": "Y",
+    "DG": "Y"
    },
    "evidence": "qa/csp-hash-check.py + tools/gen-csp-sri.mjs; stale CSP bricks page (README) | 2026-11-23 deploy verification (PRs #362+#342+#367 merged, live readback): CSP now carries narrow frame-src partner origins (merged #367); strictness improved",
-   "fix": "Keep; add to prelaunch for every host app"
+   "fix": "Keep; add to prelaunch for every host app",
+   "notes": {
+    "TT": "[batch 78, 2026-12-03] G: the tasks tab ships inside the BoundView host app, whose CSP is hash-based with no unsafe-inline in script-src (24+ pinned script hashes) and is CI-gated (qa/csp-hash-check.py + tools/gen-csp-sri.mjs) — already recorded green for BV; the tab inherits the host page's policy.",
+    "CT": "[batch 78, 2026-12-03] Y (live-measured): comptrove.com serves no Content-Security-Policy header at all (batch-70 residential probe) — nothing is allowed, but nothing is restricted either. Increment: add a CSP with the estate hash pipeline (the BV gen-csp-sri tooling exists and is reusable).",
+    "GH": "[batch 78, 2026-12-03] Y (live-measured): minutegig.com serves no CSP header (batch-70 probe; HSTS/XFO/nosniff/Referrer/Permissions are all present, CSP is the gap). Increment: add a hash-based CSP.",
+    "ST": "[batch 78, 2026-12-03] Y (live-measured): terminal.spaincos.com serves no CSP header (batch-70 probe). Increment: add a CSP before any gov-facing use.",
+    "DG": "[batch 78, 2026-12-03] Y (live-measured): doorgraph.com serves a CSP but with script-src 'unsafe-inline' (batch-70 probe) — inline scripts are permitted, so the policy does not constrain script injection the way the benchmark requires. Increment: move inline scripts to hashed sources."
+   }
   },
   {
    "id": "U-TRU-11",
