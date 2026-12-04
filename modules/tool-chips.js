@@ -151,6 +151,22 @@
     if ((m = base.match(/^(?:Verifying|Verified) step\s*(.*)$/i))) {
       return { tool: "mark_step", args: m[1] ? "step " + m[1].trim() : "", summary: full };
     }
+    // A3 part 2: agent-action step chips (Spain Runner agent lane)
+    if ((m = base.match(/^Agent (?:fetching|enumerating)\s+(.+)$/i))) {
+      return { tool: "agent_action", args: m[1].trim(), summary: full };
+    }
+    if (/^Agent (?:fetching|enumerating)/i.test(base)) {
+      return { tool: "agent_action", args: "", summary: full };
+    }
+    if ((m = base.match(/^Agent (?:writing|reading) workspace file\s+(.+)$/i))) {
+      return { tool: "agent_action", args: m[1].trim(), summary: full };
+    }
+    if (/^Agent (?:writing|reading) a workspace file|^Agent listing workspace files/i.test(base)) {
+      return { tool: "agent_action", args: "", summary: full };
+    }
+    if (/^Running agent code|^Running an agent action/i.test(base)) {
+      return { tool: "agent_action", args: "", summary: full };
+    }
     if ((m = base.match(/^Running\s+([a-z0-9_().-]+)$/i))) {
       return { tool: m[1], args: "", summary: full };
     }
@@ -923,7 +939,15 @@
     });
     var t = String(tool || "").toLowerCase();
 
-    if (/search|research/.test(t) && !/context|drive|email|slack|github/.test(t)) {
+    if (/agent_action|agent/.test(t)) {
+      // A3 part 2: robot head (agent lane)
+      svg.appendChild(svgEl(doc, "rect", { x: "5", y: "8", width: "14", height: "10", rx: "2" }));
+      svg.appendChild(svgEl(doc, "circle", { cx: "9.5", cy: "13", r: "1" }));
+      svg.appendChild(svgEl(doc, "circle", { cx: "14.5", cy: "13", r: "1" }));
+      svg.appendChild(svgEl(doc, "path", { d: "M12 8V4" }));
+      svg.appendChild(svgEl(doc, "circle", { cx: "12", cy: "3", r: "1" }));
+      svg.appendChild(svgEl(doc, "path", { d: "M2 13h3M19 13h3" }));
+    } else if (/search|research/.test(t) && !/context|drive|email|slack|github/.test(t)) {
       // Globe / web search
       svg.appendChild(svgEl(doc, "circle", { cx: "12", cy: "12", r: "10" }));
       svg.appendChild(svgEl(doc, "path", { d: "M2 12h20" }));
