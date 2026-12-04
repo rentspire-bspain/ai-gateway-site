@@ -1,0 +1,69 @@
+{
+ "answer": "**There's no fixed per-question price on this platform \u2014 access runs on subscription tiers instead.**\n\nYour previous research assistant surfaced the current pricing structure, but it does not specify a per-question charge or how many questions each tier includes [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)]. Here's what the pricing documentation does establish [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)]:\n\n**Subscription Tiers**\n\n| Tier | Price |\n|---|---|\n| **Free** | $0 |\n| **Core** | $8/month |\n| **Pro** | $20/month |\n| **Max** | $50/month |\n| **Unlimited** | $99/month |\n| **Team / Enterprise** | Custom plans |\n\n**Models**\n\nThe platform doesn't run a single fixed model. Its pricing documentation refers to **24 model \"lanes,\"** meaning multiple model options are available depending on your plan [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)]. However, the specific model names and what a given question costs on each lane aren't specified in the retrieved pricing doc [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)] \u2014 the per-question cost can't be confirmed from that information alone.\n\n**Bottom Line**\n\n- **Cost per question:** not published as a fixed rate; questions are covered under the subscription tiers above rather than metered individually [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)].\n- **Models:** 24 lanes exist, but the current roster of model names wasn't listed in the pricing documentation [[1](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)].\n\n\n\n## Sources\n\n1. [Parity doc v236 \u2014 boundview commercial pricing model finalized by rentspire-bspain \u00b7 Pull Request #182 \u00b7 rentspire-bspain/ai-gateway-site \u2014 github.com](https://github.com/rentspire-bspain/ai-gateway-site/pull/182)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "Parity doc v236 \u2014 boundview commercial pricing model finalized by rentspire-bspain \u00b7 Pull Request #182 \u00b7 rentspire-bspain/ai-gateway-site",
+   "url": "https://github.com/rentspire-bspain/ai-gateway-site/pull/182",
+   "domain": "github.com"
+  },
+  {
+   "n": 2,
+   "title": "Spain Companies - Family-Owned & Operated, High-Quality Apartment Communities",
+   "url": "https://www.spaincos.com/",
+   "domain": "spaincos.com"
+  },
+  {
+   "n": 3,
+   "title": "Free AI Chat: Talk to AI Instantly | Free.ai",
+   "url": "https://free.ai/chat/",
+   "domain": "free.ai"
+  },
+  {
+   "n": 4,
+   "title": "Pricing - Claude Platform Docs",
+   "url": "https://platform.claude.com/docs/en/about-claude/pricing",
+   "domain": "platform.claude.com"
+  },
+  {
+   "n": 5,
+   "title": "How much does the AI cost? - AI - Novelcrafter Help",
+   "url": "https://www.novelcrafter.com/help/faq/ai-and-prompting/ai-cost",
+   "domain": "novelcrafter.com"
+  },
+  {
+   "n": 6,
+   "title": "Optimizing for cost and intelligence - Claude Platform Docs",
+   "url": "https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence",
+   "domain": "platform.claude.com"
+  },
+  {
+   "n": 7,
+   "title": "Comparison of AI Models across Intelligence, Performance, and Price",
+   "url": "https://artificialanalysis.ai/models",
+   "domain": "artificialanalysis.ai"
+  },
+  {
+   "n": 8,
+   "title": "AI Video, Image and Audio Model APIs | Runway",
+   "url": "https://dev.runwayml.com/models/catalog",
+   "domain": "dev.runwayml.com"
+  },
+  {
+   "n": 9,
+   "title": "Get started with Claude | Claude Help Center",
+   "url": "https://support.claude.com/en/articles/8114491-get-started-with-claude",
+   "domain": "support.claude.com"
+  },
+  {
+   "n": 10,
+   "title": "How much energy does ChatGPT use?",
+   "url": "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use",
+   "domain": "epoch.ai"
+  }
+ ],
+ "ttfb": 6.5,
+ "dt": 9.9,
+ "done": true,
+ "error": null
+}

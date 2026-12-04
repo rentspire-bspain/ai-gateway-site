@@ -1,0 +1,107 @@
+{
+ "date": "2026-12-04",
+ "prompts": "eval",
+ "seed": 20261204,
+ "items": [
+  {
+   "id": "Q16",
+   "q": "Over how many years are LIHTC credits claimed?",
+   "error": null,
+   "chars": 1454,
+   "srcs": 10,
+   "dt": 8.9,
+   "ttfb": 7.0,
+   "png": "Q16.png"
+  },
+  {
+   "id": "T03",
+   "q": "In the terminal, does a property being 'scored' mean its inputs are real?",
+   "error": null,
+   "chars": 1335,
+   "srcs": 10,
+   "dt": 8.9,
+   "ttfb": 6.6,
+   "png": "T03.png"
+  },
+  {
+   "id": "Q17",
+   "q": "How long is the LIHTC initial compliance period?",
+   "error": null,
+   "chars": 1840,
+   "srcs": 10,
+   "dt": 6.8,
+   "ttfb": 5.4,
+   "png": "Q17.png"
+  },
+  {
+   "id": "Q09",
+   "q": "At initial lease-up, what is the maximum share of adjusted income a voucher family may pay toward rent?",
+   "error": null,
+   "chars": 1447,
+   "srcs": 10,
+   "dt": 8.8,
+   "ttfb": 7.1,
+   "png": "Q09.png"
+  },
+  {
+   "id": "Q02",
+   "q": "What population cap applies to QCT designations in a metro area?",
+   "error": null,
+   "chars": 1157,
+   "srcs": 10,
+   "dt": 6.7,
+   "ttfb": 5.6,
+   "png": "Q02.png"
+  },
+  {
+   "id": "Q25",
+   "q": "What financing makes a LIHTC project eligible for the automatic 4% credit?",
+   "error": null,
+   "chars": 1535,
+   "srcs": 10,
+   "dt": 7.5,
+   "ttfb": 5.1,
+   "png": "Q25.png"
+  },
+  {
+   "id": "Q28",
+   "q": "When does HUD begin scoring the new NSPIRE affirmative requirements in property inspection scores?",
+   "error": null,
+   "chars": 3542,
+   "srcs": 10,
+   "dt": 7.2,
+   "ttfb": 4.5,
+   "png": "Q28.png"
+  },
+  {
+   "id": "T02",
+   "q": "What properties make up the Spain Terminal's scorable multifamily universe?",
+   "error": null,
+   "chars": 3679,
+   "srcs": 10,
+   "dt": 11.5,
+   "ttfb": 8.1,
+   "png": "T02.png"
+  },
+  {
+   "id": "Q08",
+   "q": "How is the monthly housing assistance payment (HAP) calculated in the Housing Choice Voucher program?",
+   "error": null,
+   "chars": 4552,
+   "srcs": 10,
+   "dt": 7.9,
+   "ttfb": 5.1,
+   "png": "Q08.png"
+  },
+  {
+   "id": "T09",
+   "q": "How much does it cost to ask a question on ai.spaincos.com and what models does it use?",
+   "error": null,
+   "chars": 1832,
+   "srcs": 10,
+   "dt": 9.9,
+   "ttfb": 6.5,
+   "png": "T09.png"
+  }
+ ]
+}

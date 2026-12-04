@@ -1,0 +1,69 @@
+{
+ "answer": "At initial lease-up, a voucher family's share of rent may not exceed **40% of adjusted monthly income** when the gross rent for the unit is above the applicable payment standard \u2014 this is the cap set by 24 CFR 982.508 [[1](https://www.ecfr.gov/current/title-24/section-982.508)].\n\nIn practice:\n- The family's *total tenant payment* is the highest of 30% of adjusted monthly income, 10% of monthly income, or the welfare rent minimum \u2014 but at initial occupancy the family share cannot exceed 40% of adjusted income where the gross rent exceeds the payment standard [[1](https://www.ecfr.gov/current/title-24/section-982.508)].\n- If renting the unit would push the family's share above that 40% threshold, the PHA must not approve the tenancy under 24 CFR Part 982 Subpart K rent rules [[2](https://www.ecfr.gov/current/title-24/subtitle-B/chapter-IX/part-982/subpart-K)].\n\n\n\n**Suggested Follow-ups**\n\n- Show how the 40% cap interacts with the payment standard under 24 CFR 982.508.\n- Explain what happens at recertification once the 40% limit no longer applies.\n- Find HUD guidance on calculating adjusted monthly income for voucher families.\n\n## Sources\n\n1. [24 CFR 982.508 -- Maximum family share at initial occupancy. \u2014 ecfr.gov](https://www.ecfr.gov/current/title-24/section-982.508)\n2. [24 CFR Part 982 Subpart K -- Rent and Housing Assistance Payment \u2014 ecfr.gov](https://www.ecfr.gov/current/title-24/subtitle-B/chapter-IX/part-982/subpart-K)",
+ "sources": [
+  {
+   "n": 1,
+   "title": "24 CFR 982.508 -- Maximum family share at initial occupancy.",
+   "url": "https://www.ecfr.gov/current/title-24/section-982.508",
+   "domain": "ecfr.gov"
+  },
+  {
+   "n": 2,
+   "title": "24 CFR Part 982 Subpart K -- Rent and Housing Assistance Payment",
+   "url": "https://www.ecfr.gov/current/title-24/subtitle-B/chapter-IX/part-982/subpart-K",
+   "domain": "ecfr.gov"
+  },
+  {
+   "n": 3,
+   "title": "24 CFR Part 982 -- Section 8 Tenant-Based Assistance: Housing Choice ...",
+   "url": "https://www.ecfr.gov/current/title-24/subtitle-B/chapter-IX/part-982",
+   "domain": "ecfr.gov"
+  },
+  {
+   "n": 4,
+   "title": "24 CFR 982.508 -- Maximum family share at initial occupancy.",
+   "url": "https://www.ecfr.gov/current/title-24/chapter-IX/part-982/subpart-K/section-982.508",
+   "domain": "ecfr.gov"
+  },
+  {
+   "n": 5,
+   "title": "[PDF] Asst. Secry., for Public and Indian Housing, HUD \u00a7 982.514 - GovInfo",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2025-title24-vol4/pdf/CFR-2025-title24-vol4-sec982-514.pdf",
+   "domain": "govinfo.gov"
+  },
+  {
+   "n": 6,
+   "title": "24 CFR Part 982 -- Section 8 Tenant-Based Assistance: Housing Choice Voucher Program",
+   "url": "https://www.ecfr.gov/current/title-24/subtitle-B/chapter-I/part-982",
+   "domain": "ecfr.gov"
+  },
+  {
+   "n": 7,
+   "title": "About Section 8",
+   "url": "https://www.nyc.gov/site/nycha/section-8/about-section-8.page",
+   "domain": "nyc.gov"
+  },
+  {
+   "n": 8,
+   "title": "Payment Standard Schedule",
+   "url": "https://www.pha.phila.gov/wp-content/uploads/2026/10/HCV-Payment-Standard-Schedule-effective-11.1.2026.pdf",
+   "domain": "pha.phila.gov"
+  },
+  {
+   "n": 9,
+   "title": "24 CFR Ch. IX (4\u20131\u201323 Edition) \u00a7 982.508",
+   "url": "https://www.govinfo.gov/content/pkg/CFR-2023-title24-vol4/pdf/CFR-2023-title24-vol4-sec982-514.pdf",
+   "domain": "govinfo.gov"
+  },
+  {
+   "n": 10,
+   "title": "MSHDA Administrative Plan May 07, 2026 - CHAPTER 9 GENERAL LEASING POLICIES",
+   "url": "https://www.michigan.gov/mshda/rental/housing-choice-voucher/-/media/6CFEC39319B1466682BE4E52ACC0A52F.ashx",
+   "domain": "michigan.gov"
+  }
+ ],
+ "ttfb": 7.1,
+ "dt": 8.8,
+ "done": true,
+ "error": null
+}
