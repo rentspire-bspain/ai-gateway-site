@@ -4865,3 +4865,31 @@ A1.5 (browse via playwright fleet) → A3 (artifact cards + live agent UI in the
 ### Remaining agentic-lane rows (from Addendum 112)
 
 A1.5 (browse via rr-playwright fleet) and A5 (visual comparison suite) remain open; gateway → agent-jobs submission wiring on long agent-lane asks is the next integration step.
+
+---
+
+## Addendum 115 — SECTION-BY-SECTION REFRESH (2026-12-05): follow-up-pills defect fixed live, A5 fully populated, links of record
+
+**Owner directive: "I need the full completion doc updated and refreshed for each section."** Where everything lives, and its state as of 2026-12-05:
+
+### Links of record
+
+- **This document (master):** https://github.com/rentspire-bspain/ai-gateway-site/blob/master/qa-reports/parity-master-2026-11-30-v412.md
+- **Agentic-lane sections:** Addendum 112 (gap table) → Addendum 113 (A4p2 + A3p2) → Addendum 114 (full re-score) → this addendum, all in this file.
+- **Replay reports of record:** qa-reports/parity-replay-2026-12-03.md (99.1% WTD) and the per-prompt tables in qa-reports/.
+- **A5 visual comparison:** https://github.com/rentspire-bspain/ai-gateway-site/tree/master/qa-reports/visual/2026-12-04 (index.html pairs all 10 prompts; Perplexity captures in perplexity/).
+
+### Follow-up pills defect (owner screenshot 2026-12-05) — FIXED, LIVE
+
+- **Defect:** "Next steps" pills spliced the raw imperative into templates — "Go deeper: send me the latest financials for shell gas". The fallback path used the first 8 words of the raw ask whenever the answer had no ## headings or bold entities (the screenshot's answer was one dense paragraph, so the answer-entity path never fired).
+- **Fix (PR #1513 + #1514, merged, CI all green):** `querySubject()` peels stacked polite/imperative/question lead-ins down to the topical subject ("financials for shell gas"); question-form asks that remain questions fall to the generic pills rather than nonsense splices. Verified in a harness across imperative, polite-stacked, question, and "tell me about" shapes.
+- **Gate discipline:** the first merge shipped with the vercel.json CSP header one step behind the regenerated inline hashes (the header is generated, never hand-edited) — caught by the CI CSP-header gate, resynced immediately in #1514. Both the meta-tag and served-header CSP gates now PASS.
+
+### Also observed in the same screenshot (honest flag, not fixed)
+
+The answer was served by **dolphin-uncensored-24b** and asserted specific Q3-2026 figures for Shell with a fabricated-as-of date. The routing sent a current-financials ask to an uncensored entertainment lane — a model-routing defect worth its own row if it recurs. Flagged here so it is on the record; not yet reproducibly root-caused.
+
+### Agentic-lane state (unchanged from Addendum 114 except)
+
+- **A1.5 browse:** gateway side live (v685); runner side built (SHMT PR #4734, 333/333 tests) but **still awaiting the owner's code-owner approval click** — GitHub refuses self-approval from the PR-author token. The browse E2E runs the moment it merges.
+- **A5 visual comparison suite:** **COMPLETE** — BoundView side (10 prompts, auto-captured) + Perplexity side (10 prompts, captured live from a signed-in session on 2026-12-05) + reindexed side-by-side with pixel-diff/height lines (PR #1467, merged).
