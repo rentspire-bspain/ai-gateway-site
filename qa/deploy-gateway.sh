@@ -16,6 +16,38 @@ PROJ=bnxermyboeigvwonfrzx
 STAGE=/tmp/dep-gw-live
 B=$(cat /tmp/gtb.txt 2>/dev/null || echo "")
 
+# ---------- v420 DEPLOY LOCK (owner directive 2026-12-05: "add the deploy-lock so
+# parallel sessions stop clobbering gateway deploys"). Root cause: on 2026-12-04 a
+# parallel session deployed ~10 gateway versions mid-verification (v613→v624), silently
+# overwriting uncommitted fixes, and one deploy raced ours into "deployed concurrently
+# by another request". The lock is a gateway_config row (gateway_deploy_lock) holding
+# {holder, at, exp-epoch-ms}; a deploy must hold a fresh lock or abort. TTL 20 min
+# (the full chain takes ~6-8); expired locks are taken over; release on exit. ----------
+LOCK_HOLDER="$(hostname)-$$-$(date +%s)"
+sql() {  # sql '<query>' -> stdout of the management SQL API
+  python3 - "$1" <<'PY'
+import json, sys
+open('/tmp/dl_q.json','w').write(json.dumps({'query': sys.argv[1]}))
+PY
+  pplx credentials run custom-cred:d2732368-0d3a-4666-a914-1a195e4180d9@api.supabase.com -- sh -c \
+    'curl -s -m 30 -X POST "https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/database/query" -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" -d @/tmp/dl_q.json'
+}
+acquire_lock() {
+  RES=$(sql "insert into gateway_config (key, value) values ('gateway_deploy_lock', '{\"holder\":\"$LOCK_HOLDER\",\"exp\":0}') on conflict (key) do nothing returning key;" | head -c 100)
+  if [ -n "$RES" ] && echo "$RES" | grep -q gateway_deploy_lock; then echo "[lock] acquired (fresh row)"; return 0; fi
+  # row existed — take it over only if expired, then claim atomically
+  CLAIM=$(sql "update gateway_config set value='{\"holder\":\"$LOCK_HOLDER\",\"exp\":$(( $(date +%s%3N) + 1200000 ))}' where key='gateway_deploy_lock' and ((value->>'exp')::bigint is null or (value->>'exp')::bigint < $(date +%s%3N)) returning key;" | head -c 100)
+  if [ -n "$CLAIM" ] && echo "$CLAIM" | grep -q gateway_deploy_lock; then echo "[lock] acquired (expired lock taken over)"; return 0; fi
+  HELD=$(sql "select value->>'holder' as holder from gateway_config where key='gateway_deploy_lock';")
+  echo "[lock] FAIL: another deploy holds the lock: $HELD"
+  echo "[lock]      (it expires within 20 min of its start; retry after, or clear"
+  echo "[lock]       gateway_deploy_lock in gateway_config if that holder is dead)"
+  return 1
+}
+release_lock() { sql "update gateway_config set value='{\"holder\":\"$LOCK_HOLDER\",\"exp\":0}' where key='gateway_deploy_lock' and value->>'holder'='$LOCK_HOLDER';" >/dev/null 2>&1 || true; echo "[lock] released"; }
+trap release_lock EXIT
+if ! acquire_lock; then exit 1; fi
+
 # ---------- v419 PRE-DEPLOY TYPE GATE (owner directive 2026-12-01: "too many silent
 # failures"): deno-check the bundle BEFORE it ships; the dangerous classes that caused
 # the v415 outage (TDZ use-before-declaration TS2448/TS2454, unknown names TS2304) fail
