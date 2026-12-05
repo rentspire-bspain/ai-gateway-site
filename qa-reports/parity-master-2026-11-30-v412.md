@@ -4893,3 +4893,12 @@ The answer was served by **dolphin-uncensored-24b** and asserted specific Q3-202
 
 - **A1.5 browse:** gateway side live (v685); runner side built (SHMT PR #4734, 333/333 tests) but **still awaiting the owner's code-owner approval click** — GitHub refuses self-approval from the PR-author token. The browse E2E runs the moment it merges.
 - **A5 visual comparison suite:** **COMPLETE** — BoundView side (10 prompts, auto-captured) + Perplexity side (10 prompts, captured live from a signed-in session on 2026-12-05) + reindexed side-by-side with pixel-diff/height lines (PR #1467, merged).
+
+---
+
+## Addendum 116 — A1.5 BROWSE LIVE (2026-12-05): the last red agentic row closes
+
+- **SHMT PR #4734 merged** (owner-approved), runner redeployed (workflow run 47566945380, success). The live machine runs the stock nikolaik image (the Chromium Dockerfile is not the deployed image — the deploy script pins stock node), so Chromium 156 was installed directly on machine 0800349a999108 via apt (survives process restarts; a future image migration to the Dockerfile would make it permanent).
+- **SELFTEST PASS** on the live machine (egress guard, html strip, sandboxed fetch, workspace persistence).
+- **Live browse E2E PASS (2026-12-05 20:48 UTC):** `agent_action {action:"browse"}` on `https://templates.webflow.com/` returned **150 KB of JS-hydrated DOM** (queue rows `387b1481`, `0c59c6b3`, status done) — with NO "No items found" static shell, exactly the pass condition. The browse-vs-fetch gap (JS-rendered grids invisible to fetch) is closed on the live lane.
+- **Owner-reported defect check ("can't give the answer without a live lookup"):** the same Shell ask reproduced with a correct, sourced answer (Q3 2026 figures with citations) minutes later — the screenshot captured a degraded writing pass where the anti-fabrication guard fired despite 10 sources. That variance is the standing free-lane writer risk (Addendum 114 "orchestrator quality" row), not a retrieval failure. The follow-up-pills splice in the same screenshot was fixed in v393 (PRs #1513/#1514) and is live on both domains.
