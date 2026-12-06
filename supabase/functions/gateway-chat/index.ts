@@ -4949,7 +4949,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
               // answer sentence typically ends "2026 − 2023 = 3." / "the remainder is 3."
               // The body after the work log starts with it; the trailing steps/follow-ups
               // never carry the result. Fires only when everything above found nothing.
-              const firstSent = (sents.find((x: string) => !/^\*\*Command|^\*\*Commands executed/.test(x.trim()) && x.trim().length > 8) || "").trim();
+              const firstSent = (sents.find((x: string) => !/^\*\*Command|^\*\*Commands executed|^\*\*Work this turn/.test(x.trim()) && x.trim().length > 8) || "").trim();
               if (firstSent) {
                 const fm = firstSent.match(/(?:=|is|equals?|remainder|result|answer)\s*(-?\d[\d.,]*)\s*[.\u3002;)]?\s*$/i);
                 if (fm) faVal = fm[1].replace(/\.$/, "");
@@ -5519,8 +5519,11 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           const done = toolCtx.plan.filter(function (p: any) { return p.status === "done"; }).length;
           wl.push("**Command: plan the work** \u2014 " + String(toolCtx.plan.length) + " steps" + (done ? " (" + done + " completed)" : ""));
         }
-        if (researchSkip) wl.push("**Command: retrieval decision** \u2014 skipped (" + researchSkip + ")");
-        else if (researchLane && researchLane !== "none") wl.push("**Command: run live web research** \u2014 lane " + researchLane + ", " + String(subResearchCount || 0) + " sub-queries, " + String(researchFindings.length) + " sources");
+        // v421 (owner directive 2026-12-06: "move the work log below the answer and strip the
+        // internal jargon"): the per-turn work log stays truthful (v194) but reads human — no
+        // lane names, no internal skip codes — and it APPENDED after the answer, never prepended.
+        if (researchSkip) wl.push("**Command: answer without search** \u2014 " + (researchSkip === "analyst_no_search" ? "not needed for this question" : "search unavailable, answered from gathered context"));
+        else if (researchLane && researchLane !== "none") wl.push("**Command: run live web research** \u2014 " + String(researchFindings.length) + " sources");
         if (toolLoop && toolLoop.trace && toolLoop.trace.length) {
           for (const t of toolLoop.trace) {
             wl.push("**Command: " + t.tool + "** \u2014 " + (t.ok ? "ok" : "failed") + " in " + String(t.ms) + "ms" + (t.chars ? ", " + String(t.chars) + " chars returned" : ""));
@@ -5532,7 +5535,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         if (toolCtx.assets && toolCtx.assets.length) wl.push("**Command: attach files** \u2014 " + String(toolCtx.assets.length) + " file(s)");
         if (wl.length) {
           const c0 = finalResponse && finalResponse.choices && finalResponse.choices[0] && finalResponse.choices[0].message ? finalResponse.choices[0].message.content : "";
-          if (typeof c0 === "string" && c0.indexOf("Commands executed this turn") === -1 && !verbatimMode) {
+          if (typeof c0 === "string" && c0.indexOf("Commands executed this turn") === -1 && c0.indexOf("**Work this turn (") === -1 && !verbatimMode) {
             // v360 IFEVAL: verbatim-mode answers are the user's format constraints — a
             // prepended work log breaks "wrap entire response", "all lowercase", <<title>>,
             // N-paragraph and end-phrase constraints. r4/r5 teardown: this preamble was
@@ -5545,7 +5548,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
             // **Command: ...** line in the model's own content is a leak: strip it.
             let clean = c0.replace(/^(\s*\*{0,2}Command:.*\*{0,2}\s*)(\n+)+/, "");
             if (clean !== c0) clean = clean.replace(/^\s*---\s*\n+/, ""); // drop a stray divider left behind
-            finalResponse.choices[0].message.content = "**Commands executed this turn (" + wl.length + ")**\n\n" + wl.join("\n") + "\n\n---\n\n" + clean;
+            finalResponse.choices[0].message.content = clean.replace(/\s+$/, "") + "\n\n---\n\n**Work this turn (" + wl.length + ")**\n\n" + wl.join("\n");
           }
         }
       } catch (_wl) { /* best effort */ }
@@ -5792,7 +5795,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const lines3 = b3c.split("\n").filter((l: string) => l.trim());
         const lastLine3 = lines3[lines3.length - 1] || "";
         const sents3 = b3c.trim().split(/(?<=[.!?])\s+/).filter((x: string) => x.trim().length > 8);
-        const firstSent3 = (sents3.find((x: string) => !/^\*\*Command|^\*\*Commands executed/.test(x.trim())) || "").trim();
+        const firstSent3 = (sents3.find((x: string) => !/^\*\*Command|^\*\*Commands executed|^\*\*Work this turn/.test(x.trim())) || "").trim();
         const lastSent3 = sents3[sents3.length - 1] || "";
         // v289b CANDIDATE LADDER (owner directive: the FA append must fire on EVERY math row
         // with the RIGHT value). The v289 live debug row proved single-pass extraction is not
