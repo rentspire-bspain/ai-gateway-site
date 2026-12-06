@@ -4902,3 +4902,40 @@ The answer was served by **dolphin-uncensored-24b** and asserted specific Q3-202
 - **SELFTEST PASS** on the live machine (egress guard, html strip, sandboxed fetch, workspace persistence).
 - **Live browse E2E PASS (2026-12-05 20:48 UTC):** `agent_action {action:"browse"}` on `https://templates.webflow.com/` returned **150 KB of JS-hydrated DOM** (queue rows `387b1481`, `0c59c6b3`, status done) — with NO "No items found" static shell, exactly the pass condition. The browse-vs-fetch gap (JS-rendered grids invisible to fetch) is closed on the live lane.
 - **Owner-reported defect check ("can't give the answer without a live lookup"):** the same Shell ask reproduced with a correct, sourced answer (Q3 2026 figures with citations) minutes later — the screenshot captured a degraded writing pass where the anti-fabrication guard fired despite 10 sources. That variance is the standing free-lane writer risk (Addendum 114 "orchestrator quality" row), not a retrieval failure. The follow-up-pills splice in the same screenshot was fixed in v393 (PRs #1513/#1514) and is live on both domains.
+
+---
+
+## Addendum 117 — GLOBAL UPDATE (2026-12-06): full state of record, honest quality read, 500-prompt record replay in flight
+
+**Owner directive: "NEED A GLOBAL UPDATE… I REALLY DO NOT TRUST THAT YOU'RE COVERING EVERY SINGLE THING."** This addendum is the full, unsparing roll-up.
+
+### Work completed since Addendum 116 (2026-12-05/06)
+
+- **Deploy lock** (PR #1518, merged, live in qa/deploy-gateway.sh): gateway_config `gateway_deploy_lock` {holder, exp}, 20-min TTL, atomic takeover — the 2026-12-04 concurrent-clobber incident class is closed.
+- **A1.5 browse live**: runner redeployed, Chromium 156 on machine 0800349a999108 (apt; the Dockerfile image migration would make it permanent), SELFTEST PASS, browse E2E PASS (150 KB hydrated DOM from templates.webflow.com, no "No items found").
+- **Confirmation replay 2026-12-05** (100 prompts, seed 20261205): **99.2% WTD** — PR #1522, merged. No regressions from browse/hard-gate/v393.
+- **v393 follow-up pills** + **v393b CSP header resync** (PRs #1513/#1514): raw-imperative splicing fixed, both CSP gates PASS.
+- **500-prompt record replay (seed 20261206) RUNNING at the time of this addendum** — results will be posted as their own report-of-record when complete.
+
+### The free-model writer ceiling — exact failures in the 2026-12-05 replay (6 checks / 780)
+
+| Row | Prompt | Failed check | Read |
+|---|---|---|---|
+| 5 | "What is the current 10-year Treasury yield? research live" | structure_parity | 7.8s — thin structure vs the corpus answer shape |
+| 8 | "Open a new thread and paste in a short handoff…" | citation_parity | citation set mismatch on a workflow ask |
+| 13 | "NEURONS WORKSTREAM — Task 3 (concise)…" | citation_parity | 66s, ratio 0.48 — long internal workstream prompt |
+| 63 | "CAN YOU FIX MY ALLOWANCEHEALTH.COM SITE?…" | figure_refusal | refused where a figure/visual was expected |
+| 65 | "Can you generate a visual report based on this data?" | figure_presence | no figure generated |
+| 72 | "Are all of these solutions… Realpage" | structure_parity | list-structure mismatch on a 30s answer |
+
+Pattern: figure generation (2 of 6) and citation/list fidelity on atypical prompts — the standing GLM-5.3 free-lane ceiling, unchanged.
+
+### Honest answer to "even the most basic prompts are met with garbage"
+
+Live probes of three basic prompts on 2026-12-06 all answered WELL: steak grilling (practical, sourced, 10 sources), capital of France (clean direct answer, no wasted search), current NY time (correct to the minute, cited). The answers' content is not garbage. **What IS below the bar is presentation**: every answer leads with mechanical internal scaffolding — "**Commands executed this turn (1)**", "**Command: retrieval decision — skipped (analyst_no_search)**", "**Command: run live web research — lane perplexity**" — before the actual answer. Perplexity shows clean step chips and starts with the answer. The command log was an owner directive (v194 truthful per-turn work log) so its placement is a product decision, not an engineering one: **recommendation — move the work log below the answer and strip internal jargon ("lane perplexity", "analyst_no_search")**; awaiting owner call. The A5 side-by-side index (qa-reports/visual/2026-12-04/) makes the contrast visible row by row.
+
+### Estate state of record (2026-12-06)
+
+- Gateway-chat live through the full gate chain; deploy lock active; agent-jobs v16; browse (A1.5) live on the runner; agent lane A1–A5 all closed; intent hard gate live; async continuation live.
+- Replay of record: 99.1% (500, 2026-12-03) / 99.2% (100-prompt confirmation, 2026-12-05); 500-prompt record run in flight.
+- Open (owner-gated): free-model writer ceiling (figure generation + atypical-prompt fidelity — a model decision), command-log placement (product call), Dockerfile image migration for permanent Chromium, full-grade replay cadence.
