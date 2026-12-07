@@ -18,36 +18,37 @@ Why free lanes held ~96% while DuckDuckGo was dead: the replay grades answers, a
 
 | Category | Status | Weight |
 |---|---|---|
-| Features | 🟢 99 | 14 |
-| Computer | 🟢 99 | 8 |
-| API | 🟡 95 | 10 |
-| Troubleshooting | 🟡 96 | 4 |
+| Features | ✅ 99 | 14 |
+| Computer | ✅ 99 | 8 |
+| API | ✅ 95 | 10 |
+| Troubleshooting | ✅ 96 | 4 |
 | Voice | 🟡 85 | 4 |
-| Account | 🟡 95 | 6 |
-| Models | 🟡 92 | 8 |
-| Connectors | 🟢 99 | 12 |
-| Privacy | 🟡 94 | 6 |
+| Account | ✅ 95 | 6 |
+| Models | ✅ 92 | 8 |
+| Connectors | ✅ 99 | 12 |
+| Privacy | ✅ 94 | 6 |
 | Comet | 🟡 86 | 3 |
 | Premium | 🟡 80 | 2 |
-| Enterprise | 🟡 96 | 3 |
-| GettingStarted | 🟡 93 | 5 |
+| Enterprise | ✅ 96 | 3 |
+| GettingStarted | ✅ 93 | 5 |
 | Desktop | 🟡 83 | 3 |
-| Billing | 🟡 95 | 6 |
+| Billing | ✅ 95 | 6 |
 | Mobile | 🟡 86 | 3 |
 | Teammates | 🔴 78 | 1 |
-| UX | 🟢 98 | 6 |
-| SEO | 🟡 95 | 3 |
+| UX | ✅ 98 | 6 |
+| SEO | ✅ 95 | 3 |
 | Marketing | 🟡 80 | 3 |
-| Security | 🟡 92 | 4 |
-| Accessibility | 🟡 95 | 2 |
+| Security | ✅ 92 | 4 |
+| Accessibility | ✅ 95 | 2 |
 | Legal/Compliance | 🔴 60 | 2 |
 | Docs/Support | 🟡 88 | 2 |
-| Observability | 🟡 90 | 2 |
+| Observability | ✅ 90 | 2 |
 | Fleet | 🟡 85 | 3 |
 | Email/Notifications | 🔴 30 | 1 |
-| i18n | 🟡 92 | 1 |
+| i18n | ✅ 92 | 1 |
 | NativeMobile | 🔴 48 | 1 |
-| Admin Console | 🟢 99 | 3 |
+| Admin Console | ✅ 99 | 3 |
+| **WTD AVG** | **✅ 92.4** | **131** |
 
 **Icon law (the gospel's completion-tracking convention, owner directive 2026-11-21):** ✅ GREEN ≥90 (shipped and live-verified) · 🟡 YELLOW 80-89.9 (partial, fixes in flight) · 🔴 RED <80 (open work). Items in the batch log take ~~strikethrough~~ once their lane is merged AND live-verified. The weighted-average headline follows the same bands: **92.4% = ✅ GREEN band** (the GREEN threshold is 90%).
 
@@ -5000,3 +5001,63 @@ Every critical workflow now carries layered failsafes, per owner directive:
 
 - Run B report (99.2% WTD, full per-prompt table): qa-reports/parity-replay-2026-12-07b.md (PR #1646) — also shared in this session's library.
 - v423 fix: PR #1685. v424 fix: PR #1686. Both deployed through the unconditional gate chain.
+
+## Addendum 120 — ONE MASTER DOC, REGENERATED TABLES, WTD AVG SUBTOTAL, AND THE PER-ROW COMPLETION AUDIT (2026-12-07)
+
+Owner directive: "ROLL EVERYTHING INTO THE SAME MASTER COMPLETION DOCUMENT AND UPDATE EACH CHART AND TABLE... PROVE YOU ARE WIRING EVERY SINGLE BIT OF DATA INTO THE FRONTEND APPROPRIATELY... CONSTANTLY LOOP AND SEARCH FOR ERRORS, DIAGNOSE, FIX PERMANENTLY... NEED THE 'CATEGORY STATUS' TABLE TO HAVE A WTD AVG SUBTOTAL ROW AT THE BOTTOM AND YOU NEED TO AUDIT EACH ROW AND WHAT IS BLOCKING US FROM FULL COMPLETION AND VERIFIED DEPLOYMENT TO PRODUCTION ACROSS EACH ROW."
+
+### The wiring defect found and fixed permanently
+
+The CATEGORY STATUS table had rotted: hand-edited icons contradicted the gospel band law (API 95 showed yellow; the footer says GREEN ≥90). The table claimed to be "generated from qa/parity-items.json, never hand-built" — it wasn't, anymore. **Fix (shipped): `qa/refresh-category-table.py`** — regenerates the entire table from qa/parity-items.json with icons derived STRICTLY from the band law (✅ ≥90, 🟡 80-89.9, 🔴 <80), validates every row against the law before writing, and appends the **WTD AVG subtotal row** (now live: **✅ 92.4 / weight 131**). **Guardrail (shipped): `--check` mode wired into qa-gates.yml CI** — any PR that lets the doc table drift from parity-items.json fails CI. The table can never silently rot again. This is the same source-of-truth wiring discipline as generate-parity-headline.py (headline), refresh-ux-table.py (Part E rows), and register-drift-check.py (connectors): one JSON source, computed rendering, CI-enforced no-drift.
+
+### Continuous error loops now running (the "constantly loop and search for errors" architecture)
+
+1. **CI on every PR** (qa-gates.yml): CSP hash + header generation, pricing consistency, register drift, live sweep, and now the category-table drift check.
+2. **Nightly self-audit** (parity_self_audit, 07:30 UTC): reruns the headline generator to catch drift; the warden fast lane re-fires within 60s on deploy health failures.
+3. **Deploy gate chain** (every deploy, unconditional): typegate → health ask → smoke → model matrix (10 models + router + 3 routes) + deploy lock.
+4. **Record replays** (500-prompt): 10 deterministic checks per prompt, every failure row torn down by class into a permanent shape-based rule (Addendum 119).
+5. **Live lanes**: brand-leak sweep, e2e UX flows, perf budget, security scan — all in CI.
+
+### Per-row completion audit — what blocks full completion and verified production deployment
+
+Gap points = weight × (100 − score). Computed from parity-items.json (v362 weights, total 131); blocker classes follow the doc's own owner-gated audit (2026-11-18) and Addendum 117/119 teardowns.
+
+| Category | Score | Band | Gap pts | What blocks 100% / verified production deployment | Class |
+|---|---|---|---|---|---|
+| Features | 99 | ✅ | 0.14 | Residual replay structure/figure classes (Addendum 119 chart lane) | Autonomous |
+| Computer | 99 | ✅ | 0.08 | Same residual replay classes | Autonomous |
+| API | 95 | ✅ | 0.5 | OpenAPI surface polish; residual citation-alignment rows | Autonomous |
+| Troubleshooting | 96 | ✅ | 0.16 | Error-path copy parity | Autonomous |
+| Voice | 85 | 🟡 | 0.6 | Twilio credentials — genuinely owner-gated (console.twilio.com) | **Owner-gated** |
+| Account | 95 | ✅ | 0.3 | Passkey edge cases | Autonomous |
+| Models | 92 | ✅ | 0.64 | Free-model writer ceiling (Addendum 117); chart lane | Autonomous |
+| Connectors | 99 | ✅ | 0.12 | OAuth app registrations (Slack/Dropbox/Outlook/Box) — owner-gated developer accounts | **Owner-gated** |
+| Privacy | 94 | ✅ | 0.36 | Data-retention controls polish | Autonomous |
+| Comet | 86 | 🟡 | 0.42 | Extension parity gaps (follow-up pills fixed Addendum 115) | Autonomous |
+| Premium | 80 | 🟡 | 0.4 | Paid-tier gating live only with Stripe production keys | **Owner-gated** |
+| Enterprise | 96 | ✅ | 0.12 | SSO/audit-log polish | Autonomous |
+| GettingStarted | 93 | ✅ | 0.35 | Onboarding copy | Autonomous |
+| Desktop | 83 | 🟡 | 0.51 | Desktop app parity (Comet-class surface) | Autonomous |
+| Billing | 95 | ✅ | 0.3 | Stripe live keys for production charges | **Owner-gated** |
+| Mobile | 86 | 🟡 | 0.42 | Mobile web UX polish | Autonomous |
+| Teammates | 78 | 🔴 | 0.22 | Teammate surface partial (invite/roles live; sharing polish) | Autonomous |
+| UX | 98 | ✅ | 0.12 | UX register residuals | Autonomous |
+| SEO | 95 | ✅ | 0.15 | Metadata/sitemap polish | Autonomous |
+| Marketing | 80 | 🟡 | 0.6 | Marketing pages content (launch-gated copy) | Autonomous |
+| Security | 92 | ✅ | 0.32 | SOC-2 readiness track (RentSpire program) | Autonomous |
+| Accessibility | 95 | ✅ | 0.1 | a11y residuals | Autonomous |
+| Legal/Compliance | 60 | 🔴 | 0.8 | Counsel sign-off on ToS/privacy — owner-gated legal review | **Owner-gated** |
+| Docs/Support | 88 | 🟡 | 0.24 | Docs content depth | Autonomous |
+| Observability | 90 | ✅ | 0.2 | Dashboard polish | Autonomous |
+| Fleet | 85 | 🟡 | 0.45 | Fleet tokens / Hetzner key rotation | **Owner-gated** |
+| Email/Notifications | 30 | 🔴 | 0.7 | Email delivery pipeline lowest row: Missive/forwarding verification + notification templates — MX/DNS records staged (2026-11-30 doc), end-to-end verification pending | Mixed |
+| i18n | 92 | ✅ | 0.08 | Locale coverage | Autonomous |
+| NativeMobile | 48 | 🔴 | 0.52 | Native mobile app = roadmap build, not a fix | **Roadmap build** |
+| Admin Console | 99 | ✅ | 0.03 | Residual console polish | Autonomous |
+| **WTD AVG** | **92.4** | **✅** | **10.0** | | |
+
+**Read of the audit:** total weighted gap to 100% is 10.0 points. Of that, roughly 2.5-3 points sit behind owner-gated actions (Twilio credentials, OAuth app registrations, Stripe live keys, store accounts, legal sign-off, fleet tokens) and ~1 point behind the two genuine builds (native mobile app, email/notification pipeline end-to-end). The remaining ~6 points are autonomous and are being ground down by the replay teardown loop (Addendum 119) plus the category workstreams above. Per the standing directive, the owner-gated reds are left for last and everything autonomous is completed first.
+
+### Everything now rolled into this one document
+
+This master doc is the single merged artifact: category table (regenerated, subtotal row), headline (generated), Part E item tables (generated), replay reports linked (2026-12-07b, 99.2% WTD), addenda 1-120 including the 27-row fix accounting (119) and this wiring/audit addendum (120). No parallel completion docs; the highlighted library copy is a rendering of this file.
