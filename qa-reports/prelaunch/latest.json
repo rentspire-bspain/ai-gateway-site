@@ -1,5 +1,5 @@
 {
- "ts": "2026-11-29T02:44:22+00:00",
+ "ts": "2026-12-04T05:26:05+00:00",
  "base": "https://ai.spaincos.com",
  "passed": 16,
  "failed": 20,
@@ -26,8 +26,8 @@
   },
   {
    "name": "model lanes all pass",
-   "ok": true,
-   "detail": "3 lanes ok"
+   "ok": false,
+   "detail": "failing: Qwen3.8-27B, Flint v1.0"
   },
   {
    "name": "boundview brand-leak gate",
@@ -47,7 +47,7 @@
   {
    "name": "simple query < 30s",
    "ok": true,
-   "detail": "15.7s"
+   "detail": "8.0s"
   },
   {
    "name": "current-events answered",
@@ -62,7 +62,7 @@
   {
    "name": "current-events < 35s",
    "ok": true,
-   "detail": "18.0s"
+   "detail": "11.5s"
   },
   {
    "name": "guardian-runner lists guardians",
@@ -76,8 +76,8 @@
   },
   {
    "name": "response-parity replay (5 prompts, BV origin)",
-   "ok": false,
-   "detail": "71.4% (threshold 85) \u2014 see qa-reports/parity-replay-*.md"
+   "ok": true,
+   "detail": "98.0% (threshold 85) \u2014 replay corpus: imported Perplexity history"
   },
   {
    "name": "landing renders",
