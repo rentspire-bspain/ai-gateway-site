@@ -1,6 +1,6 @@
 {
- "ts": "2026-12-07T05:53:49+00:00",
- "version": 100,
+ "ts": "2026-12-07T06:22:45+00:00",
+ "version": 101,
  "portfolio_strict_pct": 50.6,
  "portfolio_measured_only_pct": 67.3,
  "apps": {
@@ -83,16 +83,16 @@
    "weighted_den": 1128
   },
   "DG": {
-   "strict": 45.7,
-   "measured_only": 76.3,
+   "strict": 45.9,
+   "measured_only": 76.6,
    "coverage": 48.8,
    "counts": {
     "U": 106,
-    "G": 63,
-    "Y": 30,
+    "G": 64,
+    "Y": 29,
     "R": 8
    },
-   "weighted_num": 50200,
+   "weighted_num": 50400,
    "weighted_den": 1099
   }
  },
