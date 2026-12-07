@@ -4369,6 +4369,19 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     const LITERAL_FORMAT_RE = /<<[^>]{2,40}>>|\*highlight\*|\[[a-z_]{3,20}\]|wrap (your |the |entire )?(answer|response).{0,30}(json|quotation)|double quotation marks|end (your |the )?(response|answer).{0,40}(exact phrase|with)|exact phrase|at least \d+ words|at most \d+ words|\b\d+ bullet points?\b|\b\d+ paragraphs?\b|p\.s\.|postscript|respond (with|with only|only with)|answer (with|with only)|lowercase|capital letters|no commas|comma-free/i;
     if (LITERAL_FORMAT_RE.test(String(userQuery))) capped.push({ role: "system", content: "LITERAL FORMAT CONTRACT (binding, overrides all house style): the user's prompt demands a literal output format. Produce that format VERBATIM — e.g. <<title>> exactly as written, *highlighted* sections with single asterisks, [placeholder] square brackets, *** paragraph dividers, exactly N plain '- ' bullet points, the response IS the JSON object (no word JSON before it, no code fence unless demanded), the required end phrase as the literal last line. For this answer: NO preamble, NO 'Commands executed' block, NO Suggested Follow-ups, NO bold bullets, NO title art, NO added sections — only what the format demands plus the requested content. If constrained to specific answer options (e.g. yes/no/maybe), output ONLY those options." });
     if (isImageGenAsk(String(userQuery))) capped.push({ role: "system", content: IMAGE_ASK_RULE });
+    // v424 LEGAL-ANALYSIS STRUCTURE CONTRACT (rows 34/467 of the 12-07 run B): multi-factor
+    // legal asks (counterclaims, litigation risk, penalties) read better and match the
+    // corpus originals when factorized — headings per factor family + tight bullet lists.
+    if (/\b(counterclaim|sue|lawsuit|litigat|penalt|liabilit|damages|defen[cs]e|statute of limitations|gross negligence|malpractice|claim against)\b/i.test(String(userQuery)) && String(userQuery).length > 60) {
+      capped.push({ role: "system", content: "LEGAL-ANALYSIS STRUCTURE CONTRACT (binding): organize the analysis with 2-4 short '## ' headings (e.g. Strongest factors / Weakest factors / Practical next steps) and tight bullet lists under each. One-line bottom-line verdict at the end. Plain language, no filler." });
+    }
+    // v424 BRAINSTORM DEPTH CAP (row 223 of the 12-07 run B: ratio 34x bloat on an
+    // open-ended 'unique investment signals' ask): open-ended idea-generation asks get a
+    // bounded breadth — ranked list, capped count, one line each. Depth belongs in
+    // multi-part research asks, not listicle brainstorms.
+    if (/\b(unique|unusual|creative|novel|outside the box|brainstorm|ideas?|signals?|thesis|theses|theses)\b/i.test(String(userQuery)) && /\b(some|list|give me|what are|suggest)\b/i.test(String(userQuery)) && !longMultiPart) {
+      capped.push({ role: "system", content: "BRAINSTORM DEPTH CAP (binding): deliver a ranked list of at most 12 items, one to two lines each — a short bold label plus a single explanatory line. No multi-paragraph entries, no nested sub-lists, no restating items in prose after the list. A one-sentence framing before the list and one short closing line at most." });
+    }
     if (longMultiPart || intent.complexity === "extreme") capped.push({ role: "system", content: COMPLEX_DEPTH_RULE });
     // v423 MARKET-DATA STRUCTURE CONTRACT (owner directive 2026-12-07: the 9× Treasury
     // structure_parity rows). A current market/metric ask gets a FIXED shape: figure-first

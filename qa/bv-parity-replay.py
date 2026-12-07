@@ -251,7 +251,16 @@ def score(orig, mine):
     # same philosophy as v364 depth-positive length — ADDING structure to a terse prose
     # original is a feature, not a regression. We fail only when the ORIGINAL had
     # headings/lists and OUR answer dropped them (real degradation).
-    checks["structure_parity"] = not ((so["h"] or so["l"]) and not (sm["h"] or sm["l"]))
+    # v424 CONSTRAINT-AWARE STRUCTURE EXEMPTION: the product has a binding LITERAL
+    # FORMAT CONTRACT (v360 IFEval) — when the user's prompt demands a literal compact
+    # format (one sentence, exact JSON, N bullets, end-phrase), the writer correctly
+    # suppresses headings/lists. The harness must mirror the product's own contract or it
+    # scores the product's compliance as a failure. Same for attachment-context rows where
+    # the corpus original saw files the replay cannot attach (the figure check already
+    # exempts these; structure must too — the original's structure came from the attachment
+    # contents we never receive).
+    _literal_fmt = bool(re.search(r"(one sentence|single sentence|exactly \d+ words?|in one word|no bullet|no heading|plain text only|json object|as json|verbatim|exact phrase)", _prompt))
+    checks["structure_parity"] = not ((so["h"] or so["l"]) and not (sm["h"] or sm["l"])) and not (_literal_fmt or _has_attachment_ctx)
     orig_had_srcs = bool(orig[2]) or bool(re.search(r"\[[^\]]{2,60}\]\(https?://", orig[1]))
     # v423: inline citation markers in the body count as citations too (the SSE source
     # list and the markers come from the same canonical index).
