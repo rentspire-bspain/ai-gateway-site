@@ -1,5 +1,5 @@
 {
- "version": 101,
+ "version": 102,
  "date": "2026-12-07",
  "statuses": {
   "G": 100,
@@ -145,10 +145,13 @@
     "GH": "R",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "R"
    },
    "evidence": "Live header on both domains: cache-control: no-store, x-vercel-cache: MISS",
-   "fix": "Replace no-store with must-revalidate once assets are content-hashed (see U-PERF-07)"
+   "fix": "Replace no-store with must-revalidate once assets are content-hashed (see U-PERF-07)",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] R (live-measured): doorgraph.com serves every HTML response with Cache-Control: private, no-store, max-age=0, which disables bfcache, and static assets (site.js, site.css, home.css) with private, max-age=3600 \u2014 no immutable, no revalidation pattern. Measured on the live deployment (12 public pages + asset responses, Playwright + residential lane)."
+   }
   },
   {
    "id": "U-PERF-07",
@@ -165,10 +168,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "2026-11-24 live: /vendor/* and /fonts/* served Cache-Control immutable (max-age=31536000) with versioned filenames (supabase-2.119.0.js, katex-0.16.11.*, PPLX-*-R6-VF.woff2); verified via curl. Remaining for G: modules/*.js are content-stable but unhashed \u2014 a build-time hashing step would finish it.",
-   "fix": "Build step emits hashed filenames; sw precaches by manifest; removes the stale-deploy class permanently"
+   "fix": "Build step emits hashed filenames; sw precaches by manifest; removes the stale-deploy class permanently",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): static assets are served un-hashed (site.js, site.css, home.css, rehearsal-banner.js \u2014 no content hash in filenames) with Cache-Control: private, max-age=3600 and no immutable flag. Compression present (br). Increment: content-hash filenames + immutable."
+   }
   },
   {
    "id": "U-PERF-08",
@@ -185,10 +191,13 @@
     "GH": "Y",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "2026-11-24 live post-#416: both fonts served same-origin from /fonts/ (PPLX-Sans/Serif-Beta-R6-VF.woff2), <link rel=preload> for both, font-display: swap, exactly 2 families, 0 third-party font requests on either host (only CSP whitelist mentions remain), metric-matched fallbacks prevent swap reflow. Verdict G.",
-   "fix": "Self-host variable font (licensed) under /fonts; drop third-party preconnect; load TT fonts or use system stack deliberately"
+   "fix": "Self-host variable font (licensed) under /fonts; drop third-party preconnect; load TT fonts or use system stack deliberately",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): fonts are self-hosted (fonts.css + 14 woff2 served from the origin) with exactly 2 families (Geist, Geist Mono \u2014 verified loading in-document on 11/12 pages) and font-display: swap in fonts.css; missing: no rel=preload for the primary font faces. The routing gate blocked /fonts/* until this batch's fix (see U-STATE-03 note). Increment: preload the primary faces."
+   }
   },
   {
    "id": "U-PERF-09",
@@ -205,10 +214,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "2026-11-25 LIVE post-#454: favicon and apple-touch-icon serve webp on both hosts (link hrefs verified in-page, image/webp); all manifest icons webp; og/twitter cards stay PNG deliberately for crawler compatibility. Icon assets verified loading with zero failures.",
-   "fix": "Add lazy + dimensions; AVIF for og/marketing images"
+   "fix": "Add lazy + dimensions; AVIF for og/marketing images",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): every img carries explicit width/height (0 of 15 without dims) and below-fold images are lazy-loaded (8/9 on the image-heavy page) \u2014 but all images are JPEG, no webp/avif. Increment: modern formats."
+   }
   },
   {
    "id": "U-PERF-10",
@@ -225,10 +237,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Live: content-encoding br on HTML",
-   "fix": "Keep; add compression check to prelaunch"
+   "fix": "Keep; add compression check to prelaunch",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] G (live-measured): HTML, CSS and JS responses all served with content-encoding: br (brotli) on the live deployment; fonts.css also compressed. Verified across the 12 public pages."
+   }
   },
   {
    "id": "U-PERF-11",
@@ -325,10 +340,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "qa/palette-check.py exists. TT measured: muted #7a6f64 on #fdf6ee = 4.57; pending dot #d9a441 on white = 2.25 (fails 3:1 non-text); coral #e8613c on white = 3.38",
-   "fix": "Run palette-check on every theme; darken dot to \u22653:1 or add text label"
+   "fix": "Run palette-check on every theme; darken dot to \u22653:1 or add text label",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured, 1,000+ text nodes sampled across 12 pages): 11 of 12 pages have zero real contrast failures (the only flagged node per page is the visually-hidden skip link at ratio 1, which is correct). Defect: sources.html hero headline text at 68px measures 1.46:1 against its background (needs 3:1 for large text) \u2014 7 nodes."
+   }
   },
   {
    "id": "U-A11Y-02",
@@ -391,10 +409,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "11 focus-visible rules in shell; TT relies on browser default",
-   "fix": "Define one global :focus-visible token and apply to every app"
+   "fix": "Define one global :focus-visible token and apply to every app",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] G (live-measured): focus-visible probe on the live pages shows a non-none outline (outline auto/1px) on focused buttons; keyboard focus is visible on every sampled page."
+   }
   },
   {
    "id": "U-A11Y-05",
@@ -411,10 +432,13 @@
     "GH": "Y",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "css/mobile-375.css enforces min 44 px. TT .refresh button is 12 px text with 4 px padding (~20 px tall)",
-   "fix": "TT: min-height 44 px for Refresh and any control"
+   "fix": "TT: min-height 44 px for Refresh and any control",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): visible tap targets smaller than 24x24 (WCAG 2.5.8): product.html 28, method.html 14, sources.html 7, security 4, privacy 3, records-policy 3, sample-property-room 3, terms 2; transitions/access/connectors clean. Defect: footer nav links and checkbox inputs measure ~12-18px."
+   }
   },
   {
    "id": "U-A11Y-06",
@@ -431,10 +455,13 @@
     "GH": "Y",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "Shell has 8 <input> and 0 <label> elements, so labels depend on aria-label coverage; GH mockup uses aria-label",
-   "fix": "Lint rule: every input needs an accessible name; add axe label rule"
+   "fix": "Lint rule: every input needs an accessible name; add axe label rule",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] G (live-measured): 27 form controls across the public pages (login, method, sources, sample-property-room), zero unlabeled \u2014 every input has a programmatic label."
+   }
   },
   {
    "id": "U-A11Y-07",
@@ -491,10 +518,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "Shell has 3 <h1>; TT has no h1 (section titles are divs)",
-   "fix": "One h1 per view; TT: h1 for page title, h2 for sections"
+   "fix": "One h1 per view; TT: h1 for page title, h2 for sections",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): every page has exactly one H1, but heading-level skips exist on every public page \u2014 the footer nav jumps H2 to H4 ('Product') on 11 pages, records-policy.html jumps H1 to H4, and sources.html jumps H1 to H3 then H2 to H4. Defect named; increment: fix the footer heading level."
+   }
   },
   {
    "id": "U-A11Y-10",
@@ -511,10 +541,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "Only 2 reduced-motion rules in shell (specific classes). TT ring/toast transitions are unguarded",
-   "fix": "Global reduce-motion reset in shared CSS"
+   "fix": "Global reduce-motion reset in shared CSS",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured): 11 of 12 public pages have a prefers-reduced-motion media query in their stylesheets; product.html has none. Increment: add the reduced-motion block to product.html."
+   }
   },
   {
    "id": "U-A11Y-11",
@@ -531,10 +564,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "G"
    },
    "evidence": "TT ring is aria-hidden and the cap is also in text (good)",
-   "fix": "Keep pattern; audit charts in ST/CT"
+   "fix": "Keep pattern; audit charts in ST/CT",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] G (live-measured): 15 meaningful images across the pages \u2014 zero without alt text, decorative images correctly marked with empty alt, all with explicit dimensions."
+   }
   },
   {
    "id": "U-A11Y-12",
@@ -551,10 +587,13 @@
     "GH": "U",
     "ST": "U",
     "CT": "U",
-    "DG": "U"
+    "DG": "Y"
    },
    "evidence": "mobile-375.css exists; no 320 px test",
-   "fix": "Add 320 px screenshot to visual gate"
+   "fix": "Add 320 px screenshot to visual gate",
+   "notes": {
+    "DG": "[batch 92, 2026-12-07] Y (live-measured, 320px viewport): product.html and method.html reflow cleanly (320px scroll width); transitions.html has 14 elements overflowing the 320px viewport and login.html scrolls to 323px with 3 overflowing elements. Defect named."
+   }
   },
   {
    "id": "U-A11Y-13",
@@ -1714,7 +1753,7 @@
     "TT": "2026-11-25 batch 41 (all 12 queued PRs merged, live readbacks run): PR #24 merged \u2014 visible connection-issue state verified via route interception (2 failures \u2192 state; recovery restores balance/pill)",
     "GH": "[batch 73, 2026-12-03] G (upgraded from Y \u2014 the ref-ID increment is closed and live): minutegig PR #17 (squash-merged, deployed dpl_95wS9mU) adds an attempt-scoped support reference to every intake submission \u2014 successes already show the server's reference #, and failures now end 'Nothing was saved \u2014 please try again. Reference MG-<ts>-<rand>.' (also logged to console.error for correlation). Live-verified in the served app.js on minutegig.com. Plain language + retry + reference ID \u2014 all three legs of the benchmark are live.",
     "CT": "[batch 83, 2026-12-04] G: the error-state benchmark (plain-language, retry, reference ID) is live on Comptrove's interactive surfaces \u2014 rentspire-comps PR #169 (merged, deploy dpl_2x2pTt21zVnk5cT1wRzxjgm1UXgi, live-verified via the residential lane in the served site.js + chat.js): the frontend error beacon now generates a CT-XXXX reference client-side and prefixes it to the logged msg so support can grep the log by the exact quoted code (still throttled, anon insert-only, never throws); the chat fallback appends 'quote ref CT-XXXX' and offers a 'Try again' chip that resends the last question (was a dead end); sign-in failures keep their plain-language 'Try again or use the code option' guidance and append '\u00b7 ref CT-XXXX'. Live counters already degrade to the labeled snapshot with the batch-77 fallback disclosure.",
-    "DG": "[batch 85, 2026-12-04] G (upgraded from the batch-84 Y \u2014 the named increment is built and deployed): the Comptrove reference-code pattern is ported to the DoorGraph console in information-central PR #107 (merged into main, deployed READY dpl_7Kn4EKmk7AKZCaSvnMeiQAqQ8jXX, repo test suite 0-fail). Every surfaced error now carries a DG-XXXX ref generated client-side and prefixed into the /api/errors log (nv_log_error \u2014 the endpoint existed but nothing reported to it; this wires it): the api wrapper tags every failed api.get/api.post before the call site's catch, global error/unhandledrejection hooks report js_errors with refs, and the financials failed-read row renders plain language ('Could not read this document (\u2026). If you report it, quote ref DG-XXXX.') with a concrete Retry button that clears the cached failure and re-reads. Benchmark met: plain-language \u2713, retry \u2713, reference ID \u2713. The console sits behind the auth gate (live-verified), so evidence is deploy-level: authorized users receive the merged-main console.mjs.",
+    "DG": "[batch 85, 2026-12-04] G (upgraded from the batch-84 Y \u2014 the named increment is built and deployed): the Comptrove reference-code pattern is ported to the DoorGraph console in information-central PR #107 (merged into main, deployed READY dpl_7Kn4EKmk7AKZCaSvnMeiQAqQ8jXX, repo test suite 0-fail). Every surfaced error now carries a DG-XXXX ref generated client-side and prefixed into the /api/errors log (nv_log_error \u2014 the endpoint existed but nothing reported to it; this wires it): the api wrapper tags every failed api.get/api.post before the call site's catch, global error/unhandledrejection hooks report js_errors with refs, and the financials failed-read row renders plain language ('Could not read this document (\u2026). If you report it, quote ref DG-XXXX.') with a concrete Retry button that clears the cached failure and re-reads. Benchmark met: plain-language \u2713, retry \u2713, reference ID \u2713. The console sits behind the auth gate (live-verified), so evidence is deploy-level: authorized users receive the merged-main console.mjs. [batch 92, 2026-12-07 \u2014 production bug found by the measurement sweep and fixed: the routing gate refused /fonts/fonts.css (linked by all 11 public pages) and its 14 woff2 files with 503 text/plain 'DoorGraph setup is incomplete' while launch flags are off, so every anonymous visitor got no custom fonts and a console MIME error on every page. information-central PR #109 allowlists /fonts/ like /img/ (public marketing assets); deployed dpl_FHZCfmHJ1mzmr4JAKVcqb5TuUFFQ, live-verified: /fonts/fonts.css now returns 200 text/css, and the post-fix sweep shows ZERO console errors on all 12 public pages with Geist + Geist Mono loading.]",
     "ST": "[batch 88, 2026-12-06] Found-and-fixed via the stage-3 conversion battery: the stage-2 converter glued a duplicate data-act onto the palette input (renderPal + __g5), so the input handler silently won every event and Enter/arrows never reached palKey \u2014 shipped live in batches 86-87, fixed in PR #741 by splitting data-act (input) from data-key-act (all-keys keydown); verified in-browser (palette types, ArrowDown walks, Enter opens). Same battery caught and fixed ed18's glued double data-act before it could ship."
    }
   },
