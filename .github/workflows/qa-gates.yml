@@ -36,6 +36,8 @@ jobs:
         run: python3 qa/register-drift-check.py
       - name: Category table drift check (master doc vs parity-items.json)
         run: python3 qa/refresh-category-table.py --check
+      - name: Master-doc rendering audit (tables, icons, addendum chain)
+        run: python3 qa/doc-render-audit.py --check
       - name: Node module syntax gate (all modules parse)
         run: |
           fails=0
