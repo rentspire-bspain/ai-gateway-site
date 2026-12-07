@@ -4939,3 +4939,15 @@ Live probes of three basic prompts on 2026-12-06 all answered WELL: steak grilli
 - Gateway-chat live through the full gate chain; deploy lock active; agent-jobs v16; browse (A1.5) live on the runner; agent lane A1–A5 all closed; intent hard gate live; async continuation live.
 - Replay of record: 99.1% (500, 2026-12-03) / 99.2% (100-prompt confirmation, 2026-12-05); 500-prompt record run in flight.
 - Open (owner-gated): free-model writer ceiling (figure generation + atypical-prompt fidelity — a model decision), command-log placement (product call), Dockerfile image migration for permanent Chromium, full-grade replay cadence.
+
+---
+
+## Addendum 118 — v421 WORK-LOG PLACEMENT SHIPPED (2026-12-06): the answer leads
+
+**Owner directive: "Build it."** The v194 truthful per-turn work log is retained but restructured (PR #1605, merged):
+
+- **The answer leads.** No more "**Commands executed this turn (N)**" prepended above every response — the work log now appends BELOW the answer and the suggested follow-ups, under a "**Work this turn (N)**" heading.
+- **Internal jargon stripped:** "retrieval decision — skipped (analyst_no_search)" → "answer without search — not needed for this question"; "run live web research — lane perplexity, 0 sub-queries" → "run live web research — N sources". Every line still reflects a real executed step (truthfulness preserved).
+- **IFEval verbatim mode unchanged** (format-constrained answers still get no log at all); FINAL-ANSWER extraction filters updated for the new shape.
+- **Live verification (staging deploy of the exact master bundle, 2026-12-06):** a basic grilling question returned the full answer first, then follow-ups, then "**Work this turn (1)** / **Command: answer without search** — not needed for this question" — exactly the target rendering. The staging function was deleted after verification.
+- **Production deploy timing:** intentionally queued behind the in-flight 500-prompt record replay (seed 20261206) so the record run measures one consistent gateway version; the deploy chain fires automatically on replay completion.
