@@ -4370,6 +4370,14 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     if (LITERAL_FORMAT_RE.test(String(userQuery))) capped.push({ role: "system", content: "LITERAL FORMAT CONTRACT (binding, overrides all house style): the user's prompt demands a literal output format. Produce that format VERBATIM — e.g. <<title>> exactly as written, *highlighted* sections with single asterisks, [placeholder] square brackets, *** paragraph dividers, exactly N plain '- ' bullet points, the response IS the JSON object (no word JSON before it, no code fence unless demanded), the required end phrase as the literal last line. For this answer: NO preamble, NO 'Commands executed' block, NO Suggested Follow-ups, NO bold bullets, NO title art, NO added sections — only what the format demands plus the requested content. If constrained to specific answer options (e.g. yes/no/maybe), output ONLY those options." });
     if (isImageGenAsk(String(userQuery))) capped.push({ role: "system", content: IMAGE_ASK_RULE });
     if (longMultiPart || intent.complexity === "extreme") capped.push({ role: "system", content: COMPLEX_DEPTH_RULE });
+    // v423 MARKET-DATA STRUCTURE CONTRACT (owner directive 2026-12-07: the 9× Treasury
+    // structure_parity rows). A current market/metric ask gets a FIXED shape: figure-first
+    // lead sentence, then a "Market snapshot" heading with a 3-6 item list (level, daily move,
+    // period move, drivers), then one context paragraph. Headings+lists are also the better
+    // UX for this shape — Perplexity's originals for these rows carry them.
+    if (/\b(?:current|latest|today|now|this week|right now)\b/i.test(String(userQuery)) && /\b(?:yield|rate|price|index|close|quote|level|inflation|cpi|ppi|gdp|unemployment|fed funds|nasdaq|s&p|s&p 500|dow|treasury|mortgage|breakeven|spread|spot|futures?|market|stock|shares?|earnings|revenue)\b/i.test(String(userQuery))) {
+      capped.push({ role: "system", content: "MARKET-DATA STRUCTURE CONTRACT (binding): lead with the exact current figure and its date in the first sentence. Then a '## Market snapshot' section with a 3-6 item bullet list (- level/date, - daily change, - period change (week/month/YTD), - key drivers or context). Then one short paragraph of interpretation with citations. Keep it tight — no filler, no restating the list in prose." });
+    }
     if (isDocumentAsk(String(userQuery))) capped.push({ role: "system", content: DOCUMENT_RULE });   // v145: .md/docs render as artifacts, not fenced text
     if (isWebappAsk(String(userQuery))) capped.push({ role: "system", content: WEBAPP_RULE });        // v145: webapp builder parity (live side-panel app)
     if (isVerifyAsk(String(userQuery))) capped.push({ role: "system", content: VERIFY_RULE });        // v145: verify = actually run_python/search, never claim no execution tool
