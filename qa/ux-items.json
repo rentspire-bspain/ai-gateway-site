@@ -1,5 +1,5 @@
 {
- "version": 98,
+ "version": 99,
  "date": "2026-12-06",
  "statuses": {
   "G": 100,
@@ -6249,10 +6249,13 @@
    "W": 6,
    "ircm": "4101",
    "status": {
-    "GH": "R"
+    "GH": "G"
    },
    "evidence": "LIVE probe: HTTP 502",
-   "fix": "Point DNS/hosting"
+   "fix": "Point DNS/hosting",
+   "notes": {
+    "GH": "[batch 89, 2026-12-06] G (live probe receipt): the stale R evidence (HTTP 502) is disproven \u2014 minutegig.com returns HTTP 200 (direct probe 2026-12-06 and residential-lane fetch of / and /finder.html), title 'MinuteGig \u2014 maintenance dispatch for property managers', deployed dpl_7moCf4Mx2EjSpWLKjAfbF7G8csPW."
+   }
   },
   {
    "id": "GH-02",
@@ -6277,10 +6280,13 @@
    "W": 7,
    "ircm": "3301",
    "status": {
-    "GH": "U"
+    "GH": "G"
    },
    "evidence": "Mockup input only",
-   "fix": "Build"
+   "fix": "Build",
+   "notes": {
+    "GH": "[batch 89, 2026-12-06] G (built, browser-verified and live): minutegig PR #21 (squash-merged 6dbccda, deployed dpl_7moCf4Mx2EjSpWLKjAfbF7G8csPW, live-verified via the residential lane) ships the real fee-adjusted GigFinder at minutegig.com/finder.html. Benchmark met: transparent math \u2014 every card shows the one formula (take-home = your rate x (1 - published fee)) with the worst case ranked first; source and date per figure \u2014 all 8 platforms' fees, pay bands and payout figures carry their primary source URL and read date (Upwork 0-15% variable, Fiverr 20%, Toptal 0%, Contra 0%, DataAnnotation platform-stated $25-50/hr bands with worker-reported figures labeled separately, Prolific $8/hr floor, Freelancer.com 10%/$5, PeoplePerHour 3.5-20% lifetime tiers). Platforms that publish no schedule say 'not published' instead of estimating. Verified: Playwright smoke with the math asserted independently (Fiverr $30 -> $24.00/hr; Upwork $50 worst-case -> $42.50/hr), filters, 51-state selector (nationwide \u2014 the state only changes availability notes, never the math), 12 dated sources, per-card disclosure; live readback confirms finder.html + finder.js serving all 8 platforms with sources and dates. CSP-clean (script-src 'self', zero inline handlers)."
+   }
   },
   {
    "id": "GH-04",
@@ -6308,7 +6314,10 @@
     "GH": "Y"
    },
    "evidence": "Guardrails documented",
-   "fix": "Enforce in UI"
+   "fix": "Enforce in UI",
+   "notes": {
+    "GH": "[batch 89, 2026-12-06] Y (evidence upgraded; stays Y): the GigFinder (PR #21) now ENFORCES the guardrails in UI \u2014 every pay figure is labeled platform-stated, worker-reported, or user input, ranges shown with source and read date. Stays Y because the wider directory (GH-02) and task cards have not yet adopted the same labeling pattern across all surfaces."
+   }
   },
   {
    "id": "GH-06",
