@@ -59,6 +59,12 @@ const troughLast = [["Jan 2025","4.3"],["Feb 2025","4.6"],["Mar 2025","4.9"],["A
 const svgTL = AT.lineSvg(AT.chartSpec(["Month","Yield (%)"], troughLast));
 assert.ok(/text-anchor="middle"[^>]*>low 4/.test(svgTL), "mid-series low callout stays centred"); ok();
 
+// CSV/Copy buttons are real touch targets on phones (audit 2026-12-08: 30px tall)
+const fsx = require("fs");
+const mcss = fsx.readFileSync(__dirname + "/../css/mobile-375.css", "utf-8");
+assert.ok(/\.table-tools \.table-tools-btn\s*\{[^}]*min-height:\s*44px/.test(mcss), "mobile css must give .table-tools-btn 44px"); ok();
+assert.ok(/className = "table-tools-btn"/.test(fsx.readFileSync(__dirname + "/../modules/answer-tables.js", "utf-8"))); ok();
+
 // ---- DOM enhance() ----
 function el(tag) { const e = { tag, style: {}, children: [], dataset: {}, attrs: {}, listeners: {},
   setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); c.parentNode = this; },

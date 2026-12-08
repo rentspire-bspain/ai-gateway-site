@@ -4405,7 +4405,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // never cleared, so a warm isolate showed "compute current time" in every later work log and concurrent
     // requests could cross-contaminate). Plain locals cannot leak between requests.
     let timeLookupRL: { place: string; zone: string } | null = null;
-    let seriesLookupRL: { id: string; n: number } | null = null;
+    let seriesLookupRL: { id: string; n: number; q?: boolean } | null = null;
     // v428 DETERMINISTIC TIME-SERIES LANE: a trend/history ask for a known public series (10-year Treasury,
     // 2-year, 30-year, fed funds, 30-year mortgage) is answered from FRED's public CSV fetched server-side,
     // downsampled to month-end points, with high/low/change computed here — the frontend turns the dated
@@ -4418,7 +4418,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           const pts = monthlyPoints(obs, sm.months);
           if (pts.length >= 4) {
             capped.splice(1, 0, { role: "system", content: buildContext(sm.series, pts, obs).text });
-            seriesLookupRL = { id: sm.series.id, n: pts.length };
+            seriesLookupRL = { id: sm.series.id, n: pts.length, q: sm.months > 36 };
           }
         }
       }
@@ -5595,7 +5595,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         // internal jargon"): the per-turn work log stays truthful (v194) but reads human — no
         // lane names, no internal skip codes — and it APPENDED after the answer, never prepended.
         if (timeLookupRL) wl.push("**Command: compute current time** \u2014 " + String(timeLookupRL.place) + " (server-side clock)");
-        if (seriesLookupRL) wl.push("**Command: fetch time series** \u2014 FRED " + String(seriesLookupRL.id) + " (" + String(seriesLookupRL.n) + " month-end points)");
+        if (seriesLookupRL) wl.push("**Command: fetch time series** \u2014 FRED " + String(seriesLookupRL.id) + " (" + String(seriesLookupRL.n) + (seriesLookupRL.q ? " quarter-end points)" : " month-end points)"));
         if (researchSkip) wl.push("**Command: answer without search** \u2014 " + (researchSkip === "analyst_no_search" ? "not needed for this question" : "search unavailable, answered from gathered context"));
         else if (researchLane && researchLane !== "none") wl.push("**Command: run live web research** \u2014 " + String(researchFindings.length) + " sources");
         if (toolLoop && toolLoop.trace && toolLoop.trace.length) {
