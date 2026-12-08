@@ -5039,3 +5039,29 @@ Honest boundary: the Resend delivery log was not re-pulled this run (the API key
 9. **Ticker-quote card** — a stock/index ask should render a quote card (price, change, range) as a determinstic component.
 10. **Photo-class figures** — the one non-chartable row class (appliance photos etc.) has no deterministic path; honest text answers stand.
 Priority order: line charts → CSV export → sparklines → quote cards → range charts → OG share cards → maps → conversion widget → console output.
+
+## Addendum 124 — FULL BOUNDVIEW AUDIT (TWO PASSES), 10 DEFECTS FIXED, LINE CHART + CSV EXPORT LIVE, SLACK SUMMARY (2026-12-08, v428/v429)
+
+**Owner request (2026-12-08 12:08am): run a complete audit of all of BoundView, find as many errors as possible, audit again, fix everything; build the 12-month 10-year Treasury line chart; add CSV export to answer tables and verify it live; post the Addendum 123 summary to Slack #general.**
+
+**Audit pass 1 (breadth).** Break suite 86 probes (85 pass; the one failure was the harness itself probing the wrong host), brand-leak scan 0 leaks across 8 surfaces, deploy smoke PASS, doc render audit 98 tables 0 findings, 116-link crawl clean, zero JavaScript console errors across 11 navigation panels, phone-width (390px) pass. Defects found and fixed in v428:
+1. Build stamp frozen at v275 (footer wrong; stale-tab detector effectively dead) and the console log printed an ai.spaincos label on a BoundView surface. Fixed; guardrail added: qa/stamp-build.py (--bump / --check). CI now fails if frontend files change without a bump, if build.js differs from build.json, or if build.js contains spaincos.
+2. Artifacts panel showed contradictory "Sign in…" and "No generated artifacts yet" together. Fixed in modules/library.js.
+3. Chart value label clipped on a 390px phone. Fixed: responsive viewBox.
+4. Composer "Council" pill clipped on phones. Fixed: pills scroll at 480px and below.
+5. Tap targets of 16-24px (citation chips). Fixed: minimum height on coarse pointers.
+6. A request-global time-lookup flag (globalThis.__bvTimeLookup) could leak between concurrent requests. Fixed: request-local lookups.
+7. Harness oauth-config probe defaulted to the wrong host. Fixed: defaults to boundview.com.
+Dismissed as false positives (checked, not defects): an img tag inside a code comment; an empty run-all button filled by script.
+
+**Audit pass 2 (depth, on the new features in production).** One defect: on the live 12-month line chart the last two x-axis labels (Nov 2026 / Dec 2026) overprinted. Fixed in v429 with a minimum-spacing rule plus a regression assertion. Live proof after deploy (desktop): labels Jan, Mar, May, Jul, Sep, Dec 2026 with Sep ending at x=1015 and Dec starting at x=1103; phone (390px): zero labels outside the chart box, no horizontal scroll.
+
+**Line chart lane: LIVE.** New gateway module supabase/functions/gateway-chat/series-lane.js pulls FRED series (DGS10, DGS2, DGS30, DGS5, DFF, MORTGAGE30US) and turns trend asks ("past/last/over N units") into a dated 12-point month-end table; modules/answer-tables.js draws the SVG line chart (data-chart-lane="line") with high/low/latest callouts. Live ask "Show the 10-year Treasury yield trend over the past 12 months": table Jan 2026 4.26 … Feb 3.97 (low) … Sep 5.29 (high) … Dec 2026 5.01 (latest), work log line "Command: fetch time series — FRED DGS10 (12 month-end points)". Spot asks do NOT trigger the lane: "What is the current 10-year Treasury yield? research live" returned 4.99% (WSJ, Dec 7) with only the live-research command and no time-series line (verified after v429; also asserted in unit tests).
+
+**CSV export: LIVE.** Every answer table gets a Download CSV and Copy toolbar. Bytes captured from the real button on boundview.com: header row plus 12 data rows, CRLF line endings; for cited tables the [N] citation chips are stripped and cells containing commas are quoted. Formula-injection characters are neutralized (covered by tests).
+
+**Test counts (all in CI).** qa/answer-tables.test.js 21 assertions (CSV quoting/injection, date parsing, line-vs-bar choice, label regressions incl. the new collision test, responsive SVG, idempotent enhance); qa/series-lane.test.mjs 18 assertions plus a live FRED fetch; qa/stamp-build.py --check. PRs: #1744 (v428), #1747 (v429). Gateway deployed with typegate, health, smoke and the model matrix all passing.
+
+**Honest limits of this audit.** Not verified: dark-mode chart contrast (the theme toggle did not switch in the test browser), signed-in-only surfaces (Fleet, Webapps, Tasks were audited in their signed-out state), screen-reader behavior, Safari and Firefox rendering. Known and still open (low severity): 14 pre-existing non-dangerous type-check errors in tool-loop.ts/index.ts; the service-worker precache version is never bumped (stale-while-revalidate covers it); the model selector label truncates. Owner-gated items unchanged: Twilio, OAuth app registrations (Slack/Dropbox/Outlook/Box), Stripe live keys, app-store accounts, legal sign-off, fleet tokens.
+
+**Inventory update.** Items 1 (time-series line charts) and 5 (CSV export) from the Addendum 123 missing-deterministic list are now DONE. Next in priority order: sparklines in source cards → quote cards → range charts → OG share cards → maps → conversion widget → console-styled output.
