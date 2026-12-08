@@ -223,3 +223,13 @@
 @media (pointer: coarse), (max-width: 768px) {
   .table-tools .table-tools-btn { min-height: 44px !important; min-width: 44px; padding: 10px 16px !important; font-size: 13px !important; }
 }
+
+/* v432: landing header on phones. The model picker (382px) + 7 icon buttons sat in a non-shrinking flex row, so the select
+   overlapped the sidebar button and the voice/research/council/theme controls were pushed off-screen (audit 4, 390px). */
+@media (max-width: 768px) {
+  .main-header { min-width: 0; }
+  .main-header .main-header-right { flex: 1 1 0 !important; min-width: 0; overflow-x: auto; scrollbar-width: none; justify-content: flex-start; }
+  .main-header .main-header-right::-webkit-scrollbar { display: none; }
+  .main-header .main-header-right > * { flex-shrink: 0; }
+  .main-header .main-header-right .model-select { width: 150px; max-width: 150px; min-width: 0; text-overflow: ellipsis; }
+}

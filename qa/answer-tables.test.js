@@ -63,6 +63,7 @@ assert.ok(/text-anchor="middle"[^>]*>low 4/.test(svgTL), "mid-series low callout
 const fsx = require("fs");
 const mcss = fsx.readFileSync(__dirname + "/../css/mobile-375.css", "utf-8");
 assert.ok(/\.table-tools \.table-tools-btn\s*\{[^}]*min-height:\s*44px/.test(mcss), "mobile css must give .table-tools-btn 44px"); ok();
+assert.ok(/\.main-header \.main-header-right\s*\{[^}]*overflow-x:\s*auto/.test(mcss), "phone landing header must scroll, not overflow under the model select"); ok();
 assert.ok(/className = "table-tools-btn"/.test(fsx.readFileSync(__dirname + "/../modules/answer-tables.js", "utf-8"))); ok();
 
 // ---- DOM enhance() ----
