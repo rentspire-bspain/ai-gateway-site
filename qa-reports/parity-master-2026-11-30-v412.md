@@ -5014,3 +5014,28 @@ This master doc is the single merged artifact: category table (regenerated, subt
 **Slack (owner request from 2026-12-07 1:43pm): DELIVERED.** The replay report and master-doc summary posted to #general in spaincompanies.slack.com via the owner's signed-in browser session (post verified rendered in-channel).
 
 **Priority queue after this:** email/notification pipeline end-to-end (score 30, largest red) → desktop/Comet/mobile polish → teammates sharing polish → marketing copy → docs depth → full-history side-by-side replay expansion.
+
+## Addendum 123 — EMAIL/NOTIFICATION PIPELINE E2E RUN; MARKET ANSWER WITH CHART + WORK LOG; CATEGORY TABLE CURRENT; THE MISSING-DETERMINISTIC INVENTORY (2026-12-07, v427c/v427d)
+
+**Email & notification pipeline end-to-end (owner request 2026-12-07 10:33pm): RUN, ALL LANE STAGES GREEN.**
+1. Send lane: POST auth-email-relay {action:"send", email=bspain@spaincos.com, brand=boundview} → HTTP 200 {"ok":true} — a real 6-digit code dispatched via Resend from login@boundview.com (verified-brand fallback chain).
+2. Code persistence: auth_codes row confirmed created at 06:33:22 UTC (hashed, 10-min expiry, attempt-capped) — queried live via the management API.
+3. In-app lane: notification row 2944 (type test_pipeline_e2e) inserted and read back with the correct schema (user_id, thread_id, type, title, body, read_at, created_at) — the same table the Notifications button reads; 2,912 production notifications exist with the latest 2026-12-07 08:36 UTC.
+Honest boundary: the Resend delivery log was not re-pulled this run (the API key is vaulted inside the function; delivery itself was live-proven earlier — sign-in code 517745 "Delivered" in Resend logs, Addendum note v242), and the in-panel UI display was verified on the button's existence + read path rather than a signed-in screenshot this time. Email READS (Gmail OAuth) remain owner-gated.
+
+**Live sourced market answer with chart and work log (owner request): VERIFIED IN PRODUCTION.** "Compare the current 30-year mortgage rate, the 10-year Treasury yield, and the fed funds rate in a table with values" on boundview.com: sourced table (30-year fixed 7.21% Freddie Mac weekly Dec 3 [8]; 10-year Treasury 4.99% Dec 7 [2]; fed funds 3.75%-4.00% Dec 4 [2]), the v427 chart lane rendered an SVG bar chart with full untruncated labels under the table, the Market snapshot section followed, and the work log rendered as "Steps · 3" with the web_search chip. Two chart-lane defects were found and fixed in this loop: v427c (numeric-cell classifier — "30-year fixed mortgage" was misclassified as numeric, killing the label column; ranges "3.75%-4.00%" and unit cells "$844.1 billion" now classify correctly; fixture regression case added) and v427d (label column scales 130-260px with the longest label — fixed 150px clipping).
+
+**Category status table: CURRENT.** Regenerated from parity-items.json with the WTD AVG subtotal: 92.4 GREEN band, weight 131, all icons per band law, doc audit 98 tables 0 findings.
+
+**The missing-deterministic inventory (owner question: what else is missing):**
+1. **Time-series line charts** — "show the 10-year yield trend over 12 months" currently renders a table/chart of levels, not a line chart over dates. Next chart-lane type.
+2. **Range/level charts** — min/current/max markers for market quotes (Perplexity shows a level band).
+3. **Sparklines in source cards** — stock/index source cards should carry a mini-trend sparkline.
+4. **Maps** — no geospatial rendering for property/geo answers (county, city, parcel questions).
+5. **CSV/export button on answer tables** — tables render but cannot be downloaded as CSV.
+6. **Share-card OG images** — deterministic renders of an answer summary for link sharing (Perplexity generates share images).
+7. **Inline unit-conversion widget** — currency/area/length conversions rendered as a computed card rather than prose.
+8. **Console-styled python output** — run_python stdout renders as plain text, not a terminal-styled block.
+9. **Ticker-quote card** — a stock/index ask should render a quote card (price, change, range) as a determinstic component.
+10. **Photo-class figures** — the one non-chartable row class (appliance photos etc.) has no deterministic path; honest text answers stand.
+Priority order: line charts → CSV export → sparklines → quote cards → range charts → OG share cards → maps → conversion widget → console output.
