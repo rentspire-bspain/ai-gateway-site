@@ -44,6 +44,10 @@ jobs:
         run: python3 qa/stamp-build.py --check
       - name: Answer-tables module tests (CSV export, line + bar charts)
         run: node qa/answer-tables.test.js
+      - name: Series-lane tests (FRED trend lane, stats, agent-loop skip)
+        run: node qa/series-lane.test.mjs
+      - name: Public-lookup guard tests (who/what-is asks never answered from imported history)
+        run: node qa/public-lookup.test.mjs
       - name: Node module syntax gate (all modules parse)
         run: |
           fails=0

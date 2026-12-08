@@ -1,5 +1,6 @@
 export const GATEWAY_VERSION = 259;
 import { matchSeries, monthlyPoints, buildContext, fetchSeries } from "./series-lane.js";
+import { isPublicLookup, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
 import { safeEqual } from "../_shared/call-model-policy.js";
@@ -3663,6 +3664,26 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     mark("prompt_built");
     const lastResortAnswer = async (): Promise<string> => researchFallbackText() || await reliableModelAnswer();
 
+    // v435 PUBLIC-LOOKUP GUARD (owner incident 2026-12-08 3:31pm: "who is aaron fuller" answered "no hits in your imported
+    // threads or memories" with ten web sources on screen). A bare who/what-is lookup is answered from the web sources;
+    // a "nothing in your history" answer to it is rewritten from the sources before it ships (stream and non-stream).
+    const publicLookup = isPublicLookup(String(userQuery)) && !sessionRecall;
+    const publicLookupRewrite = async (draft: string): Promise<string> => {
+      try {
+        const srcs = researchFindings.map((f, i) => `[${i + 1}] ${f.title} — ${f.url}${f.extract ? `\n    ${String(f.extract).slice(0, 400)}` : ""}`).join("\n");
+        const r = await fetch(callModelUrl, {
+          method: "POST", headers: CM_HEADERS,
+          body: JSON.stringify({ messages: [{ role: "system", content: PUBLIC_LOOKUP_REWRITE_SYSTEM }, { role: "user", content: `QUESTION: ${String(userQuery).slice(0, 300)}\n\nSOURCES:\n${srcs || "(none)"}\n\nLIVE SEARCH TEXT:\n${String(perplexityFullText || "").slice(0, 5000)}\n\nFAULTY DRAFT:\n${String(draft).slice(0, 1500)}` }], purpose: "general", model: RELIABLE_MODEL, reasoning_effort: "low", max_tokens: 1800 }),
+          signal: AbortSignal.timeout(35_000)
+        });
+        const d = await r.json();
+        const out = String(d?.choices?.[0]?.message?.content || "").trim();
+        if (out.length >= 80 && !isNoRecordRefusal(out)) return out;
+      } catch { /* fall through */ }
+      const fb = researchFallbackText();
+      return fb && !isNoRecordRefusal(fb) ? fb : "";
+    };
+
     // ============================================================
     // AGENT 2.9: TOOL LOOP (agentic function calling; off unless TOOL_LOOP=1)
     // ============================================================
@@ -4423,6 +4444,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         }
       }
     } catch (_se) { /* series lane must never break the response */ }
+    if (publicLookup && researchFindings.length >= 3) capped.splice(1, 0, { role: "system", content: PUBLIC_LOOKUP_RULE });   // v435
     // v422 EXACT TIME LOOKUP (owner directive 2026-12-06: "fix the time lookup so the New York
     // answer gives the exact current time"). A current-time ask must never depend on retrieval
     // luck — the gateway computes the authoritative local time server-side (city -> IANA zone,
@@ -4655,6 +4677,18 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                 else controller.enqueue(value);
               }
               let finalText = acc.trim();
+              // v435 PUBLIC-LOOKUP GUARD (stream): a "no record in your history" answer to a public who/what-is lookup is replaced from the web sources.
+              if (publicLookup && researchFindings.length >= 3 && isNoRecordRefusal(finalText) && Date.now() - reqStart < 100_000) {
+                try {
+                  const rw = await publicLookupRewrite(finalText);
+                  if (rw) {
+                    const rwText = unwindDoubleEncodedUrls(rw);
+                    controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: rwText })}\n\n`));
+                    controller.enqueue(enc.encode(`data: ${JSON.stringify({ x_public_lookup_guard: { applied: true } })}\n\n`));
+                    finalText = rwText.trim();
+                  }
+                } catch (_e) { /* fail open */ }
+              }
               if (streamPass2Ok) {
                 try {
                   const answer = acc.trim();
@@ -5401,6 +5435,13 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       if (cs.changed) { finalResponse.choices[0].message.content = cs.text; credRedactions += cs.count; fallbackReason = fallbackReason || "credential_redacted"; }
     }
 
+    // v435 PUBLIC-LOOKUP GUARD (non-stream): same replacement as the stream path.
+    if (publicLookup && researchFindings.length >= 3 && finalResponse?.choices?.[0]?.message?.content && isNoRecordRefusal(String(finalResponse.choices[0].message.content)) && timeOk(100_000)) {
+      try {
+        const rw = await publicLookupRewrite(String(finalResponse.choices[0].message.content));
+        if (rw) { finalResponse.choices[0].message.content = unwindDoubleEncodedUrls(rw); fallbackReason = fallbackReason || "public_lookup_guard"; (finalResponse as any).x_public_lookup_guard = { applied: true }; }
+      } catch (_e) { /* fail open */ }
+    }
     // v95 I7 WRITER PASS-2 (non-streaming): one cheap re-read of the near-final draft. Runs before follow-ups and before
     // NUMBERED CITATIONS so the checker still sees bare [N] markers. Only calls a model when preflight finds an issue.
     if (finalResponse?.choices?.[0]?.message?.content && !imageUrl && !spaceInstructions && String(finalResponse.choices[0].message.content).length >= 80 && timeOk(105_000)) {
