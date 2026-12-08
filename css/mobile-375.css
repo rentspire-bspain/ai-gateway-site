@@ -241,3 +241,8 @@
   .search-box > svg { display: none; }
   .search-box .search-input { min-width: 0; flex: 1 1 0; }
 }
+
+/* v434: the plan chip in the drawer was 19px tall (audit 4) */
+@media (pointer: coarse), (max-width: 768px) {
+  #tierChip { display: inline-flex; align-items: center; min-height: 32px; }
+}

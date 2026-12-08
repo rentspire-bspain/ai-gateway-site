@@ -4128,7 +4128,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // so the agent loop and the Python verify pass have nothing to add. Live audit 2026-12-08: the 24-month
     // Treasury answer was correct but carried a red "2 failed ... may be missing live sources" banner from
     // fetch_page/fetch_asset/run_python calls that were never needed. Explicit agent/runner/private-tool asks still run.
-    const seriesDet = !!matchSeries(String(userQuery)) && !agentAsk && !runnerAsk && !imageAttach && !FLEET_INTENT.test(String(userQuery)) && !CONNECTOR_INTENT.test(String(userQuery)) && !CONNECTOR2_INTENT.test(String(userQuery)) && !DISPATCH_INTENT.test(String(userQuery));
+    const seriesDet = !!matchSeries(String(userQuery)) && !/\b(python|script|run_python|regression|correlat\w*|cagr|variance|monte carlo|simulat\w*)\b/i.test(String(userQuery)) && !agentAsk && !runnerAsk && !imageAttach && !FLEET_INTENT.test(String(userQuery)) && !CONNECTOR_INTENT.test(String(userQuery)) && !CONNECTOR2_INTENT.test(String(userQuery)) && !DISPATCH_INTENT.test(String(userQuery));
     try {
       const gate = shouldRunToolLoop({
         complexity: intent.complexity, model: finalModel, stream: stream === true,
