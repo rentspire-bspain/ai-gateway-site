@@ -4124,6 +4124,11 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         if (autoAsset.evidence) capped.splice(1, 0, { role: "system", content: autoAsset.evidence });
       } catch (_e) { autoAsset = null; }
     }
+    // v431: a trend ask for a known public series is answered from the deterministic FRED lane (injected below),
+    // so the agent loop and the Python verify pass have nothing to add. Live audit 2026-12-08: the 24-month
+    // Treasury answer was correct but carried a red "2 failed ... may be missing live sources" banner from
+    // fetch_page/fetch_asset/run_python calls that were never needed. Explicit agent/runner/private-tool asks still run.
+    const seriesDet = !!matchSeries(String(userQuery)) && !agentAsk && !runnerAsk && !imageAttach && !FLEET_INTENT.test(String(userQuery)) && !CONNECTOR_INTENT.test(String(userQuery)) && !CONNECTOR2_INTENT.test(String(userQuery)) && !DISPATCH_INTENT.test(String(userQuery));
     try {
       const gate = shouldRunToolLoop({
         complexity: intent.complexity, model: finalModel, stream: stream === true,
@@ -4134,7 +4139,8 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       });
       // v381b: when the research deadline already fired, the answer must ship — the tool
       // loop re-searches what the (still-running) background research is already covering.
-      if (gate.run && !flagOn("tool_loop")) { toolLoopSkip = "flag_off"; }
+      if (gate.run && seriesDet) { toolLoopSkip = "series_lane"; }
+      else if (gate.run && !flagOn("tool_loop")) { toolLoopSkip = "flag_off"; }
       else if (gate.run && researchDeadlineHit && !agentAsk) { toolLoopSkip = "research_deadline"; } // v614: agent-lane asks are exempt — research can never substitute for agent_action
       else if (gate.run) {
         // v121 SPEED: when live research already returned a solid source set, the tool loop mostly
@@ -4185,7 +4191,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     // computation ITSELF: one no-tools model call that returns only a Python script, executed in
     // the sandbox, with the printed results injected as evidence for the writer. Verify asks
     // can never again be answered by hand-derived arithmetic or a "no execution tool" disclaimer.
-    if (needsComputation(String(userQuery), intent) && !apiKeyMode && !(toolCtx.pyRuns?.length)) {
+    if (needsComputation(String(userQuery), intent) && !apiKeyMode && !seriesDet && !(toolCtx.pyRuns?.length)) {
       try {
         progress?.beginAgent("py-verify", "PYTHON · Verify", "Synthesizing the computation…", "reason");
         const res = await fetch(callModelUrl, {
