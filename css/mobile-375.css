@@ -233,3 +233,11 @@
   .main-header .main-header-right > * { flex-shrink: 0; }
   .main-header .main-header-right .model-select { width: 150px; max-width: 150px; min-width: 0; text-overflow: ellipsis; }
 }
+
+/* v433: landing composer on phones. Search icon + input + mic + attach + send could not fit one row at 390px, so the send
+   button wrapped alone onto a second line under the input (audit 4). Drop the decorative icon and keep one row. */
+@media (max-width: 480px) {
+  .search-box { flex-wrap: nowrap !important; gap: 4px; }
+  .search-box > svg { display: none; }
+  .search-box .search-input { min-width: 0; flex: 1 1 0; }
+}
