@@ -227,7 +227,7 @@ def lanes_suite(tok):
                 fail(f"lane {label}", f"HTTP {st}")
             elif any(m in low for m in bad_markers):
                 fail(f"lane {label}", next(m for m in bad_markers if m in low))
-            elif len(c) < 40:
+            elif len(c) < 20 or (label == "plain" and "paris" not in low):   # v430: the probe says "in one sentence", so a 31-char correct answer is valid; assert correctness instead of length
                 fail(f"lane {label}", f"suspiciously short answer: {c[:80]!r}")
             else:
                 ok()

@@ -50,6 +50,15 @@ const twelve = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov
 const xs = [...AT.lineSvg(AT.chartSpec(["Month", "Yield (%)"], twelve)).matchAll(/<text x="([\d.]+)" y="220"/g)].map((m) => +m[1]);
 assert.ok(xs.length >= 3 && xs.every((x, i) => i === 0 || x - xs[i - 1] >= 60), "x-axis labels too close: " + xs.join(",")); ok();
 
+// callouts stay inside the plot box (live audit 2026-12-08: "high 4.58" at the FIRST point overprinted the y-axis tick label)
+const peakFirst = [["Jan 2025","4.9"],["Feb 2025","4.3"],["Mar 2025","4.2"],["Apr 2025","4.1"],["May 2025","4.4"]];
+const svgPF = AT.lineSvg(AT.chartSpec(["Month","Yield (%)"], peakFirst));
+const hi = svgPF.match(/<text x="([\d.]+)" y="[\d.]+" text-anchor="(\w+)"[^>]*>high 4.9<\/text>/);
+assert.ok(hi && hi[2] === "start" && +hi[1] >= 46, "first-point high callout must anchor start inside the plot: " + (hi && hi.slice(1))); ok();
+const troughLast = [["Jan 2025","4.3"],["Feb 2025","4.6"],["Mar 2025","4.9"],["Apr 2025","4.4"],["May 2025","4.0"],["Jun 2025","4.5"]];
+const svgTL = AT.lineSvg(AT.chartSpec(["Month","Yield (%)"], troughLast));
+assert.ok(/text-anchor="middle"[^>]*>low 4/.test(svgTL), "mid-series low callout stays centred"); ok();
+
 // ---- DOM enhance() ----
 function el(tag) { const e = { tag, style: {}, children: [], dataset: {}, attrs: {}, listeners: {},
   setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); c.parentNode = this; },

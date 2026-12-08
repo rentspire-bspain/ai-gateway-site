@@ -96,7 +96,7 @@ export function buildContext(series, points, obs) {
       "Latest observation: " + latest.v.toFixed(2) + series.unit + " on " + latest.d + ". Over this window (" + points.length + " month-end points, " + first.label + " to " + points[points.length - 1].label + "): " +
       "high " + hi.v.toFixed(2) + series.unit + " (" + hi.label + "), low " + lo.v.toFixed(2) + series.unit + " (" + lo.label + "), net change " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + " percentage points (" + Math.round(chg * 100) + " basis points) from " + first.label + ". " +
       "RULES: (1) Open with one sentence stating the latest value, its date and the net change. (2) Then output this table VERBATIM, character for character, as a markdown table — do not re-sort, round, drop or add rows:\n\n" + table + "\n\n" +
-      "(3) After the table add 2-3 sentences of context using ONLY the facts above (high, low, direction, net change); do not invent drivers you cannot cite. (4) End with the line: Source: [FRED " + series.id + "](https://fred.stlouisfed.org/series/" + series.id + "). (5) Do not state any other number for this series.",
+      "(3) After the table add 2-3 sentences of context using ONLY the facts above (high, low, direction, net change); do not invent drivers you cannot cite. (4) End with the line: Source: [FRED " + series.id + "](https://fred.stlouisfed.org/series/" + series.id + "). (5) Do not state any other number for this series. (6) Do NOT attach [N] citation chips to any figure from this series: the search results below cover different date windows than this table, so a chip would mis-attribute the data; the closing Source line above is its only citation.",
     table, latest, hi, lo, chg,
   };
 }
