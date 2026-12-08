@@ -5040,7 +5040,7 @@ Honest boundary: the Resend delivery log was not re-pulled this run (the API key
 10. **Photo-class figures** — the one non-chartable row class (appliance photos etc.) has no deterministic path; honest text answers stand.
 Priority order: line charts → CSV export → sparklines → quote cards → range charts → OG share cards → maps → conversion widget → console output.
 
-## Addendum 124 — FULL BOUNDVIEW AUDIT (TWO PASSES), 10 DEFECTS FIXED, LINE CHART + CSV EXPORT LIVE, SLACK SUMMARY (2026-12-08, v428/v429)
+## Addendum 124 — FULL BOUNDVIEW AUDIT (TWO PASSES), 9 DEFECTS FIXED, LINE CHART + CSV EXPORT LIVE, SLACK SUMMARY (2026-12-08, v428/v429)
 
 **Owner request (2026-12-08 12:08am): run a complete audit of all of BoundView, find as many errors as possible, audit again, fix everything; build the 12-month 10-year Treasury line chart; add CSV export to answer tables and verify it live; post the Addendum 123 summary to Slack #general.**
 
