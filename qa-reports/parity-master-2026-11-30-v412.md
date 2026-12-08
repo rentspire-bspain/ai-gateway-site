@@ -5080,3 +5080,25 @@ Dismissed as false positives (checked, not defects): an img tag inside a code co
 **Re-audit after deploy (the loop):** break suite 86 of 86 pass, brand-leak scan 0 leaks across 8 surfaces, gateway deploy gates and 10-model matrix all pass.
 
 **Honest limits:** the first-point-peak collision was seen mid-stream and is covered by the unit test, not re-captured live after the fix because the final 24-month window peaks mid-series. The source list on the page still shows the web-search FRED URLs (GS10, 2026 window) as listed sources; they are no longer attached to the series figures. Dark mode, signed-in-only screens, screen readers and Safari/Firefox remain unverified. Owner-gated items unchanged.
+
+## Addendum 126 — AUDIT LOOP UNTIL CLEAN: 8 MORE DEFECTS FIXED (v431-v434), DARK-MODE PREVIEW, SLACK POST OF ADDENDUM 125 (2026-12-08)
+
+**Owner request (2026-12-08 4:48am): keep looping audits until no new errors; post the Addendum 125 summary to Slack #general; show the 24-month Treasury trend with chart and CSV in dark mode; run another audit and fix new defects.**
+
+**Slack:** the Addendum 125 summary is posted once in #general (12:53 PM, verified in-channel). The previous post (Addendum 121 era) still shows literal backslash-n characters; it was left untouched.
+
+**Dark mode (honest status).** Dark mode was retired by the owner directive of v413 ("cut out the default dark mode"), so the theme toggle intentionally stays light; that explains why the toggle appeared not to switch in the earlier audit. For the requested view, the dark palette was applied to the live 24-month thread as a browser-only preview (production unchanged): the line chart, axis labels, high/low/latest callouts, table and the Download CSV / Copy toolbar are all legible (chart background rgb 28,30,35 against white text). Screenshots: boundview-dark-24mo-chart.jpg and boundview-dark-24mo-table-csv.jpg. The real CSV from the live button: header plus 24 rows, 394 bytes.
+
+**Defects found by the loop and fixed (each verified live after deploy):**
+1. v431 (gateway): a correct deterministic 24-month answer carried a red "2 failed ... may be missing live sources / Retry" banner because the agent loop and the Python verify pass ran unneeded fetch_page, fetch_asset and run_python calls (65 seconds). Series asks now skip both; the same ask finishes in 18 seconds with zero failed steps. Explicit agent, runner and connector asks are exempt.
+2. v431: the work log said "month-end points" for multi-year windows that are quarter-end; now says quarter-end.
+3. v432: CSV and Copy buttons were 30px tall on phones; now 44px (measured 127x44 and 66x44 live).
+4. v432: phone landing header: the 382px model picker overlapped the sidebar button and pushed the voice, research, council and theme controls off-screen; the header now scrolls and the picker is capped at 150px (measured live: no overlap).
+5. v433: phone landing composer: the send button wrapped alone onto a second line; now one row (measured live: input, mic, attach and send all on one row).
+6. v434: the series lane now computes mean and sample standard deviation itself; before, an answer gave 0.44 and 0.43 for the same standard deviation. Live check: 10-year Treasury 12-month average 4.62 and standard deviation 0.38 match an independent computation.
+7. v434: explicit "using python" or regression or correlation asks are exempt from the v431 skip so the requested Python run still happens (verified live: run_python executed).
+8. v434: the plan chip in the phone drawer was 19px tall; now 32px minimum.
+
+**Loop result (final pass, after the last deploy):** break suite 86 of 86, brand-leak scan 0 leaks across 8 surfaces, deploy smoke PASS, 11 navigation panels at 390px with no horizontal overflow, zero JavaScript errors across all panels and a two-turn series thread (two charts, two toolbars, no duplicates), unit tests 27 (answer tables) and 22 (series lane), gateway gates and 10-model matrix pass. Gateway deployed after each gateway change.
+
+**Known limits (not fixed, stated plainly):** series asks with fewer than four points (for example "past 3 months") fall back to the normal research answer with no chart; citation chips on series answers are discouraged by a prompt rule but not stripped by code, so a chip pointing at a different-window FRED source can still appear in some answers; dark mode is not a shipped feature; signed-in-only screens, screen readers, Safari and Firefox remain unverified; the drawer's tiny hidden delete and more-actions controls were not measured while visible. Owner-gated items unchanged.
