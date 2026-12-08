@@ -1,0 +1,36 @@
+// public-lookup.js — v435 PUBLIC-LOOKUP GUARD (owner incident 2026-12-08 3:31pm: "who is aaron fuller" returned
+// "That search returned no hits in your imported threads or memories ..." while ten web sources (Wikipedia, NFL.com,
+// ...) were displayed under the answer). A who/what-is question about a named person, company or topic is a PUBLIC
+// lookup: the web sources answer it. The user's imported history may only answer it when the question points at it.
+// Pure functions, unit-tested in qa/public-lookup.test.mjs.
+
+// "who is X", "who was X", "what is X", "tell me about X", "bio of X" ... a bare lookup, not a task
+const LOOKUP_RE = /^\s*(?:who(?:['\u2019]s| is| was| are| were)|what(?:['\u2019]s| is| are| was)|tell me about|tell me more about|give me (?:a )?(?:bio|summary|overview) of|bio(?:graphy)? of|info(?:rmation)? (?:on|about)|explain)\s+((?:the |a |an )?[^?\n]{2,90}?)\??\s*$/i;
+
+// anything that points at the user's own data / conversation keeps the personal lane open (checked on the SUBJECT only,
+// so the lookup phrase itself — "tell ME about" — never trips it)
+const PERSONAL_RE = /\b(?:my|mine|our|ours|we|us|i|me|imported|import|history|threads?|memor(?:y|ies)|previous(?:ly)?|earlier|last time|conversations?|discuss(?:ed)?|context|remember|session|saved|uploaded|files?|documents?|emails?|inbox|calendar|account|workspace|project)\b/i;
+
+export function isPublicLookup(q) {
+  const s = String(q || "").trim();
+  if (s.length < 6 || s.length > 120) return false;
+  const m = s.match(LOOKUP_RE);
+  return !!m && !PERSONAL_RE.test(m[1]);
+}
+
+// an answer that reports "nothing in your history" as THE answer (the defect text)
+const NO_RECORD_RE = /\b(?:no hits|no results|no matches|nothing)\b[^.\n]{0,80}\b(?:imported|your (?:saved |stored )?(?:threads?|memories|history|context|conversations?))\b|\bI (?:don'?t|do not) have (?:a |any )?(?:record|information|details)\b[^.\n]{0,60}\b(?:in your|of anyone|about anyone)|\bno record of\b[^.\n]{0,60}\b(?:in your|your)\b|\bnot (?:in|appear in) your (?:imported|saved|memories|history)|\bthat search returned no\b/i;
+
+export function isNoRecordRefusal(answer) {
+  return NO_RECORD_RE.test(String(answer || ""));
+}
+
+export const PUBLIC_LOOKUP_RULE =
+  "PUBLIC LOOKUP RULE (platform-wide): this question names a person, company or topic that anyone can look up. Answer it FROM THE WEB SOURCES and live search text in this conversation, with their [N] markers. " +
+  "Do NOT search or consult the user's imported history, memories or saved context for it, and NEVER answer with \"no hits in your imported threads\", \"I don't have a record of...\" or any statement about what the user's history does or does not contain. " +
+  "If the name is shared by several people, lead with the most prominent match, then list the other matches the sources support (one line each, cited). A single short clarifying question may come at the very END, never instead of the answer.";
+
+export const PUBLIC_LOOKUP_REWRITE_SYSTEM =
+  "You rewrite a faulty draft. The draft wrongly reported that nothing was found in the user's own history instead of answering a public who/what-is question. " +
+  "Write the correct answer using ONLY the SOURCES and LIVE SEARCH TEXT provided: lead with the most prominent match, then the other matches the sources support, each with its [N] marker. " +
+  "Never mention the user's imported history, memories or context. No preface, no explanation of the change. Do not invent facts, dates or URLs that are not in the sources.";
