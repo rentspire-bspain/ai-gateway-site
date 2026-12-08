@@ -122,8 +122,16 @@
     // callouts: latest value, high, low
     var last = d[d.length - 1], imax = vals.indexOf(Math.max.apply(null, vals)), imin = vals.indexOf(Math.min.apply(null, vals));
     g += '<text x="' + (X(last) - 6).toFixed(1) + '" y="' + (Y(last.value) - 8).toFixed(1) + '" text-anchor="end" font-size="11.5" font-weight="600" fill="currentColor">' + fmt(last.value) + spec.unit + "</text>";
-    if (imax !== d.length - 1) g += '<text x="' + X(d[imax]).toFixed(1) + '" y="' + (Y(d[imax].value) - 8).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">high ' + fmt(d[imax].value) + "</text>";
-    if (imin !== d.length - 1 && imin !== imax) g += '<text x="' + X(d[imin]).toFixed(1) + '" y="' + (Y(d[imin].value) + 16).toFixed(1) + '" text-anchor="middle" font-size="10.5" fill="currentColor" opacity="0.8">low ' + fmt(d[imin].value) + "</text>";
+    // v430: callouts stay inside the plot box. A peak/trough at the first or last point used to centre its label on
+    // the point, overprinting the y-axis tick labels (live audit, 24-month ask). Anchor start/end near the edges.
+    function callout(pt, txt, dy) {
+      var half = txt.length * 3.1, x = X(pt), anchor = "middle";
+      if (x - half < L + 2) { anchor = "start"; x = x + 6; }
+      else if (x + half > W - R) { anchor = "end"; x = x - 6; }
+      return '<text x="' + x.toFixed(1) + '" y="' + (Y(pt.value) + dy).toFixed(1) + '" text-anchor="' + anchor + '" font-size="10.5" fill="currentColor" opacity="0.8">' + txt + "</text>";
+    }
+    if (imax !== d.length - 1) g += callout(d[imax], "high " + fmt(d[imax].value), -8);
+    if (imin !== d.length - 1 && imin !== imax) g += callout(d[imin], "low " + fmt(d[imin].value), 16);
     return '<svg role="img" aria-label="Line chart of the table above: ' + esc(spec.title) + '" viewBox="0 0 ' + W + " " + H + '" width="100%" style="max-width:' + W + 'px;height:auto" preserveAspectRatio="xMinYMin meet">' + g + "</svg>";
   }
 

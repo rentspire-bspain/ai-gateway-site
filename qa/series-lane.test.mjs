@@ -28,6 +28,7 @@ assert.strictEqual(L.monthlyPoints(obs, 2).length, 2); ok();
 
 // context ----------------------------------------------------------------------------
 const ctx = L.buildContext(L.SERIES[0], pts, obs);
+assert.ok(/Do NOT attach \[N\] citation chips/.test(ctx.text), "writer must not mis-cite the series to other-window search results"); ok();   // v430 audit: 24-month table was cited to a 2026-only FRED URL
 assert.ok(ctx.text.includes("| Dec 2026 | 5.01 |") && ctx.text.includes("high 5.01%") && ctx.text.includes("low 4.80%") && ctx.text.includes("+0.21 percentage points (21 basis points)")); ok();
 const srcUrl = new URL(ctx.text.match(/\]\((https:\/\/[^)\s]+)\)/)[1]);
 assert.strictEqual(srcUrl.hostname, "fred.stlouisfed.org"); assert.strictEqual(srcUrl.pathname, "/series/DGS10"); assert.ok(ctx.text.includes("VERBATIM")); ok();
