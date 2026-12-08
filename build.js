@@ -1,2 +1,2 @@
-window.BUILD = "v275";
-console.log("[ai.spaincos] build " + window.BUILD);
+window.BUILD = "v428";
+console.log("[app] build " + window.BUILD);

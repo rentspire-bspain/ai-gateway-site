@@ -1,4 +1,5 @@
 export const GATEWAY_VERSION = 259;
+import { matchSeries, monthlyPoints, buildContext, fetchSeries } from "./series-lane.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
 import { safeEqual } from "../_shared/call-model-policy.js";
@@ -4394,6 +4395,28 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     if (isDocumentAsk(String(userQuery))) capped.push({ role: "system", content: DOCUMENT_RULE });   // v145: .md/docs render as artifacts, not fenced text
     if (isWebappAsk(String(userQuery))) capped.push({ role: "system", content: WEBAPP_RULE });        // v145: webapp builder parity (live side-panel app)
     if (isVerifyAsk(String(userQuery))) capped.push({ role: "system", content: VERIFY_RULE });        // v145: verify = actually run_python/search, never claim no execution tool
+    // v428: request-LOCAL lookup state (audit finding 2026-12-08: the v422 flag lived on globalThis and was
+    // never cleared, so a warm isolate showed "compute current time" in every later work log and concurrent
+    // requests could cross-contaminate). Plain locals cannot leak between requests.
+    let timeLookupRL: { place: string; zone: string } | null = null;
+    let seriesLookupRL: { id: string; n: number } | null = null;
+    // v428 DETERMINISTIC TIME-SERIES LANE: a trend/history ask for a known public series (10-year Treasury,
+    // 2-year, 30-year, fed funds, 30-year mortgage) is answered from FRED's public CSV fetched server-side,
+    // downsampled to month-end points, with high/low/change computed here — the frontend turns the dated
+    // table into a line chart. Failure is silent: the ask falls back to the normal research lane.
+    try {
+      const sm = matchSeries(String(userQuery));
+      if (sm) {
+        const obs = await fetchSeries(sm.series.id, sm.months);
+        if (obs && obs.length >= 20) {
+          const pts = monthlyPoints(obs, sm.months);
+          if (pts.length >= 4) {
+            capped.splice(1, 0, { role: "system", content: buildContext(sm.series, pts, obs).text });
+            seriesLookupRL = { id: sm.series.id, n: pts.length };
+          }
+        }
+      }
+    } catch (_se) { /* series lane must never break the response */ }
     // v422 EXACT TIME LOOKUP (owner directive 2026-12-06: "fix the time lookup so the New York
     // answer gives the exact current time"). A current-time ask must never depend on retrieval
     // luck — the gateway computes the authoritative local time server-side (city -> IANA zone,
@@ -4412,7 +4435,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           const local = now.toLocaleString("en-US", { timeZone: zone, weekday: "long", year: "numeric", month: "long", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" });
           const zoneAbbr = new Intl.DateTimeFormat("en-US", { timeZone: zone, timeZoneName: "short" }).formatToParts(now).find((x: any) => x.type === "timeZoneName")?.value || zone;
           capped.splice(1, 0, { role: "system", content: `EXACT CURRENT TIME (computed server-side by the gateway at ${now.toISOString()} — authoritative, more current than any search result): the current local time in ${placeRaw.replace(/\b\w/g, (c: string) => c.toUpperCase())} is ${local} (${zoneAbbr}). Lead the answer with this exact time. If the user asked only for the time, answer in one short sentence with this value.` });
-          (globalThis as any).__bvTimeLookup = { place: placeRaw, zone };
+          timeLookupRL = { place: placeRaw, zone };
         }
       }
     } catch (_te) { /* time lookup must never break the response */ }
@@ -5565,7 +5588,8 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         // v421 (owner directive 2026-12-06: "move the work log below the answer and strip the
         // internal jargon"): the per-turn work log stays truthful (v194) but reads human — no
         // lane names, no internal skip codes — and it APPENDED after the answer, never prepended.
-        if ((globalThis as any).__bvTimeLookup) wl.push("**Command: compute current time** \u2014 " + String((globalThis as any).__bvTimeLookup.place) + " (server-side clock)");
+        if (timeLookupRL) wl.push("**Command: compute current time** \u2014 " + String(timeLookupRL.place) + " (server-side clock)");
+        if (seriesLookupRL) wl.push("**Command: fetch time series** \u2014 FRED " + String(seriesLookupRL.id) + " (" + String(seriesLookupRL.n) + " month-end points)");
         if (researchSkip) wl.push("**Command: answer without search** \u2014 " + (researchSkip === "analyst_no_search" ? "not needed for this question" : "search unavailable, answered from gathered context"));
         else if (researchLane && researchLane !== "none") wl.push("**Command: run live web research** \u2014 " + String(researchFindings.length) + " sources");
         if (toolLoop && toolLoop.trace && toolLoop.trace.length) {

@@ -844,7 +844,9 @@
       body.appendChild(errBox);
     }
 
-    if (!list.length) {
+    // v428 AUDIT FIX: a failed/unauthenticated load with nothing cached shows ONLY the error + Retry —
+    // never the contradictory "No generated artifacts yet" empty state beneath it.
+    if (!list.length && !(state.artError && !state.artItems.length)) {
       var empty = document.createElement("div");
       empty.className = "lib-empty";
       var hasAny = state.artItems.length > 0;

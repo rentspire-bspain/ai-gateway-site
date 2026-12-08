@@ -23,6 +23,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2   # the build-stamp bump rule diffs HEAD^1..HEAD on PR merge commits
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -38,6 +40,10 @@ jobs:
         run: python3 qa/refresh-category-table.py --check
       - name: Master-doc rendering audit (tables, icons, addendum chain)
         run: python3 qa/doc-render-audit.py --check
+      - name: Build stamp gate (build.js == build.json; frontend changes must bump)
+        run: python3 qa/stamp-build.py --check
+      - name: Answer-tables module tests (CSV export, line + bar charts)
+        run: node qa/answer-tables.test.js
       - name: Node module syntax gate (all modules parse)
         run: |
           fails=0
