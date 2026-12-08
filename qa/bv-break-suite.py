@@ -261,8 +261,8 @@ def canary_suite():
             ok()
     except Exception as e:
         fail("webapps nameless-card normalizer", e)
-    # (b) /api/oauth-config on the local server must not error
-    local = os.environ.get("BV_LOCAL", "http://localhost:3999")
+    # (b) /api/oauth-config must answer 200 JSON (production by default; BV_LOCAL overrides)
+    local = os.environ.get("BV_LOCAL", "https://boundview.com")   # v428: probe PRODUCTION by default (the localhost:3999 default hit an unrelated 404 service)
     try:
         st, _, body = get(local + "/api/oauth-config", timeout=10)
         json.loads(body.decode("utf-8", "replace"))
