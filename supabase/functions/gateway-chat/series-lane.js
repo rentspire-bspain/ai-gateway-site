@@ -88,16 +88,19 @@ export function buildContext(series, points, obs) {
   const lo = points.reduce((a, p) => (p.v < a.v ? p : a), points[0]);
   const first = points[0];
   const chg = r2(latest.v - first.v);
+  // v434: computed here so "average / standard deviation" asks are exact, not writer arithmetic (audit 4: an answer said 0.44 and 0.43 for the same stdev).
+  const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+  const sd = vals.length > 1 ? Math.sqrt(vals.reduce((a, b) => a + (b - mean) * (b - mean), 0) / (vals.length - 1)) : 0;
   const table = ["| Month | " + series.name + " (" + series.unit + ") |", "|---|---:|"]
     .concat(points.map((p, i) => "| " + p.label + " | " + p.v.toFixed(2) + " |")).join("\n");
   return {
     text:
       "DETERMINISTIC TIME SERIES (fetched server-side by the gateway from FRED series " + series.id + " just now — authoritative, overrides any other figure in the search results and any other structure contract). " +
       "Latest observation: " + latest.v.toFixed(2) + series.unit + " on " + latest.d + ". Over this window (" + points.length + " month-end points, " + first.label + " to " + points[points.length - 1].label + "): " +
-      "high " + hi.v.toFixed(2) + series.unit + " (" + hi.label + "), low " + lo.v.toFixed(2) + series.unit + " (" + lo.label + "), net change " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + " percentage points (" + Math.round(chg * 100) + " basis points) from " + first.label + ". " +
+      "mean of the " + points.length + " points " + mean.toFixed(2) + series.unit + ", sample standard deviation " + sd.toFixed(2) + ", " + "high " + hi.v.toFixed(2) + series.unit + " (" + hi.label + "), low " + lo.v.toFixed(2) + series.unit + " (" + lo.label + "), net change " + (chg >= 0 ? "+" : "") + chg.toFixed(2) + " percentage points (" + Math.round(chg * 100) + " basis points) from " + first.label + ". " +
       "RULES: (1) Open with one sentence stating the latest value, its date and the net change. (2) Then output this table VERBATIM, character for character, as a markdown table — do not re-sort, round, drop or add rows:\n\n" + table + "\n\n" +
-      "(3) After the table add 2-3 sentences of context using ONLY the facts above (high, low, direction, net change); do not invent drivers you cannot cite. (4) End with the line: Source: [FRED " + series.id + "](https://fred.stlouisfed.org/series/" + series.id + "). (5) Do not state any other number for this series. (6) Do NOT attach [N] citation chips to any figure from this series: the search results below cover different date windows than this table, so a chip would mis-attribute the data; the closing Source line above is its only citation.",
-    table, latest, hi, lo, chg,
+      "(3) After the table add 2-3 sentences of context using ONLY the facts above (high, low, direction, net change); do not invent drivers you cannot cite. (4) End with the line: Source: [FRED " + series.id + "](https://fred.stlouisfed.org/series/" + series.id + "). (5) Do not state any other number for this series (the mean and standard deviation above are exact — quote them if asked for an average, spread or volatility; never recompute them). (6) Do NOT attach [N] citation chips to any figure from this series: the search results below cover different date windows than this table, so a chip would mis-attribute the data; the closing Source line above is its only citation.",
+    table, latest, hi, lo, chg, mean, sd,
   };
 }
 

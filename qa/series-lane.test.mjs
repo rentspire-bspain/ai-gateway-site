@@ -30,6 +30,11 @@ assert.strictEqual(L.monthlyPoints(obs, 2).length, 2); ok();
 const gw = fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts", import.meta.url), "utf-8");
 assert.ok(/const seriesDet = !!matchSeries\(/.test(gw) && /toolLoopSkip = "series_lane"/.test(gw) && /needsComputation\(String\(userQuery\), intent\) && !apiKeyMode && !seriesDet/.test(gw), "series asks must skip the tool loop and python verify"); ok();
 
+// exact descriptive stats come from the lane (v434)
+{ const o2 = [{d:"2026-10-30",v:4},{d:"2026-11-30",v:5},{d:"2026-12-04",v:6}]; const p2 = L.monthlyPoints(o2, 3); const c2 = L.buildContext(L.SERIES[0], p2, o2);
+  assert.ok(Math.abs(c2.mean - 5) < 1e-9 && Math.abs(c2.sd - 1) < 1e-9, "mean/sd"); assert.ok(/mean of the 3 points 5\.00/.test(c2.text) && /sample standard deviation 1\.00/.test(c2.text)); ok(); }
+assert.ok(/!\/\\b\(python\|script/.test(fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts", import.meta.url), "utf-8"))); ok();   // explicit python asks keep the agent loop
+
 // context ----------------------------------------------------------------------------
 const ctx = L.buildContext(L.SERIES[0], pts, obs);
 assert.ok(/Do NOT attach \[N\] citation chips/.test(ctx.text), "writer must not mis-cite the series to other-window search results"); ok();   // v430 audit: 24-month table was cited to a 2026-only FRED URL
