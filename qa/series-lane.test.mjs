@@ -29,7 +29,8 @@ assert.strictEqual(L.monthlyPoints(obs, 2).length, 2); ok();
 // context ----------------------------------------------------------------------------
 const ctx = L.buildContext(L.SERIES[0], pts, obs);
 assert.ok(ctx.text.includes("| Dec 2026 | 5.01 |") && ctx.text.includes("high 5.01%") && ctx.text.includes("low 4.80%") && ctx.text.includes("+0.21 percentage points (21 basis points)")); ok();
-assert.ok(ctx.text.includes("https://fred.stlouisfed.org/series/DGS10") && ctx.text.includes("VERBATIM")); ok();
+const srcUrl = new URL(ctx.text.match(/\]\((https:\/\/[^)\s]+)\)/)[1]);
+assert.strictEqual(srcUrl.hostname, "fred.stlouisfed.org"); assert.strictEqual(srcUrl.pathname, "/series/DGS10"); assert.ok(ctx.text.includes("VERBATIM")); ok();
 assert.strictEqual(L.monthlyPoints([], 12).length, 0); ok();
 
 // fetch failure is silent (null), never throws ---------------------------------------
