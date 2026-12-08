@@ -5065,3 +5065,18 @@ Dismissed as false positives (checked, not defects): an img tag inside a code co
 **Honest limits of this audit.** Not verified: dark-mode chart contrast (the theme toggle did not switch in the test browser), signed-in-only surfaces (Fleet, Webapps, Tasks were audited in their signed-out state), screen-reader behavior, Safari and Firefox rendering. Known and still open (low severity): 14 pre-existing non-dangerous type-check errors in tool-loop.ts/index.ts; the service-worker precache version is never bumped (stale-while-revalidate covers it); the model selector label truncates. Owner-gated items unchanged: Twilio, OAuth app registrations (Slack/Dropbox/Outlook/Box), Stripe live keys, app-store accounts, legal sign-off, fleet tokens.
 
 **Inventory update.** Items 1 (time-series line charts) and 5 (CSV export) from the Addendum 123 missing-deterministic list are now DONE. Next in priority order: sparklines in source cards → quote cards → range charts → OG share cards → maps → conversion widget → console-styled output.
+
+## Addendum 125 — THIRD AUDIT LOOP: 24-MONTH TREASURY ASK RUN LIVE, 3 DEFECTS FIXED, RE-AUDIT CLEAN (2026-12-08, v430)
+
+**Owner request (2026-12-08 4:27am): show the 10-year Treasury trend over the past 24 months with the CSV, then run another audit and loop.**
+
+**Live run on boundview.com (guest mode, real browser):** 24 FRED month-end points, Jan 2025 4.58 through Dec 2026 5.01, low 3.97 (Feb 2026), high 5.29 (Sep 2026), net +43 basis points. Work log "fetch time series — FRED DGS10 (24 month-end points)". The CSV downloaded from the real button is a header plus 24 data rows (394 bytes, CRLF).
+
+**Defects found by the run, all fixed in v430 and verified live:**
+1. Line-chart callout collision. While the answer streamed, the first point was the peak and its "high 4.58" label overprinted the top y-axis tick label. Callouts now anchor start or end near the plot edges. Regression assertions added (answer-tables.test.js now 23).
+2. Mis-attributed citation. The 24-month table was cited with a [N] chip pointing at a FRED CSV URL that covers only 2026-01-01 onward, so the chip could not support 2025 values. The series context now forbids [N] chips on series figures; the closing Source line to the FRED series page is the only citation. After the gateway redeploy (version 995) the live answer carries 0 citation chips on the series figures. Test added (series-lane.test.mjs now 19).
+3. Harness false failure. The break suite's plain probe asks "in one sentence" and failed a correct 31-character answer ("The capital of France is Paris."). It now checks correctness instead of a length floor.
+
+**Re-audit after deploy (the loop):** break suite 86 of 86 pass, brand-leak scan 0 leaks across 8 surfaces, gateway deploy gates and 10-model matrix all pass.
+
+**Honest limits:** the first-point-peak collision was seen mid-stream and is covered by the unit test, not re-captured live after the fix because the final 24-month window peaks mid-series. The source list on the page still shows the web-search FRED URLs (GS10, 2026 window) as listed sources; they are no longer attached to the series figures. Dark mode, signed-in-only screens, screen readers and Safari/Firefox remain unverified. Owner-gated items unchanged.
