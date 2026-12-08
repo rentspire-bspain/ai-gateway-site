@@ -5001,3 +5001,16 @@ This master doc is the single merged artifact: category table (regenerated, subt
 **Chart lane:** spec at qa-reports/chart-lane-spec.md — deterministic SVG charts from citation-indexed data for the figure-class rows; 5 of the 10 rows chartable, 4 were harness false-positives now exempt, 1 stays an honest text answer.
 
 **Remaining status-row blockers (autonomous first, owner-gated last — the standing order):** autonomous lanes in flight: chart lane build (figure class), email/notification pipeline end-to-end (score 30, the largest red), desktop/Comet/mobile polish lanes, teammates sharing polish, marketing copy, docs depth. Owner-gated (need you): Twilio credentials (Voice), OAuth app registrations for Slack/Dropbox/Outlook/Box (Connectors), Stripe live keys (Premium/Billing production charges), app-store accounts, legal counsel sign-off (Legal/Compliance), fleet tokens. Slack posting of the replay report remains blocked on signing into spaincompanies.slack.com in the shared browser — no Slack connector or webhook exists in this session's toolset.
+
+## Addendum 122 — CHART LANE SHIPPED AND LIVE-VERIFIED; SLACK POST DELIVERED (2026-12-07, v427/v427b)
+
+**Chart lane (priority-1 autonomous item): BUILT, DEPLOYED, VERIFIED IN PRODUCTION.** Deterministic table-to-chart rendering: a markdown table with a first non-numeric label column, a numeric column, and 3-14 data rows auto-renders an inline SVG bar chart beneath the table — data exclusively from the answer's own cited table cells, no LLM image generation (spec: qa-reports/chart-lane-spec.md). Repeatable verification: qa/chart-lane.test.js runs the exact function source extracted from index.html against a DOM stub (numeric table renders SVG bars, prose table does not, idempotent) and runs in CI.
+
+**Live production E2Es (boundview.com, real browser, guest mode):**
+- "five largest affordable housing apartment companies by unit count" — sourced table (Starwood 52,844; Michaels 51,720; Dominium 43,199; L+M 35,574; Nuveen 29,434 — housingfinance/NAHMA cited) + chart rendered, 36s. First pass exposed two defects, both fixed in v427b: bar labels were using the Rank column (labels now come from the first non-numeric column) and composer clearance raised again.
+- "five largest US banks by market cap" — JPMorgan Chase $844.1B, Bank of America $322.9B, Wells Fargo $241.9B, Citigroup $193.0B, Capital One $106.5B — chart labels correct, values as cited, and at max scroll the content bottom clears the floating composer by 80px (clipping defect closed).
+- Guardrails fired during the build: the pre-commit CSP hash gate blocked the first commit (inline-script edit without hash recomputation — the exact incident class it was built for) and the hashes were recomputed both times.
+
+**Slack (owner request from 2026-12-07 1:43pm): DELIVERED.** The replay report and master-doc summary posted to #general in spaincompanies.slack.com via the owner's signed-in browser session (post verified rendered in-channel).
+
+**Priority queue after this:** email/notification pipeline end-to-end (score 30, largest red) → desktop/Comet/mobile polish → teammates sharing polish → marketing copy → docs depth → full-history side-by-side replay expansion.
