@@ -26,6 +26,10 @@ const pts = L.monthlyPoints(obs, 3);
 assert.deepStrictEqual(pts.map((p) => p.label + "=" + p.v), ["Oct 2026=4.8", "Nov 2026=4.9", "Dec 2026=5.01"]); ok();   // last obs per month
 assert.strictEqual(L.monthlyPoints(obs, 2).length, 2); ok();
 
+// agent loop + python verify must stay off for deterministic series asks (v431 audit: red "2 failed" banner on a correct answer)
+const gw = fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts", import.meta.url), "utf-8");
+assert.ok(/const seriesDet = !!matchSeries\(/.test(gw) && /toolLoopSkip = "series_lane"/.test(gw) && /needsComputation\(String\(userQuery\), intent\) && !apiKeyMode && !seriesDet/.test(gw), "series asks must skip the tool loop and python verify"); ok();
+
 // context ----------------------------------------------------------------------------
 const ctx = L.buildContext(L.SERIES[0], pts, obs);
 assert.ok(/Do NOT attach \[N\] citation chips/.test(ctx.text), "writer must not mis-cite the series to other-window search results"); ok();   // v430 audit: 24-month table was cited to a 2026-only FRED URL
