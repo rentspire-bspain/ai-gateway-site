@@ -218,3 +218,8 @@
   }
   html.pre-boot body::before { animation: none; } /* the boot shimmer is decorative */
 }
+
+/* v431: CSV / Copy toolbar on answer tables — 44px touch targets on phones and touch screens (audit 2026-12-08: 30px) */
+@media (pointer: coarse), (max-width: 768px) {
+  .table-tools .table-tools-btn { min-height: 44px !important; min-width: 44px; padding: 10px 16px !important; font-size: 13px !important; }
+}

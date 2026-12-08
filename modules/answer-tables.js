@@ -164,7 +164,7 @@
     bar.style.cssText = "display:flex;gap:6px;justify-content:flex-end;margin:6px 0 4px";
     function mk(label, aria, fn) {
       var b = document.createElement("button");
-      b.type = "button"; b.textContent = label; b.setAttribute("aria-label", aria);
+      b.type = "button"; b.className = "table-tools-btn"; b.textContent = label; b.setAttribute("aria-label", aria);
       b.style.cssText = "font:600 11.5px/1 var(--font-sans,sans-serif);padding:7px 11px;min-height:30px;border:1px solid var(--border,#d6d3d1);border-radius:8px;background:var(--bg-elevated,#fff);color:var(--text-muted,#555);cursor:pointer";
       b.addEventListener("click", function () { fn(b); });
       return b;
