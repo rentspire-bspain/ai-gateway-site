@@ -108,13 +108,16 @@
     g += '<path d="' + area + '" fill="var(--accent, #3b82f6)" opacity="0.10"/>' +
       '<path d="' + path + '" fill="none" stroke="var(--accent, #3b82f6)" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
     d.forEach(function (p) { g += '<circle cx="' + X(p).toFixed(1) + '" cy="' + Y(p.value).toFixed(1) + '" r="3" fill="var(--accent, #3b82f6)"><title>' + esc(p.label) + ": " + fmt(p.value) + spec.unit + "</title></circle>"; });
-    // x labels: first, middle, last (and up to 5 evenly spaced) — never overlapping
-    var step = Math.max(1, Math.ceil(d.length / 6));
+    // x labels: first and last always; intermediate labels every `step` points but only when they keep
+    // >= 78 viewBox units clear of the last label and of the previously drawn label (live audit
+    // 2026-12-08: "Nov 2026" and "Dec 2026" overprinted each other).
+    var step = Math.max(1, Math.ceil(d.length / 6)), lastX = X(d[d.length - 1]), prevX = -1e9, MINGAP = 78;
     d.forEach(function (p, k) {
-      if (k % step === 0 || k === d.length - 1) {
-        var anchor = k === 0 ? "start" : (k === d.length - 1 ? "end" : "middle");
-        g += '<text x="' + X(p).toFixed(1) + '" y="' + (H - B + 16) + '" text-anchor="' + anchor + '" font-size="10.5" fill="currentColor" opacity="0.75">' + esc(p.label.slice(0, 12)) + "</text>";
-      }
+      var x = X(p), isLast = k === d.length - 1;
+      if (!(k === 0 || isLast || (k % step === 0 && lastX - x >= MINGAP && x - prevX >= MINGAP))) return;
+      prevX = x;
+      var anchor = k === 0 ? "start" : (isLast ? "end" : "middle");
+      g += '<text x="' + x.toFixed(1) + '" y="' + (H - B + 16) + '" text-anchor="' + anchor + '" font-size="10.5" fill="currentColor" opacity="0.75">' + esc(p.label.slice(0, 12)) + "</text>";
     });
     // callouts: latest value, high, low
     var last = d[d.length - 1], imax = vals.indexOf(Math.max.apply(null, vals)), imin = vals.indexOf(Math.min.apply(null, vals));

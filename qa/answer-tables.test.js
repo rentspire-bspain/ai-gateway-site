@@ -44,6 +44,12 @@ const bar = AT.barSvg(AT.chartSpec(["R", "V"], [["30-year fixed mortgage rate (m
 assert.ok(bar.includes("viewBox=") && bar.includes("30-year fixed mortgage rate (market average)")); ok();            // long label kept in full
 assert.ok(!/<script|onerror=/i.test(AT.barSvg(AT.chartSpec(["R", "V"], [["<script>x</script>", "1"], ["b", "2"], ["c", "3"]])))); ok();   // labels escaped
 
+
+// x-axis labels never collide (live audit 2026-12-08: "Nov 2026" overprinted "Dec 2026")
+const twelve = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].map((m, i) => [m + " 2026", String(4 + i / 10)]);
+const xs = [...AT.lineSvg(AT.chartSpec(["Month", "Yield (%)"], twelve)).matchAll(/<text x="([\d.]+)" y="220"/g)].map((m) => +m[1]);
+assert.ok(xs.length >= 3 && xs.every((x, i) => i === 0 || x - xs[i - 1] >= 60), "x-axis labels too close: " + xs.join(",")); ok();
+
 // ---- DOM enhance() ----
 function el(tag) { const e = { tag, style: {}, children: [], dataset: {}, attrs: {}, listeners: {},
   setAttribute(k, v) { this.attrs[k] = v; }, appendChild(c) { this.children.push(c); c.parentNode = this; },
