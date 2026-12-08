@@ -50,6 +50,20 @@ const root2 = { querySelectorAll: sel => sel === "table" ? [t2] : [] };
 render(root2);
 assert.ok(!t2.inserted, "chart emitted for non-numeric table");
 
+// v427c regression: label cells like "30-year fixed mortgage" must NOT classify
+// the label column as numeric (live market-rates E2E defect)
+const t3 = makeTable([
+  ["Rate", "Current value", "As of"],
+  ["30-year fixed mortgage", "7.35%", "Dec. 7"],
+  ["10-year Treasury yield", "4.99%", "Dec. 7"],
+  ["Federal funds target", "3.75%-4.00%", "Dec. 4"],
+]);
+const root3 = { querySelectorAll: sel => sel === "table" ? [t3] : [] };
+render(root3);
+assert.ok(t3.inserted && t3.inserted._h.includes("<svg"), "chart missing for market-rates table with digit-leading labels");
+assert.ok(t3.inserted._h.includes("30-year fixed mortgage") || t3.inserted._h.includes("30-year fixed mort"), "labels not from the Rate column");
+assert.ok(t3.inserted._h.includes("7.35"), "value 7.35 not extracted");
+
 // idempotent
 render(root1);
 console.log("chart-lane fixture: PASS (numeric table renders SVG bars; prose table does not; idempotent)");
