@@ -2623,7 +2623,8 @@ Question: "${userQuery}"`;
     const pureCodeRequest = !timeSensitive && !imageAttach && /^\s*(?:please\s+)?(?:write|implement|create|code|generate|build|give me|show me|make)\b[^?]{0,80}\b(?:function|script|query|class|method|program|regex|regular expression|snippet|algorithm|unit tests?|sql|one-?liner|cli|component|endpoint|migration)\b/i.test(String(userQuery)) && !/\b(?:latest|newest|current(?:ly)?|docs?|documentation|release notes?|version|deprecated|api (?:key|limit|pricing)|price|compare|vs\.?|best (?:library|framework|tool)|blog|article|essay|report|summary|email|letter|post)\b/i.test(String(userQuery));
     if (pureCodeRequest) { intent.intent = "code"; intent.needs_search = false; if (intent.complexity === "complex" || intent.complexity === "extreme") intent.complexity = "medium"; }
     const researchWorthyEff = researchWorthy && !pureCodeRequest;
-    let needsRetrieval = verbatimMode ? false : (((intent.needs_search || timeSensitive || researchWorthyEff) && !personalAdvice) || !!imageAttach);
+    // v436: a who/what-is lookup is ALWAYS retrieved and cited (audit 2026-12-08: "what is HUD Section 8" / "tell me about Dominium" were answered from memory, zero sources).
+    let needsRetrieval = verbatimMode ? false : ((((intent.needs_search || timeSensitive || researchWorthyEff) || isPublicLookup(String(userQuery))) && !personalAdvice) || !!imageAttach);
     // v88: visible reason retrieval was skipped / degraded (surfaced in x_research + phases)
     let researchLane = "none";   // perplexity | free | none
     let zeroResultDiscard = false; // v98

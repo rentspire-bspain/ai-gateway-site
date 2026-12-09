@@ -8,10 +8,12 @@ const P = await import("file://" + tmp); let n = 0; const ok = () => n++;
 for (const q of ["who is aaron fuller", "Who is Satya Nadella?", "who was Marie Curie", "what is a cap rate", "tell me about Starwood Capital", "who's the CEO of Microsoft"]) {
   assert.strictEqual(P.isPublicLookup(q), true, q); ok();
 }
-for (const q of ["who is on my calendar today", "what did we discuss about patents", "what is in my imported history", "who is my landlord", "what is in my documents",
+for (const q of ["what is 2+2", "what is 15% of 80", "what is the square root of 144", "who is on my calendar today", "what did we discuss about patents", "what is in my imported history", "who is my landlord", "what is in my documents",
   "compare 5 apartment REITs and write a memo", "what is the current 10-year Treasury yield? research live and build a table with sources for every year since 1990 and explain each move in detail please and thank you very much"]) {
   assert.strictEqual(P.isPublicLookup(q), false, q); ok();
 }
+// retrieval is forced for these (v436): definitional asks must never be answered from memory with zero sources
+for (const q of ["what is HUD Section 8", "tell me about Dominium", "what is a 1031 exchange", "define escrow", "definition of amortization", "meaning of HAP contract"]) { assert.strictEqual(P.isPublicLookup(q), true, q); ok(); }
 // the exact defect text and its siblings
 const defect = "That search returned no hits in your imported threads or memories, so the honest answer is: I don't have a record of anyone named Aaron Fuller in your context.";
 assert.ok(P.isNoRecordRefusal(defect)); ok();
@@ -29,6 +31,7 @@ const gw = fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts"
 assert.ok(/from "\.\/public-lookup\.js"/.test(gw) && /const publicLookup = isPublicLookup\(/.test(gw)); ok();
 assert.ok((gw.match(/publicLookupRewrite\(/g) || []).length >= 2, "rewrite must be wired into stream and non-stream paths"); ok();
 assert.ok(/PUBLIC_LOOKUP_RULE/.test(gw)); ok();
+assert.ok(/\|\| isPublicLookup\(String\(userQuery\)\)\) && !personalAdvice/.test(gw), "public lookups must force retrieval"); ok();
 const tl = fs.readFileSync(new URL("../supabase/functions/gateway-chat/tool-loop.ts", import.meta.url), "utf-8");
 assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl), "tool guidance must scope the imported-history mandate"); ok();
 console.log(`public-lookup: PASS (${n} assertions)`);

@@ -5,7 +5,7 @@
 // Pure functions, unit-tested in qa/public-lookup.test.mjs.
 
 // "who is X", "who was X", "what is X", "tell me about X", "bio of X" ... a bare lookup, not a task
-const LOOKUP_RE = /^\s*(?:who(?:['\u2019]s| is| was| are| were)|what(?:['\u2019]s| is| are| was)|tell me about|tell me more about|give me (?:a )?(?:bio|summary|overview) of|bio(?:graphy)? of|info(?:rmation)? (?:on|about)|explain)\s+((?:the |a |an )?[^?\n]{2,90}?)\??\s*$/i;
+const LOOKUP_RE = /^\s*(?:who(?:['\u2019]s| is| was| are| were)|what(?:['\u2019]s| is| are| was)|tell me about|tell me more about|give me (?:a )?(?:bio|summary|overview) of|bio(?:graphy)? of|info(?:rmation)? (?:on|about)|explain|define|definition of|meaning of)\s+((?:the |a |an )?[^?\n]{2,90}?)\??\s*$/i;
 
 // anything that points at the user's own data / conversation keeps the personal lane open (checked on the SUBJECT only,
 // so the lookup phrase itself — "tell ME about" — never trips it)
@@ -15,7 +15,12 @@ export function isPublicLookup(q) {
   const s = String(q || "").trim();
   if (s.length < 6 || s.length > 120) return false;
   const m = s.match(LOOKUP_RE);
-  return !!m && !PERSONAL_RE.test(m[1]);
+  if (!m || PERSONAL_RE.test(m[1])) return false;
+  const subj = m[1];
+  // arithmetic and unit math ("what is 2+2", "what is 15% of 80", "what is the square root of 144") need no web lookup
+  if (!/[A-Za-z]{3,}/.test(subj.replace(/\b(?:the|of|is)\b/gi, ""))) return false;
+  if (/\b(?:square root|cube root|squared|cubed|plus|minus|times|divided by|percent of|factorial|modulo)\b/i.test(subj)) return false;
+  return true;
 }
 
 // an answer that reports "nothing in your history" as THE answer (the defect text)
