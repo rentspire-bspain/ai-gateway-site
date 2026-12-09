@@ -39,3 +39,10 @@ export const PUBLIC_LOOKUP_REWRITE_SYSTEM =
   "You rewrite a faulty draft. The draft wrongly reported that nothing was found in the user's own history instead of answering a public who/what-is question. " +
   "Write the correct answer using ONLY the SOURCES and LIVE SEARCH TEXT provided: lead with the most prominent match, then the other matches the sources support, each with its [N] marker. " +
   "Never mention the user's imported history, memories or context. No preface, no explanation of the change. Do not invent facts, dates or URLs that are not in the sources.";
+
+// "SECTION 1" as an instruction-following FORMAT marker (IFEval: "Mark the beginning of each section with Section X, such as: Section 1").
+// A bare statute name ("HUD Section 8", "Section 42 credits", "Section 504") is NOT a format cue: it needs instruction wording nearby.
+export function sectionFormatCue(q) {
+  const s = String(q || "");
+  return /\bsection \d/i.test(s) && /\b(?:mark|label|beginning of each|start of each|each section|every section|sections? (?:with|using|labeled|titled|marked)|your (?:response|answer|reply) (?:must|should)|divide|split|(?:two|three|four|five|six|seven|eight|nine|ten|\d+) sections?)\b/i.test(s);
+}
