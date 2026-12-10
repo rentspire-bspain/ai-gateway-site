@@ -59,7 +59,15 @@ export function isInformationalAsk(q) {
   const s = String(q || "");
   return INFO_START_RE.test(s) && !WRITE_START_RE.test(s);
 }
-export function stripSoftFormat(q) { return String(q || "").replace(SOFT_FORMAT_RE, " "); }
+// A bare count noun ("the 4 sections of a lease", "the 3 paragraphs of the statute") names a THING; with constraint wording
+// ("exactly", "at least", "less than", "must", "your response", "separated" ...) it is an instruction and stays a hard cue.
+const COUNT_NOUN_RE = /\b\d+ (?:paragraphs|sections|sentences|bullets|placeholders|sections that)\b/gi;
+const CONSTRAINT_WORD_RE = /\b(?:exactly|at least|at most|no more than|no fewer than|less than|fewer than|more than|must|should|separated|separate|your (?:response|answer|reply)|in your (?:response|answer)|containing|contain)\b/i;
+export function stripSoftFormat(q) {
+  let s = String(q || "").replace(SOFT_FORMAT_RE, " ");
+  if (!CONSTRAINT_WORD_RE.test(s)) s = s.replace(COUNT_NOUN_RE, " ");
+  return s;
+}
 
 // The single verbatim-mode decision. strictRe = the gateway's strict-format regex; analystFlag = intent.format_constrained.
 export function isVerbatimFormat(q, strictRe, analystFlag = false, faDelimiterOnly = false) {
