@@ -46,7 +46,7 @@ assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl
   const strictRe = eval(line.match(/const strictFormat = (\/.*\/i);/)[1]);          // the SHIPPED regex, not a copy
   for (const q of ["Explain how Section 8 vouchers work in 5 bullet points", "Give me a numbered list of the main differences between LIHTC and Section 8",
     "Summarize the Fair Housing Act in 3 paragraphs", "List 5 bullet points on how heat pumps work", "What are the main risks of a 1031 exchange? Use bullet points.",
-    "Give me the pros and cons of buying vs renting in a numbered list", "What is HUD Section 8", "Explain how HUD's Section 3 program works in 2 paragraphs"]) {
+    "Give me the pros and cons of buying vs renting in a numbered list", "What is HUD Section 8", "Explain how HUD's Section 3 program works in 2 paragraphs", "What are the 4 sections of a typical commercial lease and what does each cover?", "Describe the 3 paragraphs of the statute"]) {
     assert.strictEqual(P.isVerbatimFormat(q, strictRe), false, "must research: " + q); ok();
   }
   for (const q of ["Write a poem about rent with 3 bullet points", "Explain taxes. Do not use commas in your response.", "What is rent control? Answer in all lowercase letters with 3 bullet points.",
