@@ -34,8 +34,37 @@ const gw = fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts"
 assert.ok(/from "\.\/public-lookup\.js"/.test(gw) && /const publicLookup = isPublicLookup\(/.test(gw)); ok();
 assert.ok((gw.match(/publicLookupRewrite\(/g) || []).length >= 2, "rewrite must be wired into stream and non-stream paths"); ok();
 assert.ok(/PUBLIC_LOOKUP_RULE/.test(gw)); ok();
-assert.ok(!gw.includes('|SECTION \\d|') && gw.includes('!isPublicLookup(uqV) && (strictFormat.test(uqV) || sectionFormatCue(uqV))'), 'verbatim mode must not fire on bare lookups or statute names'); ok();
+assert.ok(!gw.includes('|SECTION \\d|') && gw.includes('isVerbatimFormat(uqV, strictFormat, intent.format_constrained === true, faDelimiterOnly)'), 'verbatim mode must not fire on bare lookups or statute names'); ok();
 assert.ok(/\|\| isPublicLookup\(String\(userQuery\)\)\) && !personalAdvice/.test(gw), "public lookups must force retrieval"); ok();
 const tl = fs.readFileSync(new URL("../supabase/functions/gateway-chat/tool-loop.ts", import.meta.url), "utf-8");
 assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl), "tool guidance must scope the imported-history mandate"); ok();
+
+// ---- v438: soft list shapes in informational asks keep research; hard cues and writing tasks stay verbatim ----
+{
+  const gwSrc = fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts", import.meta.url), "utf-8");
+  const line = gwSrc.split("\n").find((l) => l.includes("const strictFormat = /"));
+  const strictRe = eval(line.match(/const strictFormat = (\/.*\/i);/)[1]);          // the SHIPPED regex, not a copy
+  for (const q of ["Explain how Section 8 vouchers work in 5 bullet points", "Give me a numbered list of the main differences between LIHTC and Section 8",
+    "Summarize the Fair Housing Act in 3 paragraphs", "List 5 bullet points on how heat pumps work", "What are the main risks of a 1031 exchange? Use bullet points.",
+    "Give me the pros and cons of buying vs renting in a numbered list", "What is HUD Section 8", "Explain how HUD's Section 3 program works in 2 paragraphs"]) {
+    assert.strictEqual(P.isVerbatimFormat(q, strictRe), false, "must research: " + q); ok();
+  }
+  for (const q of ["Write a poem about rent with 3 bullet points", "Explain taxes. Do not use commas in your response.", "What is rent control? Answer in all lowercase letters with 3 bullet points.",
+    "Explain rent control in exactly 3 paragraphs", "Your response must have 3 sections. Mark the beginning of each section with Section X, such as: Section 1"]) {
+    assert.strictEqual(P.isVerbatimFormat(q, strictRe), true, "must stay verbatim: " + q); ok();
+  }
+  assert.strictEqual(P.isVerbatimFormat("What is the capital of France", strictRe, true, false), false); ok();            // bare lookup exempt even when the analyst flags it
+  assert.strictEqual(P.isVerbatimFormat("Answer only in French about the weather", strictRe, true, false), true); ok();    // analyst-only constraint stays strict
+  // benchmark neutrality: the 100 stored instruction-following prompts classify exactly as before v437 (SECTION marker + no soft exemptions)
+  const prompts = new Set();
+  const root = "/tmp/aigw/qa-private/bench";
+  if (fs.existsSync(root)) {
+    const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]);
+    for (const f of walk(root).filter((f) => /ifeval.*\.jsonl$/.test(f))) for (const l of fs.readFileSync(f, "utf-8").split("\n")) { try { const j = JSON.parse(l); if (j.prompt) prompts.add(j.prompt); } catch {} }
+    const oldRe = new RegExp(strictRe.source.replace("section spliter|", "section spliter|SECTION \\d|"), "i");
+    let diff = 0; for (const p of prompts) if ((p.length < 3000 && oldRe.test(p)) !== P.isVerbatimFormat(p, strictRe, false, false)) diff++;
+    assert.strictEqual(diff, 0, diff + " stored instruction-following prompts changed classification"); ok();
+    console.log("  benchmark neutrality: " + prompts.size + " stored prompts, 0 changed");
+  } else console.log("  (benchmark fixtures not present on this machine — neutrality check skipped; run locally before changing the detector)");
+}
 console.log(`public-lookup: PASS (${n} assertions)`);

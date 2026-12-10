@@ -115,3 +115,22 @@ export async function fetchSeries(id, months, fetchFn = fetch) {
     return parseCsv(await r.text());
   } catch (_e) { return null; }
 }
+
+// v438: the writer sometimes restates the series as its own CSV block and hangs search-result chips on the lead-in line
+// ("The same data as CSV (month-end values):[3][2]"). Those chips cover other date windows than the gateway-fetched table
+// they describe, so they are removed deterministically (live audit 2026-12-10). Only CSV lead-ins / lines that introduce a code fence.
+export function stripSeriesCsvChips(text) {
+  const lines = String(text || "").split("\n");
+  let changed = false;
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i];
+    if (/^\s*\|/.test(l) || /^\s*```/.test(l)) continue;
+    let next = ""; for (let j = i + 1; j < lines.length; j++) { if (lines[j].trim()) { next = lines[j]; break; } }
+    const introducesFence = /:\s*(?:\[\d{1,2}\])*\s*$/.test(l) && /^\s*```/.test(next);
+    if ((/\bCSV\b/i.test(l) || introducesFence) && /\[\d{1,2}\]/.test(l)) {
+      const n = l.replace(/\s*(?:\[\d{1,2}\])+/g, "");
+      if (n !== l) { lines[i] = n; changed = true; }
+    }
+  }
+  return changed ? lines.join("\n") : String(text || "");
+}
