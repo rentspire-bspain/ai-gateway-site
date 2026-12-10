@@ -46,3 +46,31 @@ export function sectionFormatCue(q) {
   const s = String(q || "");
   return /\bsection \d/i.test(s) && /\b(?:mark|label|beginning of each|start of each|each section|every section|sections? (?:with|using|labeled|titled|marked)|your (?:response|answer|reply) (?:must|should)|divide|split|(?:two|three|four|five|six|seven|eight|nine|ten|\d+) sections?)\b/i.test(s);
 }
+
+// v438: SOFT format cues — user-style list/paragraph shapes ("in 5 bullet points", "a numbered list", "in 3 paragraphs") — in an INFORMATIONAL
+// question ("Explain how Section 8 works in 5 bullet points", "Summarize the Fair Housing Act in 3 paragraphs") shape the answer but must not switch
+// off research and citations (audit 2026-12-10: 5 of 12 realistic asks lost all sources). HARD cues (no commas, all lowercase, quotation-mark wrapping,
+// P.S., JSON, asterisks, exact end phrases, "exactly/at least/less than N sentences|words", ...) and writing tasks keep the strict verbatim mode that the
+// instruction-following benchmark needs. Decided in ONE place, tested against the shipped regex and the stored benchmark prompts.
+export const SOFT_FORMAT_RE = /\b(?:bullet points|numbered (?:list|sections)|in (?:\d+|one|two|three|four|five|six) (?:paragraphs?|sentences?|bullets?|bullet points))\b/gi;
+const INFO_START_RE = /^\s*(?:please\s+)?(?:explain|what|who|how|why|when|where|which|summari[sz]e|compare|describe|list|give me|tell me|outline|walk me through|is|are|does|do|can|define)\b/i;
+const WRITE_START_RE = /^\s*(?:please\s+)?(?:write|compose|draft|create|generate|rewrite|rephrase|translate|make|craft|come up with|produce)\b/i;
+export function isInformationalAsk(q) {
+  const s = String(q || "");
+  return INFO_START_RE.test(s) && !WRITE_START_RE.test(s);
+}
+export function stripSoftFormat(q) { return String(q || "").replace(SOFT_FORMAT_RE, " "); }
+
+// The single verbatim-mode decision. strictRe = the gateway's strict-format regex; analystFlag = intent.format_constrained.
+export function isVerbatimFormat(q, strictRe, analystFlag = false, faDelimiterOnly = false) {
+  const s = String(q || "");
+  const hard = strictRe.test(stripSoftFormat(s)) || sectionFormatCue(s);        // a cue that is never "just shape"
+  const anyCue = strictRe.test(s) || sectionFormatCue(s);
+  const softOnly = anyCue && !hard;
+  if (s.length < 3000) {
+    if (hard) return true;                                                          // hard cues always win (a lookup-shaped opening cannot hide "do not use commas")
+    if (softOnly && !isInformationalAsk(s) && !isPublicLookup(s)) return true;   // e.g. "Write a poem with 3 bullet points"
+  }
+  if (analystFlag && !faDelimiterOnly && (hard || !isPublicLookup(s))) return true;   // analyst-only constraints (language, tone ...) stay strict except for bare lookups
+  return false;
+}

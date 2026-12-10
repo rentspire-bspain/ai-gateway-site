@@ -35,6 +35,14 @@ assert.ok(/const seriesDet = !!matchSeries\(/.test(gw) && /toolLoopSkip = "serie
   assert.ok(Math.abs(c2.mean - 5) < 1e-9 && Math.abs(c2.sd - 1) < 1e-9, "mean/sd"); assert.ok(/mean of the 3 points 5\.00/.test(c2.text) && /sample standard deviation 1\.00/.test(c2.text)); ok(); }
 assert.ok(/!\/\\b\(python\|script/.test(fs.readFileSync(new URL("../supabase/functions/gateway-chat/index.ts", import.meta.url), "utf-8"))); ok();   // explicit python asks keep the agent loop
 
+// chips on the writer's own CSV restatement are stripped (v438); table rows and prose elsewhere are untouched
+{ const a = "Trend text [3].\n\nThe same data as CSV (month-end values, percent per year):[3][2]\n\n```csv\nmonth,yield_percent\n2025-01,4.58\n```\n\nThe peak was 5.29% in September [3].";
+  const b = L.stripSeriesCsvChips(a);
+  assert.ok(!/CSV[^\n]*\[\d+\]/.test(b) && /Trend text \[3\]\./.test(b) && /September \[3\]\./.test(b) && /```csv\nmonth,yield_percent/.test(b), "CSV lead-in chips removed, others kept"); ok();
+  assert.strictEqual(L.stripSeriesCsvChips("| Jan 2026 | 4.26 [1] |\n"), "| Jan 2026 | 4.26 [1] |\n"); ok();
+  assert.strictEqual(L.stripSeriesCsvChips("Plain prose with a chip [1]."), "Plain prose with a chip [1]."); ok(); }
+assert.ok(/stripSeriesCsvChips\(finalText\)/.test(gw) && /stripSeriesCsvChips\(String\(finalResponse/.test(gw)); ok();
+
 // context ----------------------------------------------------------------------------
 const ctx = L.buildContext(L.SERIES[0], pts, obs);
 assert.ok(/Do NOT attach \[N\] citation chips/.test(ctx.text), "writer must not mis-cite the series to other-window search results"); ok();   // v430 audit: 24-month table was cited to a 2026-only FRED URL

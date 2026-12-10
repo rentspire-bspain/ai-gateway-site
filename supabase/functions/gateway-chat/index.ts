@@ -1,6 +1,6 @@
 export const GATEWAY_VERSION = 259;
-import { matchSeries, monthlyPoints, buildContext, fetchSeries } from "./series-lane.js";
-import { isPublicLookup, sectionFormatCue, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
+import { matchSeries, monthlyPoints, buildContext, fetchSeries, stripSeriesCsvChips } from "./series-lane.js";
+import { isPublicLookup, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
 import { safeEqual } from "../_shared/call-model-policy.js";
@@ -2453,8 +2453,8 @@ Question: "${userQuery}"`;
       // instruction is a DELIMITER convention, not a content-form constraint: the analyst signal
       // alone can never trigger verbatim mode when the query asks for a final-answer line.
       const faDelimiterOnly = /final\s+answer\s*[:-]/i.test(uqV) || /end your reply with/i.test(uqV);
-      // v437: bare who/what-is lookups are never format-constrained prompts, and "Section 8" / "Section 42" / "Section 504" (the owner's whole housing domain) is a statute name, not a "SECTION 1" format marker (audit 2026-12-08: such asks silently lost research and citations).
-      if ((uqV.length < 3000 && !isPublicLookup(uqV) && (strictFormat.test(uqV) || sectionFormatCue(uqV))) || (intent.format_constrained === true && !faDelimiterOnly && !isPublicLookup(uqV))) {
+      // v437/v438: bare who/what-is lookups and soft list shapes in informational questions are never format-constrained prompts, and "Section 8" / "Section 42" / "Section 504" (the owner's whole housing domain) is a statute name, not a "SECTION 1" format marker (audit 2026-12-08: such asks silently lost research and citations).
+      if (isVerbatimFormat(uqV, strictFormat, intent.format_constrained === true, faDelimiterOnly)) {   // v438: one tested decision (public-lookup.js)
         verbatimMode = true;
         intent.needs_search = false;
         intent.needs_images = false;
@@ -4691,6 +4691,13 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                   }
                 } catch (_e) { /* fail open */ }
               }
+              // v438: chips on the writer's own CSV restatement of a gateway-fetched series are removed (revision event).
+              if (seriesLookupRL) {
+                try {
+                  const stc = stripSeriesCsvChips(finalText);
+                  if (stc !== finalText) { controller.enqueue(enc.encode(`data: ${JSON.stringify({ revision: stc })}\n\n`)); finalText = stc; }
+                } catch (_e) { /* fail open */ }
+              }
               if (streamPass2Ok) {
                 try {
                   const answer = acc.trim();
@@ -5443,6 +5450,10 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const rw = await publicLookupRewrite(String(finalResponse.choices[0].message.content));
         if (rw) { finalResponse.choices[0].message.content = unwindDoubleEncodedUrls(rw); fallbackReason = fallbackReason || "public_lookup_guard"; (finalResponse as any).x_public_lookup_guard = { applied: true }; }
       } catch (_e) { /* fail open */ }
+    }
+    // v438: same CSV-lead-in chip removal for non-stream answers of a gateway-fetched series.
+    if (seriesLookupRL && finalResponse?.choices?.[0]?.message?.content) {
+      try { const stc = stripSeriesCsvChips(String(finalResponse.choices[0].message.content)); if (stc !== finalResponse.choices[0].message.content) finalResponse.choices[0].message.content = stc; } catch (_e) { /* fail open */ }
     }
     // v95 I7 WRITER PASS-2 (non-streaming): one cheap re-read of the near-final draft. Runs before follow-ups and before
     // NUMBERED CITATIONS so the checker still sees bare [N] markers. Only calls a model when preflight finds an issue.
