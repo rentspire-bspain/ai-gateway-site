@@ -5137,3 +5137,16 @@ Dismissed as false positives (checked, not defects): an img tag inside a code co
 - Break suite 86 of 86, deploy smoke pass, brand-leak scan 0 leaks, unit tests: public-lookup 44, series-lane 22, answer-tables 27. Temporary test memories deleted (0 remain).
 
 **Honest limits.** One answer in the first sweep ("tell me about Redondo Beach") was flagged for wording that looked like a history reference; I did not capture the text and it did not recur in three reruns or the final sweep, so it is unexplained rather than fixed. The other strict-format phrases ("bullet points", "numbered list", "N sections", "quotation marks") can still switch an ordinary research question into verbatim mode when they appear in it; they were left alone because they are benchmark-sensitive and need a measured round before changing. Names that are genuinely ambiguous still get a clarifying question after the sourced answer. Signed-in-only screens, screen readers, Safari and Firefox remain unverified.
+
+## Addendum 129 — VERIFY LOOP ON STORED-HISTORY ACCOUNTS: RESEARCH LOST ON LIST-SHAPED ASKS, CSV LINE CHIPS (2026-12-10, v438/v439)
+
+**What was run.** The 24-month 10-year Treasury ask was re-run on the live site (24 FRED points; Dec 2026 now 4.92, previously 5.01 because FRED published a newer observation; the other 23 values are unchanged; low 3.97 Feb 2026, high 5.29 Sep 2026; CSV has a header plus 24 rows, downloaded through the real Download CSV button). The Addendum 128 summary was posted to Slack #general. A verify loop then ran on a test account with six stored memory items (now deleted; count of test rows is 0).
+
+**Defects found and fixed.**
+1. Five of 12 realistic research asks phrased with "numbered list", "bullet points" or "in 3 paragraphs" lost all research and citations because the strict-format (verbatim) switch treated them as hard format constraints. Fixed in v438: list shapes are soft cues on informational asks.
+2. Series answers showed search-result chips ([3][2]) on the writer's own CSV restatement line. Fixed in v438 (chip strip, stream and non-stream). Live: 0 chips remaining.
+3. The v438 re-sweep exposed a regression: "What are the 4 sections of a typical commercial lease" lost research because a bare count noun was a hard cue. Fixed in v439: count nouns without constraint wording are soft.
+
+**Evidence after v439 deploy (gates and 10-model matrix all passed).** Format sweep: only the two hard-cue asks ("exactly 3 sentences", "less than 100 words") stay no-research. History-account sweep, 30 who/what asks: 0 flagged. General sweep, 30 asks: 0 zero-citation. Break suite 86/86. Deploy smoke PASS. Brand leak 0 across 8 surfaces. Unit tests: public-lookup 62, series-lane 26, answer-tables 27. Benchmark neutrality: 100 of 100 stored IFEval prompts unchanged.
+
+**Honest limits.** Hard cues (exactly N sentences, less than N words, no commas, all lowercase) on informational asks still go verbatim with no research, by design, because they are benchmark-sensitive. "What is Mense" shows an "In your context" memory line next to the sourced answer; this is intended. Chip stripping covers only the CSV lead-in line. Asks with fewer than 4 series points fall back to normal research with no chart. Signed-in-only screens, screen readers, Safari and Firefox remain unverified. Owner-gated items are unchanged.
