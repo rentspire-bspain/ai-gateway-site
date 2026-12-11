@@ -271,7 +271,18 @@ export function needsComputation(query: string, intent?: { needs_data?: boolean;
   // or code asks force python-first. intent.needs_data alone is a data LOOKUP ("current mortgage
   // rate") — those must keep the v121 research-sufficient fast path; forcing the tool loop +
   // sandbox on lookups cost 30-50s of first-token latency (self-improvement cycle 2026-11-10).
-  return !!(intent?.needs_code || MATH_INTENT.test(String(query || "")));
+  return !!(intent?.needs_code || (MATH_INTENT.test(String(query || "")) && hasComputationInputs(String(query || ""))));
+}
+// v440 (2026-12-10, verify loop): a research/lookup question that merely contains a finance word ("per unit",
+// "cap rate", "NOI", "median") has no inputs to compute. Forcing the platform Python lane on it made the model
+// INVENT inputs (a $200/sq ft base, 4.5% escalation) and present the result as a "cross-check". Computation is
+// forced only when the request carries its own numbers (a digit other than a bare 19xx/20xx year) or names an
+// explicit computation verb. Questions that need computing but give no numbers fall to the normal research path.
+const COMPUTE_VERB = /\b(calculate|compute|computation|amortiz\w*|npv|irr|cagr|regression|correlat\w*|standard deviation|std dev|variance|monte carlo|simulat\w*|chart|plot|graph|histogram|csv|dataset|sort by|rank(ing)? by|table of)\b/i;
+export function hasComputationInputs(query: string): boolean {
+  const q = String(query || "");
+  if (COMPUTE_VERB.test(q) || /\$[^$]+\$|\\begin\{|\\\(|\[asy\]/.test(q)) return true;   // LaTeX / table / diagram problems carry their own data
+  return /\d/.test(q.replace(/\b(19|20)\d\d\b/g, " "));
 }
 
 export function shouldRunToolLoop(opts: { complexity?: string; model: string; stream?: boolean; query: string; intent: { needs_search?: boolean; needs_data?: boolean }; clientOptOut?: boolean; perplexityUsed?: boolean; researchSources?: number }): { run: boolean; reason?: string } {

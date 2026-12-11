@@ -346,7 +346,7 @@ function buildMemberProfile(p: any): string {
   if (about) lines.push(`ABOUT THE MEMBER: ${about}`);
   if (toneLine) lines.push(`TONE: ${toneLine}`);
   if (instructions) lines.push(`STANDING INSTRUCTIONS: ${instructions}`);
-  if (memory.length) lines.push(`MEMORY (facts the member has asked you to remember; apply where relevant, never recite unprompted):\n${memory.map((m: string) => `- ${m}`).join("\n")}`);
+  if (memory.length) lines.push(`MEMORY (facts the member has asked you to remember; apply where relevant, never recite unprompted):\n${memory.map((m: string) => `- ${m}`).join("\n")}\nMEMORY USE RULES (v440): use a memory only when the question is directly about that subject or the answer would be wrong or clearly worse without it. For general, factual, news, market, definitional or how-to questions, answer exactly as you would for anyone: do not tie the answer back to the member's properties, portfolio, litigation, finances or projects, and do not add a "what it means for you" section unless asked. Never invent figures, rates, timelines or advice about the member's own holdings; when a link to their situation is clearly useful, one short sentence at most.`);
   return lines.length ? `=== MEMBER PROFILE ===\n${lines.join("\n")}\n=== END MEMBER PROFILE ===\n\n` : "";
 }
 
@@ -4222,7 +4222,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           headers: { "Content-Type": "application/json", ...(CM_TOKEN ? { Authorization: `Bearer ${CM_TOKEN}`, "x-gateway-token": CM_TOKEN } : {}) }, // v349: outbound call-model token
           body: JSON.stringify({
             messages: [
-              { role: "system", content: "You translate a computation request into ONE Python 3 script. Output ONLY a single fenced ```python code block and nothing else - no prose, no explanation before or after. The script must: put every input from the request as a clearly-named variable at the top, compute every number the request asks about, and print() every intermediate and final result with clear labels." },
+              { role: "system", content: "You translate a computation request into ONE Python 3 script. Output ONLY a single fenced ```python code block and nothing else - no prose, no explanation before or after. The script must: put every input from the request as a clearly-named variable at the top, compute every number the request asks about, and print() every intermediate and final result with clear labels. Use ONLY numbers that appear in the request; NEVER invent an assumption, rate, price or base value. If the request does not supply the inputs the computation needs, output only ```python\n# NO INPUTS\n```." },
               { role: "user", content: String(userQuery).slice(0, 4000) },
             ],
             purpose, model: "deepseek/deepseek-v4.1-flash-1017", max_tokens: 2000
@@ -4232,10 +4232,10 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         const gen: any = await res.json();
         const genText = String(gen?.choices?.[0]?.message?.content || "");
         const m = genText.match(/```(?:python)?\s*([\s\S]*?)```/);
-        if (m && m[1].trim()) {
+        if (m && m[1].trim() && !/#\s*NO INPUTS/i.test(m[1])) {
           const out = JSON.parse(await toolRunPythonForFallback({ code: m[1] }, toolCtx));
           if (out && out.error === undefined && (out.stdout || out.ok)) {
-            const ev = "=== PLATFORM-EXECUTED PYTHON (the computation was actually run in the sandbox) ===\nScript:\n" + m[1].slice(0, 1500) + "\n--- sandbox output ---\n" + String(out.stdout || out.stderr || "").slice(0, 1500) + "\nQuote these EXECUTED results verbatim in your answer; do not re-derive the arithmetic by hand.";
+            const ev = "=== PLATFORM-EXECUTED PYTHON (the computation was actually run in the sandbox) ===\nScript:\n" + m[1].slice(0, 1500) + "\n--- sandbox output ---\n" + String(out.stdout || out.stderr || "").slice(0, 1500) + "\nQuote these EXECUTED results verbatim in your answer; do not re-derive the arithmetic by hand. If the script contains an input the user did not state and no cited source supports, do not present its result as evidence or as a cross-check.";
             capped.splice(1, 0, { role: "system", content: ev });
             progress?.endAgent("py-verify", "Computation executed in sandbox", {});
           } else {
