@@ -1,6 +1,6 @@
 export const GATEWAY_VERSION = 259;
 import { matchSeries, monthlyPoints, buildContext, fetchSeries, stripSeriesCsvChips } from "./series-lane.js";
-import { isPublicLookup, isCompareShape, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
+import { isPublicLookup, isCompareShape, followUpAnchor, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
 import { safeEqual } from "../_shared/call-model-policy.js";
@@ -2658,7 +2658,7 @@ Question: "${userQuery}"`;
     const CONTEXT_REFERENCE = /\b(these|those|all of these|all these|the remaining|remaining)\s+(items?|tasks?|issues?|points?|gaps?)\b|\b(the|that|this)\s+(list|doc|document|checklist)\b|\b(keep|continue|finish)\s+(closing|going|fixing)\b|\bclose\s+the\s+remaining\b|\ball of these\b/i.test(String(userQuery));
     const priorUserCtx = priorUserMsgs.slice(-3, -1).map((mm: any) => String(mm?.content || "").slice(0, 160)).join(" ");
     const isBareFollowUp = userQuery.length < 70 || isStatusCheck || CONTEXT_REFERENCE || /^(what|how) about|and (what|why|how)|why (is|did|do)|so (what|why)|more on/i.test(userQuery.trim());
-    const researchQuery0 = condenseSearchQuery(sanitizeSearchQuery(isBareFollowUp && priorUserMsg ? `${CONTEXT_REFERENCE && priorUserCtx ? priorUserCtx : priorUserMsg} ${userQuery}` : String(userQuery)) || String(userQuery), 400); // v92 I5: no backtick / %60 artifacts in search chips
+    const researchQuery0 = condenseSearchQuery(sanitizeSearchQuery(isBareFollowUp && priorUserMsg ? `${CONTEXT_REFERENCE && priorUserCtx ? priorUserCtx : (followUpAnchor(priorUserMsgs.map((mm: any) => String(mm?.content || ""))) || priorUserMsg)} ${userQuery}` : String(userQuery)) || String(userQuery), 400); // v92 I5: no backtick / %60 artifacts in search chips
     // cycle 2 gap 1: each unfamiliar acronym is searched as an exact quoted term ("SLOHTF" loans), with a hint to look up what it refers to.
     const researchQuery = unknownAcronyms.length ? (quoteAcronyms(researchQuery0, unknownAcronyms) + acronymSearchHint(unknownAcronyms)).slice(0, 460) : researchQuery0;
     const sourceSel = parseSourcesFilter(sources_filter);

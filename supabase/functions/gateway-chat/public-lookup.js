@@ -37,6 +37,26 @@ export function isCompareShape(q) {
   return COMPARE_RE.test(s);
 }
 
+
+// v442 (verify loop 2026-12-10, multi-turn): a follow-up was searched as "<previous user message> <this message>". When the previous
+// message was itself a pronoun follow-up ("How long has he been in that role?") the topic (Airbnb) lived two turns back, so
+// "What is the company's market cap?" was searched without it and returned another company (HubSpot). 6 of 6 runs failed.
+// The anchor is the nearest earlier user message that names its own subject.
+const ANAPHORA_RE = /\b(?:he|she|it|its|they|them|their|theirs|his|hers|him|her|that|this|those|these|there|the (?:company|firm|team|group|city|state|country|person|one|ones|former|latter|same))\b/i;
+export function selfContained(msg) {
+  const t = String(msg || "").trim();
+  if (t.length < 8) return false;
+  const words = t.split(/\s+/);
+  const proper = words.slice(1).some((w) => /^[A-Z][A-Za-z.&'-]{1,}/.test(w.replace(/^[("'\u201c]+/, "")) && !/^(?:I|I'm|I'll|I've|I'd|A|An|The|And|But|Or|If|Is|Are|What|Who|How|Why|When|Where|Which)$/.test(w.replace(/[^A-Za-z']/g, "")));
+  if (proper) return true;
+  return !ANAPHORA_RE.test(t) && words.length >= 4;
+}
+export function followUpAnchor(userMsgs) {
+  const prior = (Array.isArray(userMsgs) ? userMsgs : []).slice(0, -1).map((m) => String(m || ""));
+  for (let i = prior.length - 1; i >= 0; i--) if (selfContained(prior[i])) return prior[i].slice(0, 160);
+  return prior.length ? prior[prior.length - 1].slice(0, 160) : "";
+}
+
 // an answer that reports "nothing in your history" as THE answer (the defect text)
 const NO_RECORD_RE = /\b(?:no hits|no results|no matches|nothing)\b[^.\n]{0,80}\b(?:imported|your (?:saved |stored )?(?:threads?|memories|history|context|conversations?))\b|\bI (?:don'?t|do not) have (?:a |any )?(?:record|information|details)\b[^.\n]{0,60}\b(?:in your|of anyone|about anyone)|\bno record of\b[^.\n]{0,60}\b(?:in your|your)\b|\bnot (?:in|appear in) your (?:imported|saved|memories|history)|\bthat search returned no\b/i;
 
