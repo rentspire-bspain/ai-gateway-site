@@ -1,6 +1,6 @@
 export const GATEWAY_VERSION = 259;
 import { matchSeries, monthlyPoints, buildContext, fetchSeries, stripSeriesCsvChips } from "./series-lane.js";
-import { isPublicLookup, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
+import { isPublicLookup, isCompareShape, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
 import { safeEqual } from "../_shared/call-model-policy.js";
@@ -2625,7 +2625,7 @@ Question: "${userQuery}"`;
     if (pureCodeRequest) { intent.intent = "code"; intent.needs_search = false; if (intent.complexity === "complex" || intent.complexity === "extreme") intent.complexity = "medium"; }
     const researchWorthyEff = researchWorthy && !pureCodeRequest;
     // v436: a who/what-is lookup is ALWAYS retrieved and cited (audit 2026-12-08: "what is HUD Section 8" / "tell me about Dominium" were answered from memory, zero sources).
-    let needsRetrieval = verbatimMode ? false : ((((intent.needs_search || timeSensitive || researchWorthyEff) || isPublicLookup(String(userQuery))) && !personalAdvice) || !!imageAttach);
+    let needsRetrieval = verbatimMode ? false : ((((intent.needs_search || timeSensitive || researchWorthyEff) || isPublicLookup(String(userQuery)) || isCompareShape(String(userQuery))) && !personalAdvice) || !!imageAttach);
     // v88: visible reason retrieval was skipped / degraded (surfaced in x_research + phases)
     let researchLane = "none";   // perplexity | free | none
     let zeroResultDiscard = false; // v98

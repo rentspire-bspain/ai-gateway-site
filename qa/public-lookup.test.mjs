@@ -17,6 +17,9 @@ for (const q of ["what is HUD Section 8", "tell me about Dominium", "what is a 1
 // "Section 8" is a statute, not a format marker (v437) — but the real IFEval instruction still is one
 for (const q of ["what is HUD Section 8", "explain Section 42 tax credits and how they work", "how does Section 504 apply to landlords", "what changed in Section 8 voucher rules this year"]) { assert.strictEqual(P.sectionFormatCue(q), false, q); ok(); }
 for (const q of ["Your response must have 3 sections. Mark the beginning of each section with Section X, such as: Section 1", "Write a casual summary of the U.S. maternity leave policy with two sections (Section 1 and Section 2) and at least 25 sentences", "Write a poem. Divide your answer into parts, each section labeled SECTION 1, SECTION 2"]) { assert.strictEqual(P.sectionFormatCue(q), true, q); ok(); }
+// comparison asks are research-grade by shape (v441): the analyst model skipped search on one of fifteen identical asks
+for (const q of ["Give me a numbered list of the main differences between LIHTC and Section 8", "Explain the difference between a REIT and a real estate syndication", "Compare Zillow and Redfin for multifamily listings", "pros and cons of electric cars", "LIHTC versus Section 8 for small landlords"]) { assert.strictEqual(P.isCompareShape(q), true, q); ok(); }
+for (const q of ["What is the positive difference between 5 and 7?", "Compare 2+2 and 3+1", "compare my imported threads about Mense", "compare the files I uploaded", "hi", "Write a poem about the sea", "What is the capital of France?", "Find the difference between $x^2$ and $y$"]) { assert.strictEqual(P.isCompareShape(q), false, q); ok(); }
 // the exact defect text and its siblings
 const defect = "That search returned no hits in your imported threads or memories, so the honest answer is: I don't have a record of anyone named Aaron Fuller in your context.";
 assert.ok(P.isNoRecordRefusal(defect)); ok();
@@ -35,7 +38,7 @@ assert.ok(/from "\.\/public-lookup\.js"/.test(gw) && /const publicLookup = isPub
 assert.ok((gw.match(/publicLookupRewrite\(/g) || []).length >= 2, "rewrite must be wired into stream and non-stream paths"); ok();
 assert.ok(/PUBLIC_LOOKUP_RULE/.test(gw)); ok();
 assert.ok(!gw.includes('|SECTION \\d|') && gw.includes('isVerbatimFormat(uqV, strictFormat, intent.format_constrained === true, faDelimiterOnly)'), 'verbatim mode must not fire on bare lookups or statute names'); ok();
-assert.ok(/\|\| isPublicLookup\(String\(userQuery\)\)\) && !personalAdvice/.test(gw), "public lookups must force retrieval"); ok();
+assert.ok(/\|\| isPublicLookup\(String\(userQuery\)\) \|\| isCompareShape\(String\(userQuery\)\)\) && !personalAdvice/.test(gw), "public lookups and comparison asks must force retrieval"); ok();
 const tl = fs.readFileSync(new URL("../supabase/functions/gateway-chat/tool-loop.ts", import.meta.url), "utf-8");
 assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl), "tool guidance must scope the imported-history mandate"); ok();
 
@@ -64,6 +67,9 @@ assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl
     const oldRe = new RegExp(strictRe.source.replace("section spliter|", "section spliter|SECTION \\d|"), "i");
     let diff = 0; for (const p of prompts) if ((p.length < 3000 && oldRe.test(p)) !== P.isVerbatimFormat(p, strictRe, false, false)) diff++;
     assert.strictEqual(diff, 0, diff + " stored instruction-following prompts changed classification"); ok();
+    // v441: a comparison-shaped instruction-following prompt must already be verbatim (the verbatim decision outranks forced retrieval)
+    const leak = [...prompts].filter((p) => P.isCompareShape(p) && !P.isVerbatimFormat(p, strictRe, false, false));
+    assert.strictEqual(leak.length, 0, leak.length + " stored instruction-following prompts would newly retrieve: " + (leak[0] || "").slice(0, 80)); ok();
     console.log("  benchmark neutrality: " + prompts.size + " stored prompts, 0 changed");
   } else console.log("  (benchmark fixtures not present on this machine — neutrality check skipped; run locally before changing the detector)");
 }

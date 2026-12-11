@@ -23,6 +23,20 @@ export function isPublicLookup(q) {
   return true;
 }
 
+// v441 (verify loop 2026-12-10): the intent analyst is a model call and answered "Give me a numbered list of the main differences
+// between LIHTC and Section 8" with no search and zero sources about 1 time in 15. A comparison ask is research-grade by shape; the
+// decision is made in code. Excluded: arithmetic / LaTeX / number-heavy asks (benchmark math, "the difference between 5 and 7"; "Section 8" is fine)
+// and anything that refers to the member's own material.
+const COMPARE_RE = /\b(?:differences?\s+(?:between|among)|distinctions?\s+between|compare|comparison\s+(?:of|between)|compared\s+(?:to|with)|versus|vs\.?|pros\s+and\s+cons|advantages\s+and\s+disadvantages|similarities\s+and\s+differences)\b/i;
+export function isCompareShape(q) {
+  const s = String(q || "").trim();
+  if (s.length < 12 || s.length > 200 || (s.match(/[.?!](?:\s|$)/g) || []).length > 1) return false;   // one short question, not a multi-step task
+  if (/\d\s*[-+*\/^×÷=]\s*\d|\bbetween\s+\$?\d|\$|\\\(|\\begin\{|\d(?:\.\d+)?\s*(?:%|percent\b)/i.test(s) || (s.match(/\b\d+(?:\.\d+)?\b/g) || []).length > 2) return false;
+  if (/\b(?:my|mine|our|ours|imported|history|threads?|memor(?:y|ies)|uploaded|conversations?|emails?|inbox|calendar|documents?|files?|attached|attachment)\b/i.test(s)) return false;
+  if (/\b(?:your (?:answer|response|reply|output)|you (?:must|should not|shouldn't)|must (?:contain|include|have|end|start)|poem|story|song|haiku|limerick|lyrics|riddle|joke|rap|essay|letter)\b/i.test(s)) return false;   // creative or constraint-bearing asks are not research asks
+  return COMPARE_RE.test(s);
+}
+
 // an answer that reports "nothing in your history" as THE answer (the defect text)
 const NO_RECORD_RE = /\b(?:no hits|no results|no matches|nothing)\b[^.\n]{0,80}\b(?:imported|your (?:saved |stored )?(?:threads?|memories|history|context|conversations?))\b|\bI (?:don'?t|do not) have (?:a |any )?(?:record|information|details)\b[^.\n]{0,60}\b(?:in your|of anyone|about anyone)|\bno record of\b[^.\n]{0,60}\b(?:in your|your)\b|\bnot (?:in|appear in) your (?:imported|saved|memories|history)|\bthat search returned no\b/i;
 
