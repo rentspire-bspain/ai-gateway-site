@@ -48,6 +48,8 @@ jobs:
         run: node qa/series-lane.test.mjs
       - name: Public-lookup guard tests (who/what-is asks never answered from imported history)
         run: node qa/public-lookup.test.mjs
+      - name: Compute-gate and memory-rule tests (lookups never force invented-input Python)
+        run: node qa/compute-gate.test.mjs
       - name: Node module syntax gate (all modules parse)
         run: |
           fails=0
