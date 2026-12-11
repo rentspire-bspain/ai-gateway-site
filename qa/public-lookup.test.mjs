@@ -20,6 +20,15 @@ for (const q of ["Your response must have 3 sections. Mark the beginning of each
 // comparison asks are research-grade by shape (v441): the analyst model skipped search on one of fifteen identical asks
 for (const q of ["Give me a numbered list of the main differences between LIHTC and Section 8", "Explain the difference between a REIT and a real estate syndication", "Compare Zillow and Redfin for multifamily listings", "pros and cons of electric cars", "LIHTC versus Section 8 for small landlords"]) { assert.strictEqual(P.isCompareShape(q), true, q); ok(); }
 for (const q of ["What is the positive difference between 5 and 7?", "Compare 2+2 and 3+1", "compare my imported threads about Mense", "compare the files I uploaded", "hi", "Write a poem about the sea", "What is the capital of France?", "Find the difference between $x^2$ and $y$"]) { assert.strictEqual(P.isCompareShape(q), false, q); ok(); }
+// multi-turn follow-ups are anchored to the nearest message that names its own subject (v442)
+assert.strictEqual(P.followUpAnchor(["Who is the CEO of Airbnb?", "How long has he been in that role?", "What is the company's market cap?"]), "Who is the CEO of Airbnb?"); ok();
+assert.strictEqual(P.followUpAnchor(["What is LIHTC?", "How is the 9 percent credit different from the 4 percent credit?", "Which one is better for a 100-unit rehab?"]), "How is the 9 percent credit different from the 4 percent credit?"); ok();
+assert.strictEqual(P.followUpAnchor(["What is the capital of Australia?", "What is its population?", "Compare it to Sydney"]), "What is the capital of Australia?"); ok();
+assert.strictEqual(P.followUpAnchor(["Tell me about Dominium", "Where are they headquartered?", "What was their most recent deal?"]), "Tell me about Dominium"); ok();
+assert.strictEqual(P.followUpAnchor(["What is the current federal funds rate range?", "why?"]), "What is the current federal funds rate range?"); ok();
+assert.strictEqual(P.followUpAnchor(["only message"]), ""); ok();
+assert.strictEqual(P.followUpAnchor(["hello there friend", "ok"]), "hello there friend"); ok();
+assert.ok(/followUpAnchor\(priorUserMsgs\.map/.test(gw), "follow-up research queries must use the anchor"); ok();
 // the exact defect text and its siblings
 const defect = "That search returned no hits in your imported threads or memories, so the honest answer is: I don't have a record of anyone named Aaron Fuller in your context.";
 assert.ok(P.isNoRecordRefusal(defect)); ok();
