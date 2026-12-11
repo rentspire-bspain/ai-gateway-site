@@ -28,7 +28,6 @@ assert.strictEqual(P.followUpAnchor(["Tell me about Dominium", "Where are they h
 assert.strictEqual(P.followUpAnchor(["What is the current federal funds rate range?", "why?"]), "What is the current federal funds rate range?"); ok();
 assert.strictEqual(P.followUpAnchor(["only message"]), ""); ok();
 assert.strictEqual(P.followUpAnchor(["hello there friend", "ok"]), "hello there friend"); ok();
-assert.ok(/followUpAnchor\(priorUserMsgs\.map/.test(gw), "follow-up research queries must use the anchor"); ok();
 // the exact defect text and its siblings
 const defect = "That search returned no hits in your imported threads or memories, so the honest answer is: I don't have a record of anyone named Aaron Fuller in your context.";
 assert.ok(P.isNoRecordRefusal(defect)); ok();
@@ -48,6 +47,7 @@ assert.ok((gw.match(/publicLookupRewrite\(/g) || []).length >= 2, "rewrite must 
 assert.ok(/PUBLIC_LOOKUP_RULE/.test(gw)); ok();
 assert.ok(!gw.includes('|SECTION \\d|') && gw.includes('isVerbatimFormat(uqV, strictFormat, intent.format_constrained === true, faDelimiterOnly)'), 'verbatim mode must not fire on bare lookups or statute names'); ok();
 assert.ok(/\|\| isPublicLookup\(String\(userQuery\)\) \|\| isCompareShape\(String\(userQuery\)\)\) && !personalAdvice/.test(gw), "public lookups and comparison asks must force retrieval"); ok();
+assert.ok(/followUpAnchor\(priorUserMsgs\.map/.test(gw), "follow-up research queries must use the anchor"); ok();
 const tl = fs.readFileSync(new URL("../supabase/functions/gateway-chat/tool-loop.ts", import.meta.url), "utf-8");
 assert.ok(/who\/what-is question about a named person[^`]*PUBLIC lookup/.test(tl), "tool guidance must scope the imported-history mandate"); ok();
 
