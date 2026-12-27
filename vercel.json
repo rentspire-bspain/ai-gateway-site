@@ -47,6 +47,16 @@
       "continue": true
     },
     {
+      "src": "/(terms|privacy|docs|help|status|refund|features|compare|changelog|trust|support|quickstart|billing-guide|verify|pricing)\\.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "(www\\.)?boundview\\.com"
+        }
+      ],
+      "dest": "/api/bv-render?page=$1"
+    },
+    {
       "src": "/",
       "dest": "/api/bv-render"
     },
