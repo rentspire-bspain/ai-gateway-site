@@ -1,7 +1,7 @@
 /* ============ SETTINGS EXTENSION: Account pane (E20, v230) ============
    Perplexity /account parity: profile (name, email), change password,
    sign out everywhere, and the real delete-account flow (edge function
-   `account-controls`, service-side deletion of auth user + rows).
+   `account-controls`: files removed, then public.account_erase).
    Registers into SettingsUI via window.SettingsUI.registerPane(). */
 (function () {
   "use strict";
@@ -151,7 +151,7 @@
 
     // ---------- Danger zone: delete account ----------
     pane.appendChild(el("h3", "stg-pane-title", "Danger zone"));
-    pane.appendChild(el("p", "stg-pane-sub", "Permanently delete your account and all data. This cannot be undone."));
+    pane.appendChild(el("p", "stg-pane-sub", "Deletes your account and erases your conversations, files and profile. Usage and pay reports are kept with your name, email and account ID removed; they are not guaranteed anonymous. This cannot be undone."));
     var delIn = input("Type DELETE to confirm");
     var delBtn = btn("Delete my account", "danger");
     var delMsg = el("div", "stg-desc", "");
@@ -167,7 +167,7 @@
     }).catch(function () {});
     delBtn.addEventListener("click", function () {
       if (delIn.value.trim() !== "DELETE") { msg(delMsg, "Type DELETE to confirm.", false); return; }
-      var typed = prompt('Type DELETE to permanently delete your account and all data.');
+      var typed = prompt('Type DELETE to permanently delete your account.');
   if (typed !== 'DELETE') return;
       delBtn.disabled = true;
       msg(delMsg, "Deleting…", true);

@@ -132,10 +132,10 @@ async function exportUser(uid) {
   a.download = "gdpr-export-" + uid.slice(0, 8) + ".json"; a.click();
 }
 async function deleteUser(uid) {
-  if (!confirm("GDPR DELETE — this permanently removes ALL data for this user (threads, messages, memories, credits, events) and anonymizes the account. Continue?")) return;
+  if (!confirm("GDPR DELETE — this erases the account, conversations, files, memories and credits. Usage and pay reports are kept without identity. Continue?")) return;
   if (!confirm("This cannot be undone. Type-to-confirm: press OK only if certain.")) return;
   const { st, d } = await adminAction({ action: "delete_user", user: uid });
-  alert(st === 200 && d.ok ? "User deleted and anonymized (audit-logged)." : "Failed: " + JSON.stringify(d).slice(0, 120));
+  alert(st === 200 && d.ok ? "User deleted (audit-logged)." : "Failed: " + JSON.stringify(d).slice(0, 120));
   goUsers();
 }
 async function toggleFlag(k, v) {

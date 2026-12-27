@@ -220,7 +220,7 @@
     "Your profile and sign-in credentials for ai.spaincos.com.": "Tu perfil y credenciales de acceso para ai.spaincos.com.",
     "Changing your email sends a confirmation to both the old and new address. The change applies once you confirm.": "Al cambiar tu correo se envía una confirmación a la dirección anterior y a la nueva. El cambio se aplica cuando confirmes.",
     "Pick a strong password you don't use anywhere else.": "Elige una contraseña segura que no uses en ningún otro sitio.",
-    "Permanently delete your account and all data. This cannot be undone.": "Elimina de forma permanente tu cuenta y todos tus datos. No se puede deshacer.",
+    "Deletes your account and erases your conversations, files and profile. Usage and pay reports are kept with your name, email and account ID removed; they are not guaranteed anonymous. This cannot be undone.": "Elimina tu cuenta y borra tus conversaciones, archivos y perfil. Los registros de uso y de pagos se conservan sin tu nombre, correo ni identificador de cuenta; no se garantiza que sean anónimos. No se puede deshacer.",
     "Every lane in the composer, grouped by what it is best at. Free lanes cost nothing; the rest draw on your plan.": "Cada carril del compositor, agrupado según su mejor uso. Los carriles gratuitos no cuestan nada; el resto consume tu plan.",
     "Members, roles, and the sign-in allowlist for this site.": "Miembros, roles y la lista de acceso permitido de este sitio.",
     "Invite teammates and manage roles. Only owners/admins can make changes — the server enforces it.": "Invita a compañeros y administra roles. Solo propietarios y administradores pueden hacer cambios — el servidor lo impone.",
@@ -279,7 +279,7 @@
   };
 
   var ES12 = {"Change email":"Cambiar correo","New email address":"Nuevo correo electrónico",
-"Permanently delete your account and all data. This cannot be undone.":"Elimina tu cuenta y todos los datos de forma permanente. No se puede deshacer.",
+"Deletes your account and erases your conversations, files and profile. Usage and pay reports are kept with your name, email and account ID removed; they are not guaranteed anonymous. This cannot be undone.": "Elimina tu cuenta y borra tus conversaciones, archivos y perfil. Los registros de uso y de pagos se conservan sin tu nombre, correo ni identificador de cuenta; no se garantiza que sean anónimos. No se puede deshacer.",
 "Really delete your account and all data forever?":"¿Eliminar tu cuenta y todos los datos para siempre?",
 "Enter a valid email address.":"Introduce un correo válido.","That is already your email.":"Ese ya es tu correo.",
 "Native notifications":"Notificaciones nativas",
