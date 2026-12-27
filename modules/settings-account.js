@@ -172,8 +172,8 @@
       delBtn.disabled = true;
       msg(delMsg, "Deleting…", true);
       api({ action: "delete_account", confirm: "DELETE" }).then(function () {
-        try { client.auth.signOut(); } catch (e) {}
-        location.href = "/";
+        if (window.AuthGuard && window.AuthGuard.forget) return window.AuthGuard.forget();
+        return client.auth.signOut({ scope: "local" }).then(function () { location.replace("/"); });
       }).catch(function (e) {
         msg(delMsg, String(e.message || e).slice(0, 160), false);
         delBtn.disabled = false;
