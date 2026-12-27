@@ -5166,3 +5166,28 @@ Dismissed as false positives (checked, not defects): an img tag inside a code co
 **Verification after final deploy.** Format sweep: only the two hard-limit asks stay no-research by design. History-account sweep 0 of 30 flagged; general sweep 0 of 30 zero-citation; break suite 86 of 86; deploy smoke pass; brand leak 0; six three-turn chains all researched and correct; unit tests: public-lookup 84, compute-gate 15, series-lane 26, answer-tables 27. Test memory rows deleted (0 remain).
 
 **Honest limits (nothing here is a benchmark claim).** No full benchmark round was run for v440 to v442; each change is offline-checked for false fires on the stored prompts and affects only lookup computation, comparison asks, multi-turn follow-ups or memory personalization, so under the Benchmark Gospel they are unmeasured fixes, not measured improvements. Still open: (a) one LIHTC answer had a wrong derived figure (3-person 60% limit $49,980; the stated rule, 1.2 times $41,600, gives $49,920) because the writer did the multiplication by hand; (b) answer depth varies a lot between identical runs (the Richland LIHTC answer ranged from about 1,300 to 3,400 characters); (c) one answer left stray " ." where an unsupported citation was removed; (d) the Sources list keeps original numbers, so it can read 1, 3, 7; (e) lookups about the owner's own matters (for example Hayes v. Providence Park) cannot be tested without the owner's stored data and answer from the public web only on the test account; (f) the question that triggered the owner message was not identified. Signed-in-only screens, screen readers, Safari and Firefox remain unverified. Owner-gated items unchanged.
+
+## Addendum 131 — LAUNCH READINESS AUDIT (2026-12-27, build v435)
+
+**Owner request (2026-12-27): "ok let's get this ready for launch - what all is left".**
+
+**Live results.** Break suite 86 of 86; deploy smoke pass; brand leak 0 across 8 surfaces; 10-model matrix pass; 25-prompt parity replay 99.1% WTD (automatic structure, length and figure checks, not a correctness grade); pre-launch suite 39 of 42 before fixes (model lanes, replay harness crash, admin Fleet QA tab).
+
+**Fixed today.** Help, Docs and Pricing said access was invite-only (sign-up is open); Privacy and Terms showed internal engineering notes; an unverified competitor comparison on the connector table; the series inline CSV block now matches the download; the parity replay harness crash.
+
+| # | Launch item | State | Who | What is needed |
+|---|---|---|---|---|
+| 1 | support@boundview.com receives mail | 🔴 no MX record; the address is published on Terms, Privacy, Pricing, Help | Owner decides | Google Workspace, or free forwarding to a named mailbox |
+| 2 | Spend ceiling for public traffic | 🔴 no cap set on the deployed model router; anonymous limit 2,000 per day per IP; December ledger $579 through the 27th | Owner decides | Monthly cap amount; repair free lanes first because the cap falls back to them |
+| 3 | Terms and Privacy legal sign-off | 🔴 draft, pending counsel | Owner | Counsel review |
+| 4 | Free or paid launch | 🟡 checkout not live; Stripe key on file is test mode | Owner decides | Live Stripe key only if paid at launch |
+| 5 | Sign-up abuse protection | 🟡 no CAPTCHA and no per-network limit on account creation | Owner approves | Owner earlier removed the sign-up wall; an invisible check is recommended |
+| 6 | Model router drift | 🟡 deployed source differs from the repo; lacks the 2026-11-30 failover | Autonomous | Merge and redeploy the shared router |
+| 7 | Two model lanes failing status | 🟡 Flint v1.0 no longer listed upstream (v1.1 is); Qwen on Groq failing, cause not confirmed | Autonomous | Redeploy router and status check |
+| 8 | Real-inbox sign-up test | 🟡 not verified today | Autonomous with a test mailbox | Create account, receive code, sign in |
+| 9 | Benchmark round | 🟡 none since v440 | Autonomous | Full round per the Benchmark Gospel |
+| 10 | Safari, Firefox, screen readers, signed-in screens | 🟡 unverified | Autonomous in part | Browser pass |
+| 11 | Scheduled guardians | 🟡 all five paused since November; GitHub 5-minute sweep running | Owner decides | Resume (uses credits) |
+| 12 | Shared mail account | 🟡 72 of the last 100 sends were suppressed comptrove.com codes to one address | Other app | Stop the loop; sender reputation is shared |
+
+Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registrations, Google OAuth, Twilio voice, app store accounts.
