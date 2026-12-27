@@ -116,6 +116,27 @@ export async function fetchSeries(id, months, fetchFn = fetch) {
   } catch (_e) { return null; }
 }
 
+// 2026-12-27 (Treasury rerun audit): when asked "with the CSV" the writer also typed its own block (month,yield_percent / 2025-01)
+// that did not match the Download CSV file (Month,<label> / Jan 2025). Rewrite that block to the table's header and month labels.
+export function normalizeSeriesCsvBlock(text) {
+  const s = String(text || "");
+  const th = s.match(/^\s*\|\s*Month\s*\|\s*([^|\n]+?)\s*\|\s*$/m);
+  if (!th) return s;
+  const names = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const cell = (v) => (/[",]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+  return s.replace(/```([a-z]*)[ \t]*\n([\s\S]*?)```/gi, (all, lang, body) => {
+    const rows = body.trim().split(/\r?\n/);
+    if (rows.length < 3 || !/^"?(month|date)"?\s*,/i.test(rows[0])) return all;
+    const out = [];
+    for (const r of rows.slice(1)) {
+      const m = r.trim().match(/^(\d{4})-(0[1-9]|1[0-2])(?:-\d{2})?\s*,\s*(-?\d+(?:\.\d+)?)$/);
+      if (!m) return all;
+      out.push(names[Number(m[2]) - 1] + " " + m[1] + "," + m[3]);
+    }
+    return "```" + lang + "\nMonth," + cell(th[1]) + "\n" + out.join("\n") + "\n```";
+  });
+}
+
 // v438: the writer sometimes restates the series as its own CSV block and hangs search-result chips on the lead-in line
 // ("The same data as CSV (month-end values):[3][2]"). Those chips cover other date windows than the gateway-fetched table
 // they describe, so they are removed deterministically (live audit 2026-12-10). Only CSV lead-ins / lines that introduce a code fence.
@@ -132,5 +153,5 @@ export function stripSeriesCsvChips(text) {
       if (n !== l) { lines[i] = n; changed = true; }
     }
   }
-  return changed ? lines.join("\n") : String(text || "");
+  return normalizeSeriesCsvBlock(changed ? lines.join("\n") : String(text || ""));
 }

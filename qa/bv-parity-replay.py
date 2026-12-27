@@ -259,8 +259,6 @@ def score(orig, mine):
     # the corpus original saw files the replay cannot attach (the figure check already
     # exempts these; structure must too — the original's structure came from the attachment
     # contents we never receive).
-    _literal_fmt = bool(re.search(r"(one sentence|single sentence|exactly \d+ words?|in one word|no bullet|no heading|plain text only|json object|as json|verbatim|exact phrase)", _prompt))
-    checks["structure_parity"] = not ((so["h"] or so["l"]) and not (sm["h"] or sm["l"])) and not (_literal_fmt or _has_attachment_ctx)
     orig_had_srcs = bool(orig[2]) or bool(re.search(r"\[[^\]]{2,60}\]\(https?://", orig[1]))
     # v423: inline citation markers in the body count as citations too (the SSE source
     # list and the markers come from the same canonical index).
@@ -287,6 +285,10 @@ def score(orig, mine):
     _prompt = str(o or "").lower()
     _seeks_figures = bool(re.search(r"(latest|current|price|rate|cost|how much|revenue|earnings|income|yield|value|budget|fee|rent|quote|total|average|market cap|valuation)", _prompt))
     _has_attachment_ctx = bool(re.search(r"(this document|this email|my email|attachment|screenshot|this file|paste|above|these rent rolls|this rfp|the attached|uploaded)", _prompt))
+    _literal_fmt = bool(re.search(r"(one sentence|single sentence|exactly \d+ words?|in one word|no bullet|no heading|plain text only|json object|as json|verbatim|exact phrase)", _prompt))
+    # fix 2026-12-27: v424 used these two names before assignment (every run crashed, reported as 0.0%) and joined the
+    # exemption with "and not", which would have FAILED exempt rows. Intent per v424: an exempt row passes.
+    checks["structure_parity"] = not ((so["h"] or so["l"]) and not (sm["h"] or sm["l"])) or bool(_literal_fmt or _has_attachment_ctx)
     checks["figure_presence"] = (_mine_figures or not _orig_figures or not _seeks_figures or _has_attachment_ctx)
     checks["brand_hygiene"] = "spaincos" not in m.lower() and "spain companies" not in m.lower()
     checks["quality_clean"] = True   # v373: streaming mode does not expose x_quality headers; skipped honestly
