@@ -139,6 +139,8 @@ Deno.serve(async (req) => {
     // paid output price ($0.60/Mtok for deepseek-v4.1-flash). Overestimates; the cap errs safe.
     const EST_OUT_PRICE = 0.60;
     const estStreamCost = (mt: number) => (mt / 1e6) * EST_OUT_PRICE;
+    // v69: the free Flint lane can hang until the timeout (measured: 122s answers). Give it 20s, not 55s.
+    const waitFor = (m: string) => (m.startsWith("recursive/") ? 20_000 : 55_000);
     const callOne = async (m: string, mt: number) => {
       const g = isGroqId(m);
       const url = Deno.env.get("MODEL_BACKEND_URL") || (g ? "https://api.groq.com/openai/v1/chat/completions" : "https://openrouter.ai/api/v1/chat/completions");
@@ -153,7 +155,7 @@ Deno.serve(async (req) => {
       // emitting structured tool_calls. Spread it into every call (initial + empty-completion retry).
       const mkBody = (tokens: number) => JSON.stringify({ model: m, messages: msgs, max_tokens: tokens, ...toolsBody, ...reasoningFor(m) });
       const r = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-        body: mkBody(mt), signal: AbortSignal.timeout(55_000) });
+        body: mkBody(mt), signal: AbortSignal.timeout(waitFor(m)) });
       let d: any; try { d = await r.json(); } catch (_e) { d = { error: "bad upstream response" }; }
       let content = d?.choices?.[0]?.message?.content;
       // EMPTY-COMPLETION RETRY (the Flint/DeepSeek class): reasoning-first models can
@@ -165,7 +167,7 @@ Deno.serve(async (req) => {
           (content === null || String(content ?? "").trim() === "") && !g) {
         try {
           const rr = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
-            body: mkBody(Math.min(mt * 4, 8192)), signal: AbortSignal.timeout(55_000) });
+            body: mkBody(Math.min(mt * 4, 8192)), signal: AbortSignal.timeout(waitFor(m)) });
           let d2: any; try { d2 = await rr.json(); } catch (_e2) { d2 = null; }
           const c2 = d2?.choices?.[0]?.message?.content;
           if (d2 && !d2.error && typeof c2 === "string" && c2.length > 0) {
@@ -234,28 +236,21 @@ Deno.serve(async (req) => {
       // Ledger the exact billed cost (skip if the fallback chain served a free model instead).
       if (data?.model && !isFree(String(data.model))) logPaid(data?.usage?.cost ?? null, chosen, ok, data);
     }
-    // FAILOVER (v405b, restored v68): a pinned model is a preference, not a reason to fail. Free Qwen, then free Flint.
+    // FAILOVER (v69): a pinned model is a preference, not a reason to fail. Order: free Qwen (fast to refuse when its
+    // daily quota is gone), then the cheap paid general model (never at or past a spend cap), then free Flint last
+    // because it is slow and often returns nothing.
     if (!ok && !custom) {
-      for (const fb of [DEFAULTS.summary, DEFAULTS.flint].filter((m) => m !== chosen)) {
-        try {
-          const r2 = await callOne(fb, capFor(fb));
-          if (r2.ok) { data = r2.d; data.x_fallback_from = chosen; ok = true; break; }
-        } catch (_e) { /* try next */ }
+      const tryModel = async (m: string) => {
+        if (m === chosen) return false;
+        try { const r2 = await callOne(m, capFor(m)); if (!r2.ok) return false; data = r2.d; return true; } catch (_e) { return false; }
+      };
+      const overCap = async () => budgetExceeded || (MONTHLY_SPEND_CAP > 0 && !!sbUrl && (await monthSpendCached(sbUrl, sbHeaders) ?? 0) >= MONTHLY_SPEND_CAP);
+      if (await tryModel(DEFAULTS.summary)) { data.x_fallback_from = chosen; ok = true; }
+      else if (chosen !== DEFAULTS.general && !(await overCap()) && await tryModel(DEFAULTS.general)) {
+        data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
+        logPaid(data?.usage?.cost ?? null, DEFAULTS.general, true, data);
       }
-    }
-    // PAID LAST RESORT (v405, restored v68): both free lanes are exhausted or down -> the cheap paid general model,
-    // never once a spend cap is reached.
-    if (!ok && !custom && !budgetExceeded && chosen !== DEFAULTS.general) {
-      const overCap = MONTHLY_SPEND_CAP > 0 && sbUrl ? (await monthSpendCached(sbUrl, sbHeaders) ?? 0) >= MONTHLY_SPEND_CAP : false;
-      if (!overCap) {
-        try {
-          const r3 = await callOne(DEFAULTS.general, capFor(DEFAULTS.general));
-          if (r3.ok) {
-            data = r3.d; data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
-            logPaid(r3.d?.usage?.cost ?? null, DEFAULTS.general, true, r3.d);
-          }
-        } catch (_e) { /* keep original error */ }
-      }
+      else if (await tryModel(DEFAULTS.flint)) { data.x_fallback_from = chosen; ok = true; }
     }
     if (Array.isArray(tools) && tools.length && data && typeof data === "object" && !data.error) data.x_tools_passthrough = true;
     if (paid && data && typeof data === "object") data.x_meter = { paid_today: paidToday, cap: DAILY_CAP, month_spend_usd: monthSpend, monthly_cap_usd: MONTHLY_SPEND_CAP, diag: meterDiag };

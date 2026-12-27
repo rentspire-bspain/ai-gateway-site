@@ -29,8 +29,8 @@ let c = 0; const ok = (v, m) => { assert.ok(v, m); c++; };
 
 await load(0); down = new Set(); let r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.join() === GLM, "healthy pinned model is called once");
 down = new Set([GLM]); r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.join() === [GLM, QW].join() && r.j.x_fallback_from === GLM, "pinned model fails over to free Qwen");
-down = new Set([GLM, QW]); r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.join() === [GLM, QW, FL].join(), "then free Flint");
-down = new Set([GLM, QW, FL]); r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.at(-1) === DS && r.j.x_lane_cap_fallback, "then the cheap paid model");
+down = new Set([GLM, QW]); r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.join() === [GLM, QW, DS].join() && r.j.x_lane_cap_fallback, "then the cheap paid model");
+down = new Set([GLM, QW, DS]); r = await ask({ model: GLM }); ok(r.status === 200 && r.calls.join() === [GLM, QW, DS, FL].join(), "free Flint is the last resort");
 down = new Set([GLM, QW, FL, DS]); r = await ask({ model: GLM }); ok(r.status === 502 && r.j.error === "upstream model error" && !JSON.stringify(r.j).includes("down"), "all down -> generic 502");
 down = new Set(); throwOn = new Set([GLM]); r = await ask({ model: GLM }); ok(r.status === 200 && r.j.x_fallback_from === GLM, "a timeout on the first model also fails over"); throwOn = new Set();
 r = await ask({ model: "recursive/flint-v1.0:free" }); ok(r.calls.join() === FL, "retired Flint id is served by v1.1");
