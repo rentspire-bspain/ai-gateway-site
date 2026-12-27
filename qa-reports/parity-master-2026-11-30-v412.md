@@ -5223,3 +5223,20 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 
 **Open.** (1) Account deletion: foreign keys on threads, spaces, usage and pay reports block it; owner to choose erase or keep-anonymised. Privacy page now says to email support for deletion. (2) Terms acceptance line. (3) The two visual glitches; the reset confirmation prints in error red. (4) Full benchmark round per the Gospel not run.
 
+
+## Addendum 133 — WWW MOVE AND "SEND MAIL AS" SUPPORT (2026-12-27, build v437)
+
+**Owner request (2026-12-27): "Move www.boundview.com onto the current Vercel project and redirect it to boundview.com. Set up Send mail as for support@boundview.com through Resend SMTP in Gmail".**
+
+| Item | Result |
+|---|---|
+| www.boundview.com moved to project `ai-gateway` | 🟢 paths and queries return 308 to boundview.com |
+| "Send mail as" BoundView Support <support@boundview.com> | 🟢 added and confirmed; smtp.resend.com, port 587, TLS; not an alias |
+| Test send from support@ | 🟢 delivered; Gmail shows signed-by boundview.com, TLS |
+| Reply to a forwarded message | 🟢 goes to the original sender; 🟡 From defaults to bspain@, pick support@ by hand |
+
+**Admin change (owner approved).** Google Admin, spaincos.com: "Allow per-user outbound gateways" is now ON. It applies to all users of the domain and can be switched off again.
+
+**Key.** New Resend key `gmail-send-as-support-boundview` (send-only, boundview.com only, revocable). It lives in the Gmail setting; no copy was kept.
+
+**Open.** (1) Default From on replies: needs Gmail "Reply from the same address" plus forwarding addressed to support@ with a blind copy to the owner (owner to choose). (2) The old Vercel project `boundview` still serves build v275 at boundview.vercel.app. (3) Anyone who signed in on www must sign in again. (4) Account deletion and the other Addendum 132 items are unchanged.
