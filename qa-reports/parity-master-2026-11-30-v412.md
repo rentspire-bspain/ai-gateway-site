@@ -5191,3 +5191,31 @@ Dismissed as false positives (checked, not defects): an img tag inside a code co
 | 12 | Shared mail account | 🟡 72 of the last 100 sends were suppressed comptrove.com codes to one address | Other app | Stop the loop; sender reputation is shared |
 
 Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registrations, Google OAuth, Twilio voice, app store accounts.
+
+## Addendum 132 — SUPPORT FORWARDING, $1,000 CAP, ROUTER FAILOVER, REAL-INBOX SIGN-UP TEST (2026-12-27, build v437)
+
+**Owner request (2026-12-27): "Choose forwarding for support email and set the spending cap at $1,000 a month / redeploy the shared model router with the backup-model failover / run the full sign-up test with a real inbox and report each step".**
+
+**Support email.** Mail to support@boundview.com now forwards to the owner mailbox (Resend inbound, new MX record, `support-inbound` function, signature verified). Three test messages with an attachment arrived; the two older tests landed under Promotions. Reading inbound mail needed a new full-access Resend key (`boundview-support-inbound`, revocable), held in the service-only config table. Replying from the owner mailbox would show that address; "Send mail as" support@boundview.com avoids it.
+
+**Spend cap.** $1,000 a month, router-wide, live (router v70). Month to date at test time: $580.58. Built into the code because the management token cannot write project secrets. It counts only the router's own ledger (streamed calls are estimates); search-provider and direct calls are not counted. Over the cap, traffic drops to the free lanes, which cannot carry it (see below).
+
+**Router.** Backup-model failover restored; Flint v1.0 (removed upstream) now v1.1. Qwen's cause: the Groq free tier allows 100 requests a day. Flint v1.1 hung to the 55s timeout (answers of 75–132s after the first deploy); it now gets 20s and is tried after the cheap paid model. Live lane check after the fix: 3–8s.
+
+| Sign-up step | Result |
+|---|---|
+| Open boundview.com | 🟢 welcome box with sign-in, create account, code, passkey |
+| Create account | 🟢 account created; 🟡 no "by continuing you accept Terms" line |
+| Code email | 🟢 arrived within seconds from login@boundview.com |
+| Enter code | 🔴 found broken for any address containing "+" → fixed, live |
+| Signed in, ask a question | 🟢 cited answer in 10s; 🟡 progress labels overlap, student pop-up covers the message box |
+| Sign out | 🔴 previous account's conversations stayed visible → fixed (v436), live |
+| Password sign-in | 🟢 |
+| Email-code sign-in | 🟢 and the password still works afterwards |
+| Forgot password | 🔴 link went to ai.spaincos.com with no new-password form → fixed (v437), live; new password accepted, old rejected |
+| Delete account | 🔴 fails for any account with saved conversations (open) |
+
+**Security defect found and fixed.** Email-code verify looked the account up with a filter the auth server ignores, so a sign-up password was written to the newest account, not the caller's. Fixed with an exact-match lookup and a test that fails on the old code. One account outside the owner's domains exists; no code was verified between its sign-up and today's test, so there is no sign it was affected. Reset emails now have a send limit.
+
+**Open.** (1) Account deletion: foreign keys on threads, spaces, usage and pay reports block it; owner to choose erase or keep-anonymised. Privacy page now says to email support for deletion. (2) Terms acceptance line. (3) The two visual glitches; the reset confirmation prints in error red. (4) Full benchmark round per the Gospel not run.
+
