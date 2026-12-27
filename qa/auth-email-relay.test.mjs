@@ -29,6 +29,7 @@ globalThis.fetch = async (url, init = {}) => {
   }
   if (u.pathname.startsWith("/auth/v1/admin/users/")) { updated.push(u.pathname.split("/").pop()); return json({}); }
   if (u.pathname === "/auth/v1/token") return json({ access_token: "t", refresh_token: "r", expires_in: 3600, user: { email: b.email } });
+  if (u.pathname === "/auth/v1/admin/generate_link") return json({ hashed_token: "abc123", action_link: "https://sb.test/verify?redirect_to=https://ai.spaincos.com" });
   return json({});
 };
 await import("file://" + path.join(dir, "f", "index.ts"));
@@ -43,4 +44,7 @@ for (const [email, id] of [["a@example.com", "attacker"], ["me+tag@example.com",
   ok(r.status === 200 && r.j.session, "right code signs in " + email);
   ok(updated.join() === id, `password written to ${id} only, got ${updated.join() || "nobody"}`);
 }
+sent = []; codes = [];
+ok((await call({ action: "recovery", email: "a@example.com" })).status === 200 && sent.at(-1).html.includes("https://boundview.com/?recovery=1#token_hash=abc123") && !sent.at(-1).html.includes("spaincos"), "BoundView reset mail links to boundview.com only");
+ok((await call({ action: "recovery", email: "a@example.com" })).status === 429 && sent.length === 1, "a second reset inside a minute is refused");
 console.log(`auth-email-relay: PASS (${n} assertions)`); Deno.exit(0);

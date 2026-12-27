@@ -272,6 +272,11 @@ Deno.serve(async (req) => {
 
     // ---------- RECOVERY (set / reset password) ----------
     if (action === "recovery") {
+      // same cadence as codes (1 per 60s, 10 per day): reset mail had no limit. The marker row is used=true so it can never verify.
+      const rr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const past = rr.ok ? (await rr.json()) as any[] : [];
+      if (past.length >= 10 || past.some((x) => Date.now() - new Date(x.created_at).getTime() < 60_000)) return new Response(JSON.stringify({ error: "A reset email was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      await fetch(`${SB_URL}/rest/v1/auth_codes`, { method: "POST", headers: svcHeaders, body: JSON.stringify({ email, code_hash: "recovery", salt: "-", used: true, expires_at: new Date().toISOString() }), signal: AbortSignal.timeout(6_000) });
       const gl = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
         body: JSON.stringify({ type: "recovery", email }),
@@ -282,7 +287,11 @@ Deno.serve(async (req) => {
         console.error("auth-email-relay recovery failed:", t);
         return new Response(JSON.stringify({ error: "Could not create a reset link — contact the owner." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       }
-      const link = ((await gl.json()) as any)?.action_link || "";
+      // 2026-12-27: Supabase's action_link ignored the brand (it redirected to the project's default site and lost the
+      // ?recovery=1 marker), so link to the brand's own page. The token rides in the fragment, which is never sent to a
+      // server, and the page spends it only when the new password is saved.
+      const th = ((await gl.json()) as any)?.hashed_token || "";
+      const link = th ? `${brandOf(req, body).home}/?recovery=1#token_hash=${encodeURIComponent(th)}` : "";
       if (!link) return new Response(JSON.stringify({ error: "Reset link malformed — try again." }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
       const brand = brandOf(req, body);
       const m = await sendMail(email, `Set your ${brand.name} password`, `

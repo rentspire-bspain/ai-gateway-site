@@ -1,2 +1,2 @@
-window.BUILD = "v436";
+window.BUILD = "v437";
 console.log("[app] build " + window.BUILD);
