@@ -74,6 +74,7 @@
     "Sign in to manage this.": "Inicia sesión para administrar esto.", "Sign in to continue.": "Inicia sesión para continuar.",
     "Sign in to ask a question.": "Inicia sesión para hacer una pregunta.", "Sign in first.": "Primero inicia sesión.",
     "Sign in required": "Se requiere iniciar sesión", "Sign in to start searching": "Inicia sesión para empezar a buscar",
+    "By continuing you accept the Terms and Privacy Policy. We collect and analyze usage data linked to your account; it is not completely anonymous.": "Al continuar aceptas los Términos y la Política de privacidad. Recopilamos y analizamos datos de uso vinculados a tu cuenta; no son completamente anónimos.",
     "Sign in to manage your account.": "Inicia sesión para administrar tu cuenta.",
     "Sign in to view billing": "Inicia sesión para ver la facturación", "Sign in to view your Neurons": "Inicia sesión para ver tus Neurons",
     "Sign in to manage the team.": "Inicia sesión para administrar el equipo.", "Sign in to manage MCP servers": "Inicia sesión para administrar servidores MCP",
