@@ -2,7 +2,7 @@
 import fs from "node:fs"; import assert from "node:assert";
 const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf-8");
 const src = html.slice(html.indexOf("/* account-park:start */"), html.indexOf("/* account-park:end */"));
-const { parkAccountData, unparkAccountData, claimAccountData } = new Function(src + "; return { parkAccountData, unparkAccountData, claimAccountData };")();
+const { parkAccountData, unparkAccountData, claimAccountData, eraseAccountData } = new Function(src + "; return { parkAccountData, unparkAccountData, claimAccountData, eraseAccountData };")();
 const m = new Map();
 const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } };
 store.setItem("ai_threads", JSON.stringify([{ id: "a1", title: "private" }]));
@@ -22,4 +22,8 @@ m.clear(); ok(!claimAccountData("userA", store), "first account claims the brows
 store.setItem("ai_threads", JSON.stringify([{ id: "a9" }]));
 ok(claimAccountData("userB", store) && store.getItem("ai_threads") === null && store.getItem("ai_threads::userA"), "a different account never inherits the data, even without a sign-out");
 ok(/window\.__recovering = true/.test(html) && /authed && currentUser && !window\.__recovering/.test(html) && /verifyOtp\(\{ token_hash: tokenHash, type: "recovery" \}\)/.test(html), "reset form stays open and signs in as the link's account before saving");
+m.clear(); store.setItem("ai_threads", JSON.stringify([{ id: "d1" }])); store.setItem("ai_memory_items::gone", "[\"x\"]"); store.setItem("ai_data_owner", "gone"); store.setItem("ai_draft_landing", "half"); store.setItem("ai_theme", "light");
+eraseAccountData("gone", store);
+ok(m.size === 1 && store.getItem("ai_theme") === "light", "a deleted account leaves nothing behind, only device preferences");
+ok(/window\.AuthGuard\.forget\(\)/.test(fs.readFileSync(new URL("../modules/settings-account.js", import.meta.url), "utf-8")), "deletion uses it");
 console.log(`signout-privacy: PASS (${n} assertions)`);
