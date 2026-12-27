@@ -5257,3 +5257,28 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 **Changes.** Gmail: "Reply from the same address the message was sent to" (also applies to records@canonintel.com). `support-inbound` now addresses forwards to support@ with the owner as a hidden copy (test `qa/support-inbound.test.mjs`, 7 checks). Old Vercel project `boundview`: redirect-only production deployment; its duplicate daily retention job went with it (the same job runs on `ai-gateway`). The previous deployment `dpl_4DihPFqurjeVVeBEJqseir1DRtCb` can be restored.
 
 **Not customer-visible.** The owner mailbox is a spaincos.com account, so Google's own account notices (such as the send-as confirmation) name spaincos.com. A separate boundview.com mailbox would be needed to change that.
+
+## Addendum 135 — ACCOUNT DELETION, DATA DISCLOSURE, PRE-ANNOUNCEMENT CHECKS (2026-12-27, build v440)
+
+**Owner direction (2026-12-27): data is collected and analyzed and usage is not completely anonymous; account deletion erases data but keeps usage and pay reports; check the old address redirect; send a test reply from support@.**
+
+| Item | Result |
+|---|---|
+| boundview.vercel.app redirect | 🟢 308 to boundview.com on every path tried, with query strings and over http |
+| Test reply from support@ to the owner's inbox | 🟢 From: BoundView Support <support@boundview.com>, set automatically |
+| Account deletion | 🟢 tested with a throwaway account: login, conversations, both message archives, memory and file erased |
+| Retained records | 🟢 pay report re-keyed to a random ID with notes cleared; search record unlinked, search text and IP removed |
+| Browser after deletion | 🔴 kept the deleted session → fixed, verified: nothing stored or shown |
+| Owner console delete button | 🟡 moved to the same routine and deployed; not clicked live |
+| Privacy, help, Settings wording | 🟢 says data is collected, analyzed, linked to the account and not completely anonymous |
+| Sign-in box | 🟢 same notice plus Terms and Privacy acceptance line |
+
+**Root cause of the old failure.** The function cleared eight tables, ignored errors and never cleared usage, spaces or pay reports, which block removing a login. Deleting a message also copies it into two archive tables that nothing cleared. The function was not in the repository; it is now.
+
+**How it works.** `public.account_erase` (migration `20261227210000_account_erase.sql`) runs as one transaction: all or nothing. Foreign keys from `api_usage_month` and `gig_pay_reports` to the login were dropped so those rows can outlive it. Guards: `qa/account-controls.test.mjs` (7 checks), `qa/account-erase-coverage.py` (67 tables with personal columns), `qa/signout-privacy.test.mjs` (11 checks).
+
+**Kept by design.** Usage and pay records without name, email or account ID (de-identified, not guaranteed anonymous), append-only security audit records, and whatever email, payment and model providers and backups hold under their own schedules.
+
+**Checks.** Brand leak 0 across 12 surfaces. Deploy smoke: one empty answer from the qwen-coder lane on one run, two passes on rerun.
+
+**Open.** Privacy wording needs counsel review (the page already says review is pending). The Addendum 131 and 132 items not listed here are unchanged.
