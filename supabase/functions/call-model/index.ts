@@ -89,7 +89,8 @@ Deno.serve(async (req) => {
     // ops.llm_requests ledger (exact per-call cost from OpenRouter usage.cost; streaming
     // calls logged at a conservative token-budget estimate). Over the cap, paid models
     // downgrade to free Qwen for the rest of the month. Fails open on query error.
-    const MONTHLY_SPEND_CAP = Number(Deno.env.get("MONTHLY_SPEND_CAP")) || 0;
+    // 2026-12-27 (owner): $1,000 a month, router-wide. Env MONTHLY_SPEND_CAP overrides (0 = off).
+    const MONTHLY_SPEND_CAP = Number(Deno.env.get("MONTHLY_SPEND_CAP") ?? "1000") || 0;
     const dayKey = new Date().toISOString().slice(0, 10);
     let budgetExceeded = false;
     const paid = !custom && !isFree(chosen);
