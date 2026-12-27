@@ -41,6 +41,13 @@ assert.ok(/!\/\\b\(python\|script/.test(fs.readFileSync(new URL("../supabase/fun
   assert.ok(!/CSV[^\n]*\[\d+\]/.test(b) && /Trend text \[3\]\./.test(b) && /September \[3\]\./.test(b) && /```csv\nmonth,yield_percent/.test(b), "CSV lead-in chips removed, others kept"); ok();
   assert.strictEqual(L.stripSeriesCsvChips("| Jan 2026 | 4.26 [1] |\n"), "| Jan 2026 | 4.26 [1] |\n"); ok();
   assert.strictEqual(L.stripSeriesCsvChips("Plain prose with a chip [1]."), "Plain prose with a chip [1]."); ok(); }
+// inline CSV block matches the Download CSV file (header + month labels)
+{ const table = "| Month | 10-Year Treasury Yield (%) |\n|---|---|\n| Nov 2026 | 4.93 |\n| Dec 2026 | 4.84 |\n";
+  const inline = table + "\nCSV of the same series:\n\n```csv\nmonth,yield_percent\n2026-11,4.93\n2026-12,4.84\n```\n";
+  const out = L.stripSeriesCsvChips(inline);
+  assert.ok(out.includes("```csv\nMonth,10-Year Treasury Yield (%)\nNov 2026,4.93\nDec 2026,4.84\n```"), out); ok();
+  const other = table + "\n```python\nimport csv\nprint(1)\nx=2\n```\n"; assert.strictEqual(L.stripSeriesCsvChips(other), other); ok();
+  const noTable = "```\nmonth,v\n2026-11,1\n2026-12,2\n```"; assert.strictEqual(L.stripSeriesCsvChips(noTable), noTable); ok(); }
 assert.ok(/stripSeriesCsvChips\(finalText\)/.test(gw) && /stripSeriesCsvChips\(String\(finalResponse/.test(gw)); ok();
 
 // context ----------------------------------------------------------------------------
