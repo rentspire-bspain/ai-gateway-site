@@ -1,0 +1,21 @@
+// Sign-out must hide the account's cached data from the next person, and give it back only to the same account.
+import fs from "node:fs"; import assert from "node:assert";
+const html = fs.readFileSync(new URL("../index.html", import.meta.url), "utf-8");
+const src = html.slice(html.indexOf("/* account-park:start */"), html.indexOf("/* account-park:end */"));
+const { parkAccountData, unparkAccountData } = new Function(src + "; return { parkAccountData, unparkAccountData };")();
+const m = new Map();
+const store = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), key: (i) => [...m.keys()][i], get length() { return m.size; } };
+store.setItem("ai_threads", JSON.stringify([{ id: "a1", title: "private" }]));
+store.setItem("ai_memory_items", JSON.stringify(["likes blue"]));
+store.setItem("ai_draft_landing", "half-typed secret"); store.setItem("ai_theme", "light");
+let n = 0; const ok = (v, msg) => { assert.ok(v, msg); n++; };
+parkAccountData("userA", store);
+ok(store.getItem("ai_threads") === null && store.getItem("ai_memory_items") === null && store.getItem("ai_draft_landing") === null, "nothing visible after sign-out");
+ok(store.getItem("ai_theme") === "light", "device preferences stay");
+ok(Object.keys(unparkAccountData("userB", store)).length === 0 && store.getItem("ai_threads") === null, "another account gets none of it");
+store.setItem("ai_threads", JSON.stringify([{ id: "g1", title: "typed while signed out" }]));
+const r = unparkAccountData("userA", store);
+ok(r.ai_threads.map((t) => t.id).join() === "a1,g1" && r.ai_memory_items[0] === "likes blue", "the same account gets it back, merged");
+ok(store.getItem("ai_threads::userA") === null, "parked copy is consumed");
+ok(/parkAccountData\(uid, window\.localStorage\)/.test(html) && /AuthGuard\.restoreAccountData\(currentUser\.id\)/.test(html), "wired into sign-out and sign-in");
+console.log(`signout-privacy: PASS (${n} assertions)`);
