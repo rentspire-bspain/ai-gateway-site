@@ -1,6 +1,6 @@
 // support@boundview.com -> the owner's mailbox. Resend inbound webhook (event email.received).
 // The webhook signature is verified, the stored message is read back from Resend (never trusted from the payload),
-// and re-sent from support@boundview.com with Reply-To set to the original sender.
+// and re-sent from support@boundview.com, to support@ with a hidden copy to the owner, Reply-To the original sender.
 const enc = new TextEncoder();
 const API = "https://api.resend.com";
 const FROM_ADDR = "support@boundview.com";
@@ -74,7 +74,9 @@ Deno.serve(async (req) => {
     headers: { ...auth, "Content-Type": "application/json", "Idempotency-Key": `support-fwd-${id}${att.length ? "" : "-na"}` },
     body: JSON.stringify({
       from: `${name.slice(0, 60).replace(/[,;]/g, " ")} via BoundView Support <${FROM_ADDR}>`,
-      to: [forwardTo], reply_to: replyTo, subject: m.subject || "(no subject)",
+      // Addressed to support@ with the owner as a hidden copy: Gmail replies "from the address the mail was sent to",
+      // so the customer never sees the owner's own address. The self-delivery is dropped by the loop guard above.
+      to: [FROM_ADDR], bcc: [forwardTo], reply_to: replyTo, subject: m.subject || "(no subject)",
       text: `${note}${extra}\n\n${m.text || (m.html ? "(see the HTML version)" : "(empty message)")}`,
       ...(m.html ? { html: `<p style="color:#666;font-size:12px">${esc(note + extra)}</p><hr>${m.html}` } : {}),
       ...(att.length ? { attachments: att } : {}),
