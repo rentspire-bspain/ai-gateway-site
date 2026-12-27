@@ -5240,3 +5240,20 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 **Key.** New Resend key `gmail-send-as-support-boundview` (send-only, boundview.com only, revocable). It lives in the Gmail setting; no copy was kept.
 
 **Open.** (1) Default From on replies: needs Gmail "Reply from the same address" plus forwarding addressed to support@ with a blind copy to the owner (owner to choose). (2) The old Vercel project `boundview` still serves build v275 at boundview.vercel.app. (3) Anyone who signed in on www must sign in again. (4) Account deletion and the other Addendum 132 items are unchanged.
+
+## Addendum 134 — BOUNDVIEW BRAND CONTINUITY ON SUPPORT MAIL AND OLD ADDRESS (2026-12-27, build v437)
+
+**Owner requirement (2026-12-27): each brand keeps full brand continuity; support@boundview.com and BoundView surfaces show no spaincos branding.**
+
+| Customer-visible surface | Before | Now |
+|---|---|---|
+| Reply to forwarded support mail | 🔴 From defaulted to bspain@ | 🟢 From is BoundView Support, set automatically |
+| Signature on support@ mail | 🔴 none set; new mail starts with the Spain Companies signature | 🟢 BoundView Support signature, swaps in when From is support@ |
+| Raw headers and body of a delivered reply | not checked | 🟢 no "spain" string anywhere |
+| Sign-in code, password and forwarded emails | not checked | 🟢 no "spain" string (one of each subject pattern) |
+| Public DNS for boundview.com (SPF, DMARC) | not checked | 🟢 no spaincos |
+| boundview.vercel.app (old project) | 🔴 v275 pages showing spaincos | 🟢 308 to boundview.com on every path |
+
+**Changes.** Gmail: "Reply from the same address the message was sent to" (also applies to records@canonintel.com). `support-inbound` now addresses forwards to support@ with the owner as a hidden copy (test `qa/support-inbound.test.mjs`, 7 checks). Old Vercel project `boundview`: redirect-only production deployment; its duplicate daily retention job went with it (the same job runs on `ai-gateway`). The previous deployment `dpl_4DihPFqurjeVVeBEJqseir1DRtCb` can be restored.
+
+**Not customer-visible.** The owner mailbox is a spaincos.com account, so Google's own account notices (such as the send-as confirmation) name spaincos.com. A separate boundview.com mailbox would be needed to change that.
