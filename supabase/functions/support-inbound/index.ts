@@ -59,7 +59,7 @@ Deno.serve(async (req) => {
   const sender = String(m.headers?.from || m.from || "unknown");
   if (addrOf(sender) === FROM_ADDR) return new Response("loop guard", { status: 200 });
   const replyTo = (Array.isArray(m.reply_to) && m.reply_to.length ? m.reply_to : [addrOf(String(m.from || sender))]);
-  const name = sender.replace(/<[^<>]*>/, "").replace(/["<>]/g, "").trim() || addrOf(sender);
+  const name = sender.split("<")[0].replace(/["<>]/g, "").trim() || addrOf(sender);
 
   let attachments: any[] = [];
   if (Array.isArray(m.attachments) && m.attachments.length) {
