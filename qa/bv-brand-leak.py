@@ -9,7 +9,8 @@ brand-separation contract: zero cross-brand strings on BoundView, ever.
 Exit 0 = clean. Exit 1 = leaks found (printed)."""
 import json, re, sys, urllib.request
 
-PAGES = ["/", "/status", "/help", "/terms", "/privacy", "/pricing", "/docs"]
+PAGES = ["/", "/status", "/help", "/terms", "/privacy", "/pricing", "/docs",
+         "/help.html", "/terms.html", "/privacy.html", "/docs.html"]  # the sign-in box links these (leaked until 2026-12-27)
 
 def main():
     from playwright.sync_api import sync_playwright
