@@ -93,8 +93,19 @@ Deno.serve(async (req) => {
     }
     if (bodyJson.action === "delete_user" && bodyJson.user) {
       if (!can("owner")) return json({ error: "forbidden for role " + myRole }, 403, cors);
-      const n = await (await fetch(`${SB}/rest/v1/rpc/admin_user_delete`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) })).json().catch(() => null);
-      await audit("delete_user", String(bodyJson.user), { gdpr: true, irreversible: true, rows: n });
+      // Same routine as self-service deletion: files first, then one all-or-nothing database erase.
+      const rpc = (fn: string) => fetch(`${SB}/rest/v1/rpc/${fn}`, { method: "POST", headers: H, body: JSON.stringify({ p_user: bodyJson.user }) });
+      const fr = await rpc("account_files");
+      if (!fr.ok) return json({ error: "could not list files; nothing deleted" }, 500, cors);
+      const files: { bucket: string; name: string }[] = await fr.json();
+      for (const bucket of new Set(files.map((f) => f.bucket))) {
+        const rm = await fetch(`${SB}/storage/v1/object/${bucket}`, { method: "DELETE", headers: H, body: JSON.stringify({ prefixes: files.filter((f) => f.bucket === bucket).map((f) => f.name) }) });
+        if (!rm.ok) return json({ error: "file removal failed; account not deleted" }, 500, cors);
+      }
+      const dr = await rpc("admin_user_delete");
+      const n = await dr.json().catch(() => null);
+      await audit("delete_user", String(bodyJson.user), { gdpr: true, irreversible: true, ok: dr.ok, files: files.length });
+      if (!dr.ok) return json({ error: "delete failed; account not deleted" }, 500, cors);
       return json({ ok: true, deleted: n }, 200, cors);
     }
     if (bodyJson.action === "save_feature_flags" && bodyJson.flags && typeof bodyJson.flags === "object") {
