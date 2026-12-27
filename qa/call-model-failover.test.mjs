@@ -14,7 +14,7 @@ globalThis.__D = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } }
 globalThis.fetch = async (url, init = {}) => {
   const u = String(url);
   if (u.includes("ops_month_spend")) return meterFails ? new Response("x", { status: 500 }) : new Response(String(spend));
-  if (u.startsWith("https://sb.test")) return new Response("[]");
+  if (new URL(u).host === "sb.test") return new Response("[]");
   const b = JSON.parse(init.body); calls.push(b.model);
   if (throwOn.has(b.model)) throw new Error("timeout");
   if (down.has(b.model)) return new Response(JSON.stringify({ error: { code: 429, message: "down" } }), { status: 429 });
