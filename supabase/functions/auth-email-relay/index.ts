@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
     if (action === "send") {
       // rate limits: 1 per 60s, 10 per UTC day
       const day = new Date().toISOString().slice(0, 10);
-      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at&email=eq.${email}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
       const recent = rl.ok ? (await rl.json()) as any[] : [];
       if (Array.isArray(recent) && recent.length >= 10) return new Response(JSON.stringify({ error: "Too many codes requested today — try tomorrow or use password sign-in." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       if (Array.isArray(recent) && recent.some((r) => Date.now() - new Date(r.created_at).getTime() < 60_000)) {
@@ -187,7 +187,7 @@ Deno.serve(async (req) => {
     if (action === "verify") {
       const code = String(body?.code || "").trim();
       if (!CODE_RE.test(code)) return new Response(JSON.stringify({ error: "Enter the 6-digit code from the email." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
-      const qr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,code_hash,salt,expires_at,attempts,used&email=eq.${email}&used=eq.false&order=created_at.desc&limit=1`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const qr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,code_hash,salt,expires_at,attempts,used&email=eq.${encodeURIComponent(email)}&used=eq.false&order=created_at.desc&limit=1`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
       const rows = qr.ok ? (await qr.json()) as any[] : [];
       const row = Array.isArray(rows) ? rows[0] : null;
       if (!row) return new Response(JSON.stringify({ error: "No active code — request a new one." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
@@ -207,9 +207,11 @@ Deno.serve(async (req) => {
       // No magiclink, no wipe, no revocation.
       if (typeof body?.password === "string" && body.password.length >= 8) {
         try {
-          const lu = await fetch(`${SB_URL}/auth/v1/admin/users?page=1&per_page=1&email=${encodeURIComponent(email)}`, { headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}` }, signal: AbortSignal.timeout(10_000) });
+          // SECURITY (2026-12-27): the admin list IGNORES ?email= and returns the newest account, so the old lookup wrote
+          // the password onto whoever signed up last. Search with ?filter= and require an exact address match.
+          const lu = await fetch(`${SB_URL}/auth/v1/admin/users?page=1&per_page=200&filter=${encodeURIComponent(email)}`, { headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}` }, signal: AbortSignal.timeout(10_000) });
           const users = lu.ok ? ((await lu.json()) as any)?.users || [] : [];
-          const uid = users[0]?.id;
+          const uid = users.find((u: any) => String(u?.email || "").toLowerCase() === email)?.id;
           if (uid) {
             const up = await fetch(`${SB_URL}/auth/v1/admin/users/${uid}`, {
               method: "PUT", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
