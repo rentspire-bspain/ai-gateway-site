@@ -22,7 +22,7 @@ globalThis.fetch = async (url, init = {}) => {
 };
 console.warn = () => {};
 let n = 0;
-const load = async (cap) => { if (cap) env.MONTHLY_SPEND_CAP = String(cap); else delete env.MONTHLY_SPEND_CAP; await import("file://" + path.join(dir, "call-model", "index.ts") + "?c=" + (n++)); };
+const load = async (cap) => { if (cap === undefined) delete env.MONTHLY_SPEND_CAP; else env.MONTHLY_SPEND_CAP = String(cap); await import("file://" + path.join(dir, "call-model", "index.ts") + "?c=" + (n++)); };
 const ask = async (body) => { calls = []; const r = await handler(new Request("https://x", { method: "POST", headers: { authorization: "Bearer " + env.GATEWAY_TOKEN }, body: JSON.stringify({ messages: [{ role: "user", content: "q" }], ...body }) })); return { status: r.status, j: await r.json(), calls }; };
 const GLM = "z-ai/glm-5.3", QW = "qwen/qwen3.8-27b", FL = "recursive/flint-v1.1:free", DS = "deepseek/deepseek-v4.1-flash-1017";
 let c = 0; const ok = (v, m) => { assert.ok(v, m); c++; };
@@ -42,4 +42,6 @@ await load(1000); spend = 1000; r = await ask({ model: GLM }); ok(r.calls.join()
 down = new Set([QW, FL]); r = await ask({ model: GLM }); ok(r.status === 502 && !r.calls.includes(DS) && !r.calls.includes(GLM), "at the cap, free lanes down -> no paid call at all");
 await load(1000); down = new Set([QW, FL]); r = await ask({ purpose: "summary" }); ok(r.status === 502 && !r.calls.includes(DS), "a free request never spends once the cap is reached");
 down = new Set(); await load(1000); meterFails = true; r = await ask({ model: GLM }); ok(r.calls.join() === GLM, "an unreadable meter does not downgrade traffic"); meterFails = false;
+await load(); spend = 999; r = await ask({ model: GLM }); ok(r.calls.join() === GLM && r.j.x_meter.monthly_cap_usd === 1000, "the built-in cap is $1,000");
+await load(); spend = 1000; r = await ask({ model: GLM }); ok(r.calls.join() === QW && r.j.x_budget_exceeded, "and it applies with no env setting");
 console.log(`call-model-failover: PASS (${c} assertions)`); process.exit(0);
