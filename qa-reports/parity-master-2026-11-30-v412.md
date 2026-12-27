@@ -5217,5 +5217,9 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 
 **Security defect found and fixed.** Email-code verify looked the account up with a filter the auth server ignores, so a sign-up password was written to the newest account, not the caller's. Fixed with an exact-match lookup and a test that fails on the old code. One account outside the owner's domains exists; no code was verified between its sign-up and today's test, so there is no sign it was affected. Reset emails now have a send limit.
 
+**Also fixed.** The sign-in box's Docs, Terms, Privacy and Help links on boundview.com opened ai.spaincos.com pages. Checks after all changes: break suite 86 of 86, deploy smoke pass, 25-prompt replay 99.5% WTD (automatic structure checks, not a correctness grade).
+
+🔴 **www.boundview.com serves build v275.** It is attached to a separate Vercel project (`boundview`, last deployed 25 days earlier) while boundview.com is on `ai-gateway`. Needs owner approval to move www and redirect it to boundview.com.
+
 **Open.** (1) Account deletion: foreign keys on threads, spaces, usage and pay reports block it; owner to choose erase or keep-anonymised. Privacy page now says to email support for deletion. (2) Terms acceptance line. (3) The two visual glitches; the reset confirmation prints in error red. (4) Full benchmark round per the Gospel not run.
 
