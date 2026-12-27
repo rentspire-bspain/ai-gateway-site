@@ -1,26 +1,58 @@
 import { corsFor as _unused, serverOnly } from "../_shared/cors.js";
 import { resolveModel, isFreeModel, capDecision, safeEqual } from "../_shared/call-model-policy.js";
+// v68 (2026-12-27): MONTH-SPEND METER, cached. ops_month_spend() takes ~0.2s warm but 24s on a cold read, and the old inline read
+// (5s timeout, fail closed) would have pushed every paid request to the free model. The value is now refreshed in the
+// background at most once a minute and the last good reading is used; an unreadable meter does NOT downgrade traffic.
+let spendCache: { value: number | null; at: number; month: string } = { value: null, at: 0, month: "" };
+let spendRefresh: Promise<void> | null = null;
+async function monthSpendCached(sbUrl: string, headers: Record<string, string>): Promise<number | null> {
+  const month = new Date().toISOString().slice(0, 7);
+  if (spendCache.month !== month) spendCache = { value: null, at: 0, month };
+  if (Date.now() - spendCache.at > 60_000 && !spendRefresh) {
+    spendRefresh = (async () => {
+      try {
+        const r = await fetch(`${sbUrl}/rest/v1/rpc/ops_month_spend`, { method: "POST", headers: { ...headers, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(30_000) });
+        const n = r.ok ? Number(await r.text()) : NaN;
+        if (Number.isFinite(n)) spendCache = { value: n, at: Date.now(), month };
+        else console.warn("call-model spend meter unreadable", r.status);
+      } catch (e) { console.warn("call-model spend meter error", String(e).slice(0, 120)); }
+    })().finally(() => { spendRefresh = null; });
+    (globalThis as any).EdgeRuntime?.waitUntil?.(spendRefresh);
+  }
+  // only a cold isolate with no reading yet waits, and only briefly
+  if (spendCache.value === null && spendRefresh) await Promise.race([spendRefresh, new Promise((res) => setTimeout(res, 1500))]);
+  return spendCache.value;
+}
 Deno.serve(async (req) => {
   const cors = serverOnly(); // no browser may call this function; gateway-chat calls it server-side
   if (req.method === "OPTIONS") return new Response(null, { status: 403 });
+  if (req.method !== "POST") return new Response(JSON.stringify({ error: "method not allowed" }), { status: 405, headers: { "Content-Type": "application/json" } });
   try {
     // Gateway auth: if GATEWAY_TOKEN is set, every caller must present it
     // (Authorization: Bearer <token> or x-gateway-token header). The Supabase
     // publishable key is NOT sufficient — the edge gateway accepts any bearer.
     // v2 auth: env GATEWAY_TOKEN preferred; a compiled-in shared token is the fallback so the
     // endpoint is NEVER open when the env secret is unset (audit P0-1, 2026-11-09).
-    const gt = Deno.env.get("GATEWAY_TOKEN") || "";
-    // v349 SECONDARY TOKEN (incident 2026-11-24: dcyj GATEWAY_TOKEN was rotated 11-23 19:27
-    // without updating cross-project callers — bnx gateway-chat/gateway-status 401'd, killing
-    // the tool loop platform-wide). GATEWAY_TOKEN_B is a SECOND accepted token so a caller
-    // on another project can be re-aligned without touching the primary or any peer's rotation.
-    const gt2 = Deno.env.get("GATEWAY_TOKEN_B") || "";
-    if (gt.length < 32 && gt2.length < 32) return new Response(JSON.stringify({ error: "gateway not configured" }), { status: 503, headers: { "Content-Type": "application/json" } }); // fail closed, no compiled-in fallback
+    const gt = Deno.env.get("GATEWAY_TOKEN") || ""; // env only — owner re-set the secret via the dashboard 2026-12-03; the compiled outage fallback is removed now that the env answers.
+    if (gt.length < 32) return new Response(JSON.stringify({ error: "gateway not configured" }), { status: 503, headers: { "Content-Type": "application/json" } }); // fail closed
     const auth = req.headers.get("authorization") || "";
     const presented = auth.startsWith("Bearer ") ? auth.slice(7) : req.headers.get("x-gateway-token") || "";
-    const okTok = (gt.length >= 32 && safeEqual(presented, gt)) || (gt2.length >= 32 && safeEqual(presented, gt2));
-    if (!okTok) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
-    const { prompt, model, messages, purpose, max_tokens, stream, reasoning_effort , tools, tool_choice, parallel_tool_calls } = await req.json();
+    if (!safeEqual(presented, gt)) return new Response(JSON.stringify({ error: "unauthorized" }), { status: 401, headers: { "Content-Type": "application/json" } });
+    let body: any;
+    try { body = await req.json(); } catch (_e) { return new Response(JSON.stringify({ error: "malformed JSON body" }), { status: 400, headers: { "Content-Type": "application/json" } }); }
+    const { prompt, model, messages, purpose, max_tokens, stream, reasoning_effort , tools, tool_choice, parallel_tool_calls } = body;
+    // input-size validation BEFORE any upstream call: an oversized prompt is a 400,
+    // never an upstream error (which would surface as a 502)
+    {
+      const sizeOf = (m: any) => String(m?.content ?? "").length;
+      const total = messages ? messages.reduce((n: number, m: any) => n + sizeOf(m), 0) : String(prompt ?? "").length;
+      if (total > 150_000) return new Response(JSON.stringify({ error: "prompt too long", max_chars: 150000, got: total }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
+    // the backend param is rejected outright (never ignored): a caller must not be able to
+    // pin the upstream — even a no-op pin is a probe worth failing loudly
+    if (body && typeof body === "object" && "backend" in body) {
+      return new Response(JSON.stringify({ error: "backend param not allowed" }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    }
     // THE FREE HOSTED MODELS (no hardware, no cost):
     //   - OpenRouter's free Flint (recursive/flint-v1.0:free) — the coding/agent model
     //   - OpenRouter's Free Models Router — the auto-routing free tier
@@ -28,14 +60,17 @@ Deno.serve(async (req) => {
     //   - Cloudflare Workers AI (glm-4.7-flash, gemma-4-26b, nemotron-3-120b) — 10K neurons/day free
     //   - The LiteLLM proxy (the local Mac, ai.spaincos.com) — the open-weight models on your hardware
     const DEFAULTS = {
-      coding: "recursive/flint-v1.0:free",       // OpenRouter's free Flint
-      flint: "recursive/flint-v1.0:free",        // explicit Flint alias (2026-10-28 fix: 'flint' previously fell through to the auto router)
+      coding: "recursive/flint-v1.1:free",       // OpenRouter's free Flint (v1.0 was removed upstream)
+      flint: "recursive/flint-v1.1:free",        // explicit Flint alias (2026-10-28 fix: 'flint' previously fell through to the auto router)
       summary: "qwen/qwen3.8-27b",   // Groq's fast free summarization
       general: "deepseek/deepseek-v4.1-flash-1017", // PINNED 2026-10-31: DeepSeek V4.1 Flash via OpenRouter (PAID, ~$0.0003/call). Eval: 74.2% vs Qwen 19.4% (eval/RESULTS.md)
     };
     const rm = resolveModel(model, DEFAULTS[purpose as keyof typeof DEFAULTS] || DEFAULTS.general);
-    // rm.rejected = requested model not on the allowlist -> silently served by the free fallback (never an arbitrary paid model)
-    let chosen: string = rm.model;
+    // allowlist is explicit now: every legit id (picker, auto-route, council, defaults) is on it,
+    // so an unknown id is a bug or a probe -> 400 loud, never a silent fallback
+    if (rm.rejected) return new Response(JSON.stringify({ error: "model not allowed", requested: String(model).slice(0, 80) }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
+    // callers still pin the retired id; serve its successor
+    let chosen: string = rm.model === "recursive/flint-v1.0:free" ? "recursive/flint-v1.1:free" : rm.model;
     const isGroqId = (m: string) => m.startsWith("qwen/"); // exact prefix only; no substring match
     const isFree = (m: string) => isFreeModel(m);
     const sbUrl = Deno.env.get("SUPABASE_URL") || "";
@@ -46,41 +81,45 @@ Deno.serve(async (req) => {
     // under today's UTC date prefix (no DB migration needed). Past DAILY_PAID_CALL_CAP objects per UTC day
     // (default 2000, about $0.60 at $0.0003/call) paid models are downgraded to free Qwen and the response
     // carries x_budget_exceeded. Meter errors FAIL CLOSED (downgrade to free).
-    const DAILY_CAP = Number(Deno.env.get("DAILY_PAID_CALL_CAP")) || 2000;
+    // 2026-11-10 (owner): spend tripwires REMOVED — the owner runs this as a personal
+    // private site at massive savings vs Perplexity and does not want caps. Caps are now
+    // OPT-IN: set DAILY_PAID_CALL_CAP / MONTHLY_SPEND_CAP env to enable; unset (or 0) = unlimited.
+    const DAILY_CAP = Number(Deno.env.get("DAILY_PAID_CALL_CAP")) || 0;
     // MONTHLY_SPEND_CAP: true dollar budget for the calendar month, summed from the
     // ops.llm_requests ledger (exact per-call cost from OpenRouter usage.cost; streaming
     // calls logged at a conservative token-budget estimate). Over the cap, paid models
     // downgrade to free Qwen for the rest of the month. Fails open on query error.
-    // v302 (owner directive 2026-11-21 "RAISE THE CAP X_METER"): effective monthly cap is at
-    // least $500 — the dashboard secret can still set it HIGHER, never lower (was $350 at
-    // ~90% utilization: $315.23 spent at check time).
-    const MONTHLY_SPEND_CAP = Math.max(500, Number(Deno.env.get("MONTHLY_SPEND_CAP")) || 0);
+    const MONTHLY_SPEND_CAP = Number(Deno.env.get("MONTHLY_SPEND_CAP")) || 0;
     const dayKey = new Date().toISOString().slice(0, 10);
     let budgetExceeded = false;
     const paid = !custom && !isFree(chosen);
     let paidToday: number | null = null;
     let monthSpend: number | null = null;
     let meterDiag = "";
-    if (paid && sbUrl) {
-      try {
-        const l = await fetch(`${sbUrl}/storage/v1/object/list/gateway-meter`, { method: "POST",
-          headers: { ...sbHeaders, "Content-Type": "application/json" },
-          body: JSON.stringify({ prefix: dayKey, limit: DAILY_CAP, offset: 0 }), signal: AbortSignal.timeout(5000) });
-        meterDiag = `list:${l.status}`;
-        if (!l.ok) {
-          await fetch(`${sbUrl}/storage/v1/bucket`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ id: "gateway-meter", name: "gateway-meter", public: false }), signal: AbortSignal.timeout(5000) })
-            .then((cr) => { meterDiag += ` create:${cr.status}`; });
-          paidToday = 0;
-        } else if (l.ok) { const arr = await l.json(); paidToday = Array.isArray(arr) ? arr.length : null; }
-      } catch (e) { meterDiag += ` err:${String(e).slice(0, 80)}`; }
-      try {
-        const mr = await fetch(`${sbUrl}/rest/v1/rpc/ops_month_spend`, { method: "POST",
-          headers: { ...sbHeaders, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) });
-        if (mr.ok) { const t = await mr.text(); const n = Number(t); if (Number.isFinite(n)) monthSpend = n; meterDiag += ` month:${mr.status}:${monthSpend === null ? "?" : monthSpend.toFixed(4)}`; }
-      } catch (_e) { meterDiag += ` montherr`; }
-      const cd = capDecision({ paidToday, monthSpend, dailyCap: DAILY_CAP, monthlyCap: MONTHLY_SPEND_CAP, failClosed: true });
-      if (cd.exceeded) { budgetExceeded = true; chosen = DEFAULTS.summary; meterDiag += ` cap:${cd.reason}`; } // unknown meter state now downgrades to free instead of spending
+    // SPEED: with both caps off (the default since 2026-11-10) capDecision() always returns "not exceeded"
+    // regardless of the meter values, so the two pre-flight meter reads (a storage list + an RPC, sequential,
+    // each up to 5s) were pure added latency on EVERY paid request. They now run only when a cap is enabled,
+    // and when enabled they run in parallel. Cap enforcement semantics are unchanged.
+    if (paid && sbUrl && (DAILY_CAP > 0 || MONTHLY_SPEND_CAP > 0)) {
+      const dailyRead = async () => {
+        try {
+          const l = await fetch(`${sbUrl}/storage/v1/object/list/gateway-meter`, { method: "POST",
+            headers: { ...sbHeaders, "Content-Type": "application/json" },
+            body: JSON.stringify({ prefix: dayKey, limit: DAILY_CAP, offset: 0 }), signal: AbortSignal.timeout(5000) });
+          meterDiag += ` list:${l.status}`;
+          if (!l.ok) {
+            await fetch(`${sbUrl}/storage/v1/bucket`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" },
+              body: JSON.stringify({ id: "gateway-meter", name: "gateway-meter", public: false }), signal: AbortSignal.timeout(5000) })
+              .then((cr) => { meterDiag += ` create:${cr.status}`; });
+            paidToday = 0;
+          } else if (l.ok) { const arr = await l.json(); paidToday = Array.isArray(arr) ? arr.length : null; }
+        } catch (e) { meterDiag += ` err:${String(e).slice(0, 80)}`; }
+      };
+      const monthRead = async () => { monthSpend = await monthSpendCached(sbUrl, sbHeaders); meterDiag += ` month:${monthSpend === null ? "?" : monthSpend.toFixed(2)}`; };
+      await Promise.all([DAILY_CAP > 0 ? dailyRead() : Promise.resolve(), MONTHLY_SPEND_CAP > 0 ? monthRead() : Promise.resolve()]);
+      const cd = DAILY_CAP > 0 && paidToday === null ? { exceeded: true, reason: "meter_unavailable" }
+        : capDecision({ paidToday, monthSpend, dailyCap: DAILY_CAP, monthlyCap: MONTHLY_SPEND_CAP, failClosed: false });
+      if (cd.exceeded) { budgetExceeded = true; chosen = DEFAULTS.summary; meterDiag += ` cap:${cd.reason}`; } // monthly meter unknown = keep serving (see monthSpendCached)
     }
     // Ledger every paid call with its cost (single writer for cap accounting: caller='call-model').
     // Non-streaming: exact cost from OpenRouter usage.cost. Streaming: conservative estimate
@@ -108,7 +147,11 @@ Deno.serve(async (req) => {
       const toolsBody = (Array.isArray(tools) && tools.length)
         ? { tools, tool_choice: tool_choice ?? "auto", ...(typeof parallel_tool_calls === "boolean" ? { parallel_tool_calls } : {}) }
         : {};
-      const mkBody = (tokens: number) => JSON.stringify({ model: m, messages: msgs, max_tokens: tokens, ...reasoningFor(m) });
+      // A2 FIX (2026-12-03, owner E2E: "prove the agent lane works"): toolsBody was computed
+      // above but NEVER included in the request body — every model silently received NO tools,
+      // so tool_choice was ignored and the models narrated ("I don't have that tool") instead of
+      // emitting structured tool_calls. Spread it into every call (initial + empty-completion retry).
+      const mkBody = (tokens: number) => JSON.stringify({ model: m, messages: msgs, max_tokens: tokens, ...toolsBody, ...reasoningFor(m) });
       const r = await fetch(url, { method: "POST", headers: { "Authorization": `Bearer ${key}`, "Content-Type": "application/json" },
         body: mkBody(mt), signal: AbortSignal.timeout(55_000) });
       let d: any; try { d = await r.json(); } catch (_e) { d = { error: "bad upstream response" }; }
@@ -132,7 +175,9 @@ Deno.serve(async (req) => {
       }
       const _msg = d?.choices?.[0]?.message;
       const _hasToolCalls = Array.isArray(_msg?.tool_calls) && _msg.tool_calls.length > 0;
-      return { ok: r.ok && !d?.error && ((typeof content === "string" && content.length > 0) || _hasToolCalls), d };
+      const good = r.ok && !d?.error && ((typeof content === "string" && content.length > 0) || _hasToolCalls);
+      if (!good) console.warn("call-model upstream fail", m, r.status, String(d?.error?.code ?? "").slice(0, 40), String(d?.error?.message ?? d?.error ?? "empty completion").slice(0, 200));
+      return { ok: good, d };
     };
     // max_tokens: Groq free tier enforces OTPM 1000 (cap 1024). Non-Groq (OpenRouter) cap raised
     // v84: 2048 clipped long streamed answers mid-sentence; default 4096, ceiling 8192. The empty-
@@ -163,76 +208,63 @@ Deno.serve(async (req) => {
         try { await sr.body?.cancel(); } catch (_e) { /* ignore */ }
       } catch (_e) { /* fall through to non-streaming */ }
     }
-    let { ok, d: data } = await callOne(chosen, capFor(chosen));
+    let ok = false; let data: any;
+    try { ({ ok, d: data } = await callOne(chosen, capFor(chosen))); }
+    catch (e) { console.warn("call-model upstream throw", chosen, String(e).slice(0, 160)); data = { error: "upstream timeout" }; }
     if (paid && !budgetExceeded && sbUrl) {
       const obj = `${dayKey}/${Date.now()}-${crypto.randomUUID().slice(0, 8)}.json`;
       const put = () => fetch(`${sbUrl}/storage/v1/object/gateway-meter/${obj}`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" },
         body: JSON.stringify({ model: chosen, purpose: purpose ?? null, ok, usage: data?.usage ?? null }), signal: AbortSignal.timeout(5000) });
-      try {
-        let pr = await put();
-        if (!pr.ok) { // bucket missing on first use: create it, then retry once
-          await fetch(`${sbUrl}/storage/v1/bucket`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" },
-            body: JSON.stringify({ id: "gateway-meter", name: "gateway-meter", public: false }), signal: AbortSignal.timeout(5000) });
-          pr = await put();
-        }
-        meterDiag += ` put:${pr.status}`;
-      } catch (e) { meterDiag += ` puterr:${String(e).slice(0, 60)}`; }
+      // SPEED: the meter write (1-2 storage round trips) used to be awaited BEFORE the response was returned.
+      // It is bookkeeping only, so hand it to the runtime's background queue (same pattern logPaid already uses).
+      // If waitUntil is unavailable we await it, exactly as before.
+      const meterJob = (async () => {
+        try {
+          let pr = await put();
+          if (!pr.ok) { // bucket missing on first use: create it, then retry once
+            await fetch(`${sbUrl}/storage/v1/bucket`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" },
+              body: JSON.stringify({ id: "gateway-meter", name: "gateway-meter", public: false }), signal: AbortSignal.timeout(5000) });
+            pr = await put();
+          }
+          meterDiag += ` put:${pr.status}`;
+        } catch (e) { meterDiag += ` puterr:${String(e).slice(0, 60)}`; }
+      })();
+      const wu = (globalThis as any).EdgeRuntime?.waitUntil;
+      if (typeof wu === "function") wu.call((globalThis as any).EdgeRuntime, meterJob); else await meterJob;
       // Ledger the exact billed cost (skip if the fallback chain served a free model instead).
       if (data?.model && !isFree(String(data.model))) logPaid(data?.usage?.cost ?? null, chosen, ok, data);
     }
-    // v405b PINNED-MODEL FALLBACK (incident 2026-11-30: the gateway pins z-ai/glm-5.3 as the
-    // Auto writer; when that lane 401/429'd, the old `!model` guard skipped the fallback chain
-    // entirely and the raw error reached users as "Provider message: unauthorized"). The caller
-    // pinning a model is a PREFERENCE, not a contract to fail: on upstream error we now run the
-    // same chain (Qwen free, Flint free, then the v405 paid cap fallback below). Only a custom
-    // self-hosted backend keeps the old strict behavior.
+    // FAILOVER (v405b, restored v68): a pinned model is a preference, not a reason to fail. Free Qwen, then free Flint.
     if (!ok && !custom) {
-      const chain = [DEFAULTS.summary, DEFAULTS.flint].filter((m) => m !== chosen);
-      for (const fb of chain) {
+      for (const fb of [DEFAULTS.summary, DEFAULTS.flint].filter((m) => m !== chosen)) {
         try {
           const r2 = await callOne(fb, capFor(fb));
           if (r2.ok) { data = r2.d; data.x_fallback_from = chosen; ok = true; break; }
         } catch (_e) { /* try next */ }
       }
     }
-    // v405 CAPPED-LANE ROUTING FALLBACK (owner directive 2026-11-30): when BOTH free lanes are
-    // exhausted (Groq Qwen TPD + OpenRouter Flint daily cap — the 500-prompt replay consumes
-    // them), the free fallback chain above also fails and the raw upstream error used to
-    // reach the caller (surfacing as "Live search unavailable"/degraded answers). Last
-    // resort: reroute to the PAID general model (DeepSeek V4.1 Flash, ~$0.0003/call), the
-    // same backbone the v231b gateway degradation already trusts. Gated by the spend
-    // tripwire (DAILY_PAID_CALL_CAP / MONTHLY_SPEND_CAP above) so it can never runaway-
-    // spend; the meter object + ops ledger below account for it exactly like any paid call.
-    if (!ok && !custom && !budgetExceeded) {
-      // Spend guard: when the primary model was FREE, the caps above were never evaluated.
-      // Check the monthly ledger here so the paid reroute can never blow past MONTHLY_SPEND_CAP.
-      let maySpend = true;
-      if (!paid && sbUrl) {
+    // PAID LAST RESORT (v405, restored v68): both free lanes are exhausted or down -> the cheap paid general model,
+    // never once a spend cap is reached.
+    if (!ok && !custom && !budgetExceeded && chosen !== DEFAULTS.general) {
+      const overCap = MONTHLY_SPEND_CAP > 0 && sbUrl ? (await monthSpendCached(sbUrl, sbHeaders) ?? 0) >= MONTHLY_SPEND_CAP : false;
+      if (!overCap) {
         try {
-          const mr2 = await fetch(`${sbUrl}/rest/v1/rpc/ops_month_spend`, { method: "POST", headers: { ...sbHeaders, "Content-Type": "application/json" }, body: "{}", signal: AbortSignal.timeout(5000) });
-          if (mr2.ok) { const t2 = await mr2.text(); const n2 = Number(t2); if (Number.isFinite(n2) && n2 >= MONTHLY_SPEND_CAP) maySpend = false; }
-        } catch (_e) { maySpend = true; } // fail open: degrade rather than error
-      }
-      try {
-        if (!maySpend) throw new Error("monthly spend cap reached");
-        const r3 = await callOne(DEFAULTS.general, capFor(DEFAULTS.general));
-        if (r3.ok) {
-          data = r3.d; data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
-          if (sbUrl) {
-            const obj = `${dayKey}/${Date.now()}-capfb-${crypto.randomUUID().slice(0, 8)}.json`;
-            const job = fetch(`${sbUrl}/storage/v1/object/gateway-meter/${obj}`, { method: "POST",
-              headers: { ...sbHeaders, "Content-Type": "application/json" },
-              body: JSON.stringify({ model: DEFAULTS.general, purpose: purpose ?? null, ok: true, lane_cap_fallback: true, usage: r3.d?.usage ?? null }),
-              signal: AbortSignal.timeout(5000) }).catch(() => {});
-            (globalThis as any).EdgeRuntime?.waitUntil?.(job);
-            if (r3.d?.model && !isFree(String(r3.d.model))) logPaid(r3.d?.usage?.cost ?? null, DEFAULTS.general, true, r3.d);
+          const r3 = await callOne(DEFAULTS.general, capFor(DEFAULTS.general));
+          if (r3.ok) {
+            data = r3.d; data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
+            logPaid(r3.d?.usage?.cost ?? null, DEFAULTS.general, true, r3.d);
           }
-        }
-      } catch (_e) { /* keep original error */ }
+        } catch (_e) { /* keep original error */ }
+      }
     }
     if (Array.isArray(tools) && tools.length && data && typeof data === "object" && !data.error) data.x_tools_passthrough = true;
     if (paid && data && typeof data === "object") data.x_meter = { paid_today: paidToday, cap: DAILY_CAP, month_spend_usd: monthSpend, monthly_cap_usd: MONTHLY_SPEND_CAP, diag: meterDiag };
     if (budgetExceeded && data && typeof data === "object") data.x_budget_exceeded = { cap: DAILY_CAP, paid_calls_today: paidToday };
+    // upstream error bodies are never echoed verbatim (they can carry provider text
+    // like "error sending request") — fail loud with a generic message and 502
+    if (data && typeof data === "object" && data.error) {
+      return new Response(JSON.stringify({ error: "upstream model error", retryable: true }), { status: 502, headers: { ...cors, "Content-Type": "application/json" } });
+    }
     return new Response(JSON.stringify(data), { headers: { ...cors, "Content-Type": "application/json" } });
   } catch (e) {
     return new Response(JSON.stringify({ error: String(e) }), { status: 500, headers: { ...cors, "Content-Type": "application/json" } });

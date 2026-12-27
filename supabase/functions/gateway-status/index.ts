@@ -63,7 +63,7 @@ Deno.serve(async (req) => {
   }
   const results = await Promise.all([
     testModel("summary", "Qwen3.8-27B", "Groq free tier", "qwen/qwen3.8-27b", "Fast summarization, digests, weekday report composition."),
-    testModel("flint", "Flint v1.0", "OpenRouter free tier", "recursive/flint-v1.0:free", "Coding + agent work. Fixed 2026-10-28: the flint purpose now routes correctly."),
+    testModel("flint", "Flint v1.1", "OpenRouter free tier", "recursive/flint-v1.1:free", "Coding + agent work. Fixed 2026-10-28: the flint purpose now routes correctly."),
     testModel("general", "Auto (DeepSeek V4.1 Flash)", "OpenRouter (paid, fractions of a cent per call)", "deepseek/deepseek-v4.1-flash-1017", "Default for general Q&A. Pinned 2026-10-31 after eval (74.2% vs Qwen 19.4%); falls back to Flint on error."),
   ]);
   CACHE.at = Date.now();

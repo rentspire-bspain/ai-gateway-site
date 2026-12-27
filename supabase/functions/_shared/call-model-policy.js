@@ -1,5 +1,5 @@
 // call-model-policy.js — fail-CLOSED spend decisions + model allowlist for call-model.
-export const FREE_MODEL_IDS = new Set(["recursive/flint-v1.0:free", "qwen/qwen3.8-27b"]);
+export const FREE_MODEL_IDS = new Set(["recursive/flint-v1.0:free", "recursive/flint-v1.1:free", "qwen/qwen3.8-27b"]);
 export const PAID_MODEL_ALLOWLIST = new Set([
   "deepseek/deepseek-v4.1-flash-1017",
   "deepseek/deepseek-v4.1-flash",
