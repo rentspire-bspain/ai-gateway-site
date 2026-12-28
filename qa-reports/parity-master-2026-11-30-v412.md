@@ -5301,3 +5301,12 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 | Brand-leak scan of public pages | 🟢 0 across 12 surfaces |
 
 **Open.** A plan granted by email address does not follow an email change (plans are looked up by email). A password-reset screen still reads "Sign in to start searching".
+
+## Addendum 137 — NEW OPEN ITEMS: PLAN AFTER EMAIL CHANGE, RESET SCREEN LABEL (2026-12-28, build v442)
+
+**Owner request (2026-12-28): add both to the tracker.** Numbering continues the Addendum 131 launch list. Neither is built yet; the category scores above are unchanged.
+
+| # | Launch item | State | Who | What is needed |
+|---|---|---|---|---|
+| 13 | A member's plan follows an email change | 🔴 open: the plan is looked up by email address only, so changing address drops the account to Free | Autonomous | In `gateway-chat` (two lookups) read and cache `user_plans` by account ID, which every plan record already has; update the stored email on change; add a test and a live check |
+| 14 | Reset screen label | 🟡 open: the new-password screen reads "Welcome to BoundView / Sign in to start searching" | Autonomous | Show a "Set a new password" heading during reset and restore the normal wording afterwards |
