@@ -84,6 +84,8 @@
     return;
   }
   var MAP = [
+    // addresses first: a link must stay a link
+    [/(https?:\/\/)ai\.spaincos\.com/gi, "$1boundview.com"],
     [/ai\.spaincos\.com/gi, "BoundView"],
     [/ai-spaincos/gi, "BoundView"],
     [/spaincos-icon\.svg/gi, "boundview-icon.svg"],
