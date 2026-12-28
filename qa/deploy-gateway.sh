@@ -164,6 +164,12 @@ if ! python3 qa/bv-new-account.py; then
   echo "[new-account] FAIL — deploy is NOT clean"; exit 1
 fi
 
+# Accounts stay private from each other and history is add-only.
+if ! python3 qa/bv-isolation.py; then
+  gh issue create -t "P0: account isolation check failed" -b "qa/bv-isolation.py failed after a gateway deploy." 2>/dev/null || true
+  echo "[isolation] FAIL — deploy is NOT clean"; exit 1
+fi
+
 # v372: write the LAST-KNOWN-GOOD snapshot for the warden's Tier-2 repairs
 # (restores from verified state — safer than master, which may contain the bug)
 if ! python3 qa/write-warden-snapshot.py; then
