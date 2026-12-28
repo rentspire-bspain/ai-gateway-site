@@ -2226,12 +2226,15 @@ Question: "${userQuery}"`;
       try {
         const du = await dailyUsageState(userId);
         if (du.cost >= DAILY_SPEND_CEILING_USD) {
-          return new Response(JSON.stringify({ error: "daily_spend_cap", message: `Daily usage cap reached ($${du.cost.toFixed(2)} of $${DAILY_SPEND_CEILING_USD.toFixed(2)}) — resets at midnight UTC. Upgrade your plan or top up credits in Settings > Billing for more.` }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+          return new Response(JSON.stringify({ error: "daily_spend_cap", message: "You've reached today's usage limit. It resets at midnight UTC." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
         }
       } catch (_de) { /* fail open: never break chat on the cap check */ }
       try { recordDailyUsage(userId, requestCostEst); } catch (_re) { /* best-effort */ }
     }
-    if (chargeable) {
+    // Free launch (owner, 2026-12-28): nothing is sold, so nothing is charged. New accounts hold no credits, and charging
+    // refused their first question. The daily spend ceiling above still applies. To charge again: grant new accounts a
+    // balance first, then set CHARGE_CREDITS=1.
+    if (chargeable && Deno.env.get("CHARGE_CREDITS") === "1") {
       try {
         const rr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/rpc/credits_reserve`, {
           method: "POST", headers: userRestHeaders,
