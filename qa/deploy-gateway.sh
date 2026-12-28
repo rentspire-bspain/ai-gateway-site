@@ -36,7 +36,7 @@ acquire_lock() {
   RES=$(sql "insert into gateway_config (key, value) values ('gateway_deploy_lock', '{\"holder\":\"$LOCK_HOLDER\",\"exp\":0}') on conflict (key) do nothing returning key;" | head -c 100)
   if [ -n "$RES" ] && echo "$RES" | grep -q gateway_deploy_lock; then echo "[lock] acquired (fresh row)"; return 0; fi
   # row existed — take it over only if expired, then claim atomically
-  CLAIM=$(sql "update gateway_config set value='{\"holder\":\"$LOCK_HOLDER\",\"exp\":$(( $(date +%s%3N) + 1200000 ))}' where key='gateway_deploy_lock' and ((value::jsonb->>'exp')::bigint is null or (value::jsonb->>'exp')::bigint < $(date +%s%3N)) returning key;" | head -c 100)
+  CLAIM=$(sql "update gateway_config set value='{\"holder\":\"$LOCK_HOLDER\",\"exp\":$(( $(date +%s) * 1000 + 1200000 ))}' where key='gateway_deploy_lock' and ((value::jsonb->>'exp')::bigint is null or (value::jsonb->>'exp')::bigint < $(( $(date +%s) * 1000 ))) returning key;" | head -c 100)
   if [ -n "$CLAIM" ] && echo "$CLAIM" | grep -q gateway_deploy_lock; then echo "[lock] acquired (expired lock taken over)"; return 0; fi
   HELD=$(sql "select value::jsonb->>'holder' as holder from gateway_config where key='gateway_deploy_lock';")
   echo "[lock] FAIL: another deploy holds the lock: $HELD"
