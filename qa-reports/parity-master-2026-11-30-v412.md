@@ -5310,3 +5310,19 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 |---|---|---|---|---|
 | 13 | A member's plan follows an email change | 🔴 open: the plan is looked up by email address only, so changing address drops the account to Free | Autonomous | In `gateway-chat` (two lookups) read and cache `user_plans` by account ID, which every plan record already has; update the stored email on change; add a test and a live check |
 | 14 | Reset screen label | 🟡 open: the new-password screen reads "Welcome to BoundView / Sign in to start searching" | Autonomous | Show a "Set a new password" heading during reset and restore the normal wording afterwards |
+
+## Addendum 138 — ITEMS 13 AND 14 BUILT; AUTO-REPAIR ROLLBACK RISK CLOSED; NEW OPEN ITEMS (2026-12-28, build v443)
+
+| # | Launch item | State | Who | Evidence or what is needed |
+|---|---|---|---|---|
+| 13 | A member's plan follows an email change | 🟢 done | Autonomous | `gateway-chat` reads plans by account ID (function version 1423); live test: plan still shown after an address change with the stored address deliberately wrong; test `qa/plan-follows-account.test.mjs` |
+| 14 | Reset screen label | 🟢 done | Autonomous | Live on boundview.com: "Set a new password"; BoundView sign-in wording returns on Back |
+
+**Found while deploying, fixed.** The monitor's auto-repair redeploys `gateway-chat` from a saved copy. That copy had not updated since 2026-12-27 09:44 UTC: the save was answered with a web page instead of data and the deploy carried on. A repair could therefore have rolled back newer code. `qa/write-warden-snapshot.py` now saves it, reads it back and fails the deploy on any mismatch; the current copy is verified.
+
+| # | Launch item | State | Who | What is needed |
+|---|---|---|---|---|
+| 15 | Team role follows an email change | 🔴 open: team membership is looked up by email address only | Owner decides | Whether team access should move to a new address |
+| 16 | False "Spanish answer in English" alert | 🔴 open: the monitor reads only the activity log after the divider; live Spanish answers are correct. It keeps filing issues and triggering redeploys | Autonomous | Read the answer text before the divider |
+| 17 | Math check sometimes returns search text | 🟡 open: the monitor recorded search snippets instead of an answer at 10:20 and 11:35 UTC; two live retries answered 391 | Autonomous | Reproduce and fix the routing |
+| 18 | Saved repair copies of other services are old | 🟡 open: gateway-status, admin-console and import-history copies date from 2026-11-28; admin-console has changed 9 times since, so a repair would roll it back | Autonomous | Refresh them, or remove those services from auto-repair |
