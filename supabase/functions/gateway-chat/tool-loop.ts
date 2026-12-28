@@ -55,6 +55,7 @@ export interface ToolContext {
   userToken: string;       // the caller's JWT: all REST reads run under RLS as this user
   userEmail: string;
   userId?: string;         // F13: verified JWT sub (or api-key owner id) — sandbox isolation key, never from model args
+  isStaff?: boolean;   // owner / benchmark account
   isAdmin: boolean;
   incognito?: boolean;     // v96 B8: no persistence (asset storage upload skipped; bytes still returned inline)
   memberProfile?: string;  // v96 F16: MEMBER PROFILE block (personalization), applied to every tool-loop model call
@@ -89,7 +90,7 @@ export function initEgress(ctx: ToolContext, o: { userMessage: string; privateTe
     budget: new EgressBudget({ maxRequests: 10, maxBytes: 4 * 1024 * 1024, maxPerHost: 4 }),
     provenance, taint: new Taint(),
     policy: makeUrlPolicy({ provenance, leakIndex: buildLeakIndex(o.privateTexts), userEmail: ctx.userEmail }),
-    allowed: allowedTools({ isAdmin: ctx.isAdmin, isFleet: !!(o.isFleet && ctx.userToken), repoPrEnabled: !!o.repoPrEnabled && ctx.isAdmin, browserEnabled: true, connectorTools: !!o.connectorTools && !!ctx.userToken, connectorTools2: !!o.connectorTools2 && !!ctx.userToken, fleetTools: !!o.fleetTools && !!ctx.userToken, dispatchTools: !!o.dispatchTools && !!ctx.userToken, mcpTools: !!o.mcpTools && !!ctx.userToken }),
+    allowed: allowedTools({ isAdmin: ctx.isAdmin, isStaff: !!ctx.isStaff, isFleet: !!(o.isFleet && ctx.userToken), repoPrEnabled: !!o.repoPrEnabled && ctx.isAdmin, browserEnabled: true, connectorTools: !!o.connectorTools && !!ctx.userToken, connectorTools2: !!o.connectorTools2 && !!ctx.userToken, fleetTools: !!o.fleetTools && !!ctx.userToken, dispatchTools: !!o.dispatchTools && !!ctx.userToken, mcpTools: !!o.mcpTools && !!ctx.userToken }),
   };
 }
 
@@ -3337,7 +3338,7 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     // ordinary questions reach the writer fast (v381b), but a Webflow-class task needs dozens of
     // executed actions and cannot finish in one 25s pass. Agentic asks opt into the A4 budget;
     // every other request keeps the fast default. Evidence gathered before any budget ends is kept.
-    const agentLaneAsk = /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
+    const agentLaneAsk = !!args.ctx.isStaff && /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
     const AGENT_LANE_BUDGET_MS = Number(Deno.env.get("AGENT_LANE_BUDGET_MS")) || 240_000; // v613: 300s->240s — the platform wall clock (~400s) was killing over-budget agent asks mid-round BEFORE the loop could break and hand off to agent-jobs; 240s leaves margin for the writer + handoff
     const AGENT_LANE_MAX_ROUNDS = Number(Deno.env.get("AGENT_LANE_MAX_ROUNDS")) || 30;
     const budget = agentLaneAsk ? AGENT_LANE_BUDGET_MS : (Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS);
