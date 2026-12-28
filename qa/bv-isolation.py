@@ -74,6 +74,12 @@ try:
         check(f"customer reads nothing from {table}", st in (401, 403) or rows == [])
     st, _ = req("POST", "/rest/v1/rpc/neuron_earn", b["token"], {"p_action_type": "gig_milestone_payout_5", "p_source_event_id": secrets.token_hex(6), "p_amount_override": 9999})
     check("customer cannot award themselves points", st >= 400)
+    st, _ = req("POST", "/rest/v1/fleet_dispatch", b["token"], {"user_id": b["id"], "instruction": "isolation probe: do nothing", "status": "done"})
+    check("customer cannot queue server work", st in (401, 403))
+    for table, row in (("automations", {"name": "probe", "instruction": "do nothing", "schedule": "daily", "enabled": False}),
+                       ("research_jobs", {}), ("monitors", {})):
+        st, _ = req("POST", f"/rest/v1/{table}", b["token"], {"user_id": b["id"], **row})
+        check(f"customer cannot add to {table}", st in (400, 401, 403))
 finally:
     for u in users:
         st, _ = req("POST", "/functions/v1/account-controls", u.get("token") or prelaunch.ANON, {"action": "delete_account", "confirm": "DELETE"})
