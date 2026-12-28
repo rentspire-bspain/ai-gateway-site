@@ -36,6 +36,10 @@ const MATH_QUERY_RE =
 const CALC_QUERY_RE = /\b(?:modulo|mod\s+\d|remainder|divided by|quotient|compute|calculate|solve|evaluate|simplify|derivative|integral|equation|polynomial|probability|permutations?|factorial|square root|sqrt|logarithm|determinant|gcd|lcm|integers?|sum of|product of)\b|\d\s*[+*^×÷]\s*\d|\d\s+[-\/]\s+\d|\\frac|\\sqrt|\$[^$\n]*[\\^_=+][^$\n]*\$/i;
 const HAS_FINAL_LINE_RE = /(?:^|\n)[\s>*_#]*FINAL ANSWER\b/i;
 
+// A requested final line needs no full stop, so it is never treated as a cut-off sentence (that trimmed
+// "FINAL ANSWER: H. D. Deve Gowda" back to "H. D.").
+const FINAL_LINE_VALUE_RE = /^[\s>*_#]*FINAL ANSWER\b[^:\n]{0,4}:\s*\S/i;
+
 /** The user asked for a final line and an ordinary (non-calculation) answer has none: a small model states the
  *  conclusion the draft already gives. Returns "" when there is nothing safe to add. */
 async function statedConclusion(url: string, headers: HeadersInit, question: string, answer: string): Promise<string> {
@@ -569,7 +573,7 @@ function preflight(draft: string, o: { findings?: Finding[]; toolsUsed?: string[
   const fuLast = fuMatch ? (fuMatch[0].trim().split("\n").pop() || "").trim() : "";
   const fuCut = !!fuMatch && fuLast.length > 0 && !/[?.!)]$/.test(fuLast) && !/^##/.test(fuLast);
   if (fences % 2 === 1) issues.push({ kind: "unfinished", detail: "unclosed code fence" });
-  else if (lastTrim && (!endsClean || dangling)) issues.push({ kind: "unfinished", detail: `ends mid-sentence: "…${lastTrim.slice(-60)}"` });
+  else if (lastTrim && !FINAL_LINE_VALUE_RE.test(lastTrim) && (!endsClean || dangling)) issues.push({ kind: "unfinished", detail: `ends mid-sentence: "…${lastTrim.slice(-60)}"` });
   else if (fuCut) issues.push({ kind: "unfinished", detail: "Suggested Follow-ups cut off" });
   if (/\b[a-z]{2,}%(?=\s|$)/.test(body)) issues.push({ kind: "unfinished", detail: "glued token before % (text-loss artifact)" });
 
@@ -857,7 +861,7 @@ function parseFollowUpLines(raw: string): string[] {
 }
 async function generateFollowUps(callModelUrl: string, model: string, question: string, answer: string, today: string): Promise<string> {
   try {
-    const ans = answer.replace(/\n## Sources[\s\S]*$/i, "").slice(0, 6000);
+    const ans = answer.replace(/\n## Sources[\s\S]*$/i, "").replace(/^.*FINAL ANSWER\s*:.*$/gim, "").slice(0, 6000);
     // v179 (owner request 2026-11-12): follow-ups became ACTIONABLE NEXT STEPS —
     // imperative commands the user can fire directly via "Run all" (in parallel),
     // instead of questions that need rephrasing before they can run.
@@ -870,7 +874,7 @@ async function generateFollowUps(callModelUrl: string, model: string, question: 
     });
     if (!r.ok) return "";
     const d = await r.json();
-    const items = parseFollowUpLines(String(d?.choices?.[0]?.message?.content || ""));
+    const items = parseFollowUpLines(String(d?.choices?.[0]?.message?.content || "")).filter((q) => !/FINAL ANSWER/i.test(q));
     if (items.length < 3) return "";
     return "## Suggested Follow-ups\n\n" + items.map((q) => `- ${q}`).join("\n");
   } catch { return ""; }

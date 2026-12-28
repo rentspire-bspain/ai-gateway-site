@@ -26,3 +26,10 @@ test("an existing line is recognised wherever it sits, and the instruction text 
 test("ordinary questions get the line from the answer's own conclusion, not from a number scan", () => {
   assert.match(src, /!CALC_QUERY_RE\.test\(asked3\)[\s\S]{0,120}statedConclusion\(/);
 });
+
+test("a final line is never trimmed as a cut-off sentence", () => {
+  const v = eval(src.match(/const FINAL_LINE_VALUE_RE = (\/.*\/i);/)[1]);
+  for (const l of ["FINAL ANSWER: H. D. Deve Gowda", "**FINAL ANSWER:** St. Louis"]) assert.ok(v.test(l), l);
+  assert.ok(!v.test("The team moved to St. Louis and"));
+  assert.match(src, /!FINAL_LINE_VALUE_RE\.test\(lastTrim\) && \(!endsClean \|\| dangling\)/);
+});
