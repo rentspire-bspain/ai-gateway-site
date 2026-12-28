@@ -1610,12 +1610,12 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       try {
         const pc: { at: number; by: Record<string, { plan: string; label: string }> } = ((globalThis as any).__bvPlans ||= { at: 0, by: {} });
         if (Date.now() - pc.at > 300_000) { pc.at = Date.now(); pc.by = {}; }
-        const key = String(userEmail || "").toLowerCase();
+        const key = String(userId || ""); // by account, not address: a plan follows an email change
         if (key && pc.by[key]) { pt = pc.by[key].plan; pl = pc.by[key].label; }
         else if (key) {
           const svcP = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
           if (svcP) {
-            const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?email=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
+            const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?user_id=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
             if (pr && pr.ok) { const rows = await pr.json().catch(() => []); if (Array.isArray(rows) && rows[0]) { pt = String(rows[0].plan || "free"); pl = String(rows[0].label || ""); } }
             pc.by[key] = { plan: pt, label: pl };
           }
@@ -2208,12 +2208,12 @@ Question: "${userQuery}"`;
     try {
       const pc: { at: number; by: Record<string, { plan: string; label: string }> } = ((globalThis as any).__bvPlans ||= { at: 0, by: {} });
       if (Date.now() - pc.at > 300_000) { pc.at = Date.now(); pc.by = {}; }
-      const key = String(userEmail || "").toLowerCase();
+      const key = String(userId || ""); // by account, not address: a plan follows an email change
       if (key && pc.by[key]) { planTier = pc.by[key].plan; planLabel = pc.by[key].label; }
       else if (key) {
         const svcP = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
         if (svcP) {
-          const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?email=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
+          const pr = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/user_plans?user_id=eq.${encodeURIComponent(key)}&select=plan,label&limit=1`, { headers: { apikey: svcP, Authorization: `Bearer ${svcP}` }, signal: AbortSignal.timeout(3_000) }).catch(() => null);
           if (pr && pr.ok) { const rows = await pr.json().catch(() => []); if (Array.isArray(rows) && rows[0]) { planTier = String(rows[0].plan || "free"); planLabel = String(rows[0].label || ""); } }
           pc.by[key] = { plan: planTier, label: planLabel };
         }
