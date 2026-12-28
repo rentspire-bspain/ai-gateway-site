@@ -6,6 +6,7 @@
 (function () {
   "use strict";
   var TABS = ["Tasks", "Sources", "Assets", "Apps", "Images"];
+  function shownTabs() { return TABS.filter(function (n) { return n !== "Tasks" || window.bvStaff; }); } // scheduled tasks are not yet offered to customers
   var KEY = "ai_labs_apps", MAX_APPS = 20, MAX_CTX = 3, CTX_CHARS = 5000;
   var overlay = null, tab = "Assets", picked = {}, kind = "app", busy = false;
 
@@ -207,7 +208,7 @@
   }
   function open(t) {
     close();
-    tab = TABS.indexOf(t) >= 0 ? t : "Assets";
+    tab = shownTabs().indexOf(t) >= 0 ? t : "Assets";
     overlay = el("div", "ml-overlay");
     overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) close(); });
     var dlg = el("div", "ml-dialog"); dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-label", "Labs");
@@ -220,7 +221,7 @@
     var st = el("div", "ml-status"); st.setAttribute("aria-live", "polite");
     row.appendChild(sel); row.appendChild(go); row.appendChild(st);
     ctxLine = el("div", "ml-ctx");
-    tabBar = el("div", "ml-tabs"); TABS.forEach(function (n) { var b = el("button", "ml-tab", n); b.type = "button"; b.onclick = function () { tab = n; render(); }; tabBar.appendChild(b); });
+    tabBar = el("div", "ml-tabs"); shownTabs().forEach(function (n) { var b = el("button", "ml-tab", n); b.type = "button"; b.onclick = function () { tab = n; render(); }; tabBar.appendChild(b); });
     body = el("div", "ml-body");
     [head, ta, row, ctxLine, tabBar, body].forEach(function (n) { dlg.appendChild(n); });
     overlay.appendChild(dlg); document.body.appendChild(overlay);
