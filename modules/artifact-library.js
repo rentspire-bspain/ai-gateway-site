@@ -139,7 +139,9 @@
 
   function wire() {
     var navLib = document.getElementById("navLibrary");
-    if (navLib && navLib.parentNode && !document.getElementById("navArtifacts")) {
+    var placed = document.getElementById("navArtifacts"); // in the page from the first frame
+    if (placed && placed.addEventListener) placed.addEventListener("click", openArtifactLibrary);
+    else if (navLib && navLib.parentNode && !placed) {
       var btn = document.createElement("button");
       btn.className = "side-nav-btn";
       btn.id = "navArtifacts";

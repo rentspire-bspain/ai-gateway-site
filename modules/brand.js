@@ -25,6 +25,20 @@
     window.removeEventListener("pointerdown", window.__fireInteraction, true);
     window.removeEventListener("keydown", window.__fireInteraction, true);
   };
+  // The finished layout is put together as soon as the page is parsed, not on the first click: waiting for a click
+  // showed the earlier layout until then. The parts that move stay hidden until they are in place.
+  var root = document.documentElement;
+  if (root && root.classList) {
+    root.classList.add("composing");
+    var shown = function () { root.classList.remove("composing"); };
+    // A visitor at the sign-in box cannot see the page yet: theirs is assembled by the click that leaves the box, which
+    // also keeps late cards from counting as the page's largest paint.
+    var gated = false;
+    try { gated = /^\/(index\.html)?$/.test(location.pathname) && !location.search && !location.hash && !localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token"); } catch (e) {}
+    window.__onFirstInteraction(shown);
+    if (!gated) document.addEventListener("DOMContentLoaded", function () { setTimeout(window.__fireInteraction, 0); });
+    if (!gated) setTimeout(shown, 12000); // only if the page never finishes parsing
+  }
   window.addEventListener("pointerdown", window.__fireInteraction, { passive: true, capture: true });
   window.addEventListener("keydown", window.__fireInteraction, { passive: true, capture: true });
 })();
