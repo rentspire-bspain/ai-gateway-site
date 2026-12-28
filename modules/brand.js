@@ -31,11 +31,22 @@
   if (root && root.classList) {
     root.classList.add("composing");
     var shown = function () { root.classList.remove("composing"); };
+    // For a signed-in visitor some of the buttons under the search box arrive with separately loaded files, so the row
+    // is shown once, when the last of them is there, not as each one lands.
+    var whenRowComplete = function () {
+      var signedIn = false;
+      try { signedIn = !!localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token"); } catch (e) {}
+      var since = Date.now();
+      (function check() {
+        var row = document.getElementById("landingPills");
+        if (!signedIn || !row || row.querySelector(".ml-pill") || Date.now() - since > 4000) shown(); else setTimeout(check, 50);
+      })();
+    };
     // A visitor at the sign-in box cannot see the page yet: theirs is assembled by the click that leaves the box, which
     // also keeps late cards from counting as the page's largest paint.
     var gated = false;
     try { gated = /^\/(index\.html)?$/.test(location.pathname) && !location.search && !location.hash && !localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token"); } catch (e) {}
-    window.__onFirstInteraction(shown);
+    window.__onFirstInteraction(whenRowComplete);
     if (!gated) document.addEventListener("DOMContentLoaded", function () { setTimeout(window.__fireInteraction, 0); });
     if (!gated) setTimeout(shown, 12000); // only if the page never finishes parsing
   }
@@ -83,7 +94,10 @@
     // cosmetic final pass: "ai.spaincos" -> "ai.BoundView" reads awkward; it's just "BoundView"
     [/ai\.BoundView\b/gi, "BoundView"]
   ];
+  // Most text never mentions the other brand, so it is passed over without running any of the rewrites.
+  var NEEDS_SCRUB = /spaincos|spain companies|ai\.boundview|you@/i;
   function scrubText(t) {
+    if (!NEEDS_SCRUB.test(t)) return t;
     var out = t;
     // v299 CRITICAL FIX: never rewrite EMAIL ADDRESSES. The signed-in account's
     // real email (e.g. bspain@spaincos.com) is USER DATA, not brand copy — the

@@ -179,6 +179,16 @@
 
   function collectThreads() {
     var out = [];
+    // the sidebar draws only the newest rows, so search the conversations themselves
+    var all = window.__appGlobals && window.__appGlobals.threads;
+    if (all) {
+      var archived = []; try { archived = JSON.parse(localStorage.ai_archived || "[]"); } catch (e) {}
+      all.forEach(function (t) {
+        if (archived.indexOf(t.id) !== -1) return;
+        out.push({ id: t.id, el: { click: function () { window.loadThread(t.id); } }, title: t.title || "", order: 40 });
+      });
+      return out;
+    }
     var sidebar = document.getElementById("threadItems");
     if (sidebar) {
       // live sidebar rows (already space-filtered)
