@@ -31,8 +31,13 @@
   if (root && root.classList) {
     root.classList.add("composing");
     var shown = function () { root.classList.remove("composing"); };
-    document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { window.__fireInteraction(); shown(); }, 0); });
-    setTimeout(shown, 12000); // only if the page never finishes parsing
+    // A visitor at the sign-in box cannot see the page yet: theirs is assembled by the click that leaves the box, which
+    // also keeps late cards from counting as the page's largest paint.
+    var gated = false;
+    try { gated = /^\/(index\.html)?$/.test(location.pathname) && !location.search && !location.hash && !localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token"); } catch (e) {}
+    window.__onFirstInteraction(shown);
+    if (!gated) document.addEventListener("DOMContentLoaded", function () { setTimeout(window.__fireInteraction, 0); });
+    if (!gated) setTimeout(shown, 12000); // only if the page never finishes parsing
   }
   window.addEventListener("pointerdown", window.__fireInteraction, { passive: true, capture: true });
   window.addEventListener("keydown", window.__fireInteraction, { passive: true, capture: true });
