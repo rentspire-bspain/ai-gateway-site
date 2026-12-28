@@ -10,6 +10,8 @@
 //                                          admin magic-link exchange, returned to the caller
 //   POST {action:"recovery",  email}     — recovery link emailed via Resend (sets a password;
 //                                          also the path for an account that has NO password yet)
+//   POST {action:"email_change", email} + the caller's session — both confirmation links for a
+//                                          sign-in address change, mailed by the brand (never "Supabase Auth")
 //
 // SECURITY:
 //   - CORS: browser-called, origin-pinned to https://ai.spaincos.com (corsFor).
@@ -59,25 +61,25 @@ async function sendMailRaw(from: string, to: string, subject: string, html: stri
 // v399b BRAND HYGIENE (owner directive 2026-11-29: invited BoundView users must
 // never see spaincos text): the relay serves BOTH products. Brand is taken from
 // the caller's Origin (boundview.com -> BoundView, anything else -> ai.spaincos.com).
-// Sender: the brand's own address is TRIED FIRST; if that domain is not verified
-// in Resend the send falls back to the vaulted verified sender so delivery never
-// breaks. (boundview.com Resend verification = owner-gated DNS step.)
+// Sender: always the brand's own verified address.
 const brandOf = (req: Request, body?: any): { name: string; sender: string; home: string } => {
   const origin = String(req.headers.get("origin") || "").toLowerCase();
   const explicit = String(body?.brand || "").toLowerCase();
   if (/(^|\.)boundview\.com$/.test(origin.replace(/^https?:\/\//, "")) || explicit === "boundview") {
-    return { name: "BoundView", sender: "login@boundview.com", home: "https://boundview.com" };
+    return { name: "BoundView", sender: "BoundView <login@boundview.com>", home: "https://boundview.com" };
   }
   return { name: "ai.spaincos.com", sender: Deno.env.get("RESEND_FROM") || "login@ai.spaincos.com", home: "https://ai.spaincos.com" };
 };
 
-async function sendMail(to: string, subject: string, html: string, brand: { name: string; sender: string }): Promise<{ ok: boolean; err?: string }> {
-  const fallback = Deno.env.get("RESEND_FROM") || "login@ai.spaincos.com";
-  if (brand.sender === fallback) return sendMailRaw(fallback, to, subject, html);
-  const first = await sendMailRaw(brand.sender, to, subject, html);
-  if (first.ok) return first;
-  return sendMailRaw(fallback, to, subject, html);
+// Each brand mails only from its own address. A rejected send is reported to the caller and is never re-sent under
+// the other brand's name (the old fallback would have put an ai.spaincos.com sender on a BoundView message).
+async function sendMail(to: string, subject: string, html: string, brand: { sender: string }): Promise<{ ok: boolean; err?: string }> {
+  return sendMailRaw(brand.sender, to, subject, html);
 }
+
+const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+// auth_codes rows that only mark a sent link, so they never count against the one-code-per-minute cadence
+const MARKERS = ["recovery", "email_change"];
 
 const codeMail = (code: string, brandName: string) => `
 <div style="font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;max-width:520px;margin:0 auto;padding:28px 24px;background:#0b0f14;border-radius:14px;color:#e7ecef">
@@ -120,6 +122,47 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ ok: true }), { headers: { ...cors, "Content-Type": "application/json" } });
     }
 
+    // ---------- EMAIL CHANGE ----------
+    // Supabase's own change-email mail arrives from "Supabase Auth" with a link to the project's default site, so the
+    // two confirmation links are generated here and mailed by the brand. Signed-in callers only; both addresses confirm.
+    if (action === "email_change") {
+      const reply = (v: unknown, status = 200) => new Response(JSON.stringify(v), { status, headers: { ...cors, "Content-Type": "application/json" } });
+      const bearer = String(req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+      const me = bearer ? await fetch(`${SB_URL}/auth/v1/user`, { headers: { apikey: ANON, Authorization: `Bearer ${bearer}` }, signal: AbortSignal.timeout(6_000) }) : null;
+      const current = me?.ok ? String(((await me.json()) as any)?.email || "").toLowerCase() : "";
+      if (!current) return reply({ error: "Sign in again to change your email." }, 401);
+      if (email === current) return reply({ error: "That is already your email." }, 400);
+      const rr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at,code_hash&email=eq.${encodeURIComponent(current)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const past = rr.ok ? (await rr.json()) as any[] : [];
+      if (past.length >= 10 || past.some((x) => x.code_hash === "email_change" && Date.now() - new Date(x.created_at).getTime() < 60_000)) return reply({ error: "A confirmation was just sent — wait a minute and check both inboxes (and spam)." }, 429);
+      await fetch(`${SB_URL}/rest/v1/auth_codes`, { method: "POST", headers: svcHeaders, body: JSON.stringify({ email: current, code_hash: "email_change", salt: "-", used: true, expires_at: new Date().toISOString() }), signal: AbortSignal.timeout(6_000) });
+      const brand = brandOf(req, body);
+      const links: [string, string][] = [];
+      for (const [type, to] of [["email_change_current", current], ["email_change_new", email]]) {
+        const gl = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
+          method: "POST", headers: svcHeaders, body: JSON.stringify({ type, email: current, new_email: email }), signal: AbortSignal.timeout(15_000)
+        });
+        const j = (await gl.json().catch(() => ({}))) as any;
+        if (!gl.ok || !j.hashed_token) {
+          if (/already|registered|exists/i.test(String(j.msg || j.message || j.error_code || ""))) return reply({ error: "That email is already registered to an account." }, 409);
+          console.error("auth-email-relay email_change link failed:", gl.status, String(j.msg || j.message || "").slice(0, 200));
+          return reply({ error: "Could not start the email change — try again shortly." }, 502);
+        }
+        links.push([to, `${brand.home}/?emailchange=1#token_hash=${encodeURIComponent(j.hashed_token)}`]);
+      }
+      for (const [to, link] of links) {
+        const m = await sendMail(to, `Confirm your ${brand.name} email change`, `
+<div style="font-family:ui-sans-serif,system-ui,Segoe UI,Roboto,Helvetica,Arial;max-width:520px;margin:0 auto;padding:28px 24px;background:#0b0f14;border-radius:14px;color:#e7ecef">
+  <h2 style="margin:0 0 12px;font-size:19px;font-weight:700">Confirm your ${brand.name} email change</h2>
+  <p style="margin:0 0 18px;color:#9aa7b2;font-size:14px">Your sign-in email is changing from ${esc(current)} to ${esc(email)}. The change applies once both addresses confirm.</p>
+  <a href="${link}" style="display:inline-block;background:#14b8a6;color:#04211d;font-weight:700;padding:12px 22px;border-radius:10px;text-decoration:none;font-size:15px">Confirm from this address</a>
+  <p style="margin:18px 0 0;color:#66737f;font-size:12px">The link works once and expires in 1 hour. If you didn't request this, do not click it, and reset your password.</p>
+</div>`, brand);
+        if (!m.ok) { console.error("auth-email-relay email_change send failed:", m.err); return reply({ error: "The email provider rejected the send — try again shortly." }, 502); }
+      }
+      return reply({ ok: true });
+    }
+
     // ---------- SEND ----------
     // v416 OWNER INVITE (owner directive 2026-12-01: "send him an email from BoundView
     // inviting him to sign up and tell him the VIP grant"): guarded by the shared gateway
@@ -155,17 +198,17 @@ Deno.serve(async (req) => {
 <p style="margin:18px 0"><a href="https://www.boundview.com/" style="display:inline-block;background:#14646B;color:#ffffff;text-decoration:none;font-weight:650;padding:12px 28px;border-radius:999px">Create your free account</a></p>
 <p style="color:#5D6660;font-size:13px;line-height:1.6">Just create an account at <a href="https://www.boundview.com/" style="color:#14646B">boundview.com</a> with this email and the VIP grant applies automatically the moment you sign in.</p>
 <p style="color:#5D6660;font-size:13px">— The BoundView Team</p></div>`;
-      const brand = { name: "BoundView", sender: "login@boundview.com" };
+      const brand = { name: "BoundView", sender: "BoundView <login@boundview.com>" };
       const r = await sendMail(to, subject, html, brand);
       return new Response(JSON.stringify(r), { status: r.ok ? 200 : 502, headers: { ...cors, "Content-Type": "application/json" } });
     }
     if (action === "send") {
       // rate limits: 1 per 60s, 10 per UTC day
       const day = new Date().toISOString().slice(0, 10);
-      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const rl = await fetch(`${SB_URL}/rest/v1/auth_codes?select=id,created_at,code_hash&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
       const recent = rl.ok ? (await rl.json()) as any[] : [];
       if (Array.isArray(recent) && recent.length >= 10) return new Response(JSON.stringify({ error: "Too many codes requested today — try tomorrow or use password sign-in." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-      if (Array.isArray(recent) && recent.some((r) => Date.now() - new Date(r.created_at).getTime() < 60_000)) {
+      if (Array.isArray(recent) && recent.some((r) => !MARKERS.includes(r.code_hash) && Date.now() - new Date(r.created_at).getTime() < 60_000)) {
         return new Response(JSON.stringify({ error: "A code was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       }
       const code = String(Math.floor(100000 + Math.random() * 900000));
@@ -273,9 +316,9 @@ Deno.serve(async (req) => {
     // ---------- RECOVERY (set / reset password) ----------
     if (action === "recovery") {
       // same cadence as codes (1 per 60s, 10 per day): reset mail had no limit. The marker row is used=true so it can never verify.
-      const rr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      const rr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at,code_hash&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
       const past = rr.ok ? (await rr.json()) as any[] : [];
-      if (past.length >= 10 || past.some((x) => Date.now() - new Date(x.created_at).getTime() < 60_000)) return new Response(JSON.stringify({ error: "A reset email was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      if (past.length >= 10 || past.some((x) => x.code_hash === "recovery" && Date.now() - new Date(x.created_at).getTime() < 60_000)) return new Response(JSON.stringify({ error: "A reset email was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       await fetch(`${SB_URL}/rest/v1/auth_codes`, { method: "POST", headers: svcHeaders, body: JSON.stringify({ email, code_hash: "recovery", salt: "-", used: true, expires_at: new Date().toISOString() }), signal: AbortSignal.timeout(6_000) });
       const gl = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
