@@ -158,6 +158,12 @@ if ! python3 qa/bv-model-matrix.py; then
 fi
 echo "[model-matrix] PASS — all models + router + routing purposes verified"
 
+# A brand-new ordinary account must get an answer (all gates above sign in as exempt accounts).
+if ! python3 qa/bv-new-account.py; then
+  gh issue create -t "P0: a new account cannot ask a question" -b "qa/bv-new-account.py failed after a gateway deploy." 2>/dev/null || true
+  echo "[new-account] FAIL — deploy is NOT clean"; exit 1
+fi
+
 # v372: write the LAST-KNOWN-GOOD snapshot for the warden's Tier-2 repairs
 # (restores from verified state — safer than master, which may contain the bug)
 if ! python3 qa/write-warden-snapshot.py; then
