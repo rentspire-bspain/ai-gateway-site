@@ -5326,3 +5326,40 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 | 16 | False "Spanish answer in English" alert | 🔴 open: the monitor reads only the activity log after the divider; live Spanish answers are correct. It keeps filing issues and triggering redeploys | Autonomous | Read the answer text before the divider |
 | 17 | Math check sometimes returns search text | 🟡 open: the monitor recorded search snippets instead of an answer at 10:20 and 11:35 UTC; two live retries answered 391 | Autonomous | Reproduce and fix the routing |
 | 18 | Saved repair copies of other services are old | 🟡 open: gateway-status, admin-console and import-history copies date from 2026-11-28; admin-console has changed 9 times since, so a repair would roll it back | Autonomous | Refresh them, or remove those services from auto-repair |
+
+## Addendum 139 — FREE-LAUNCH SCAN: ACCESS, HISTORY, HOME PAGE, PUBLIC CLAIMS (2026-12-28, build v457)
+
+**Scope.** Owner request (2026-12-28): a full scan, a free launch, sign-up abuse limits, legal drafts and brand mockups. Items 16, 17 and 18 from Addendum 138 were addressed by changes 2415 and 2416. Category scores above are unchanged.
+
+| Area | Result |
+|---|---|
+| Saved history | 🟢 fixed: history is add-only; 3,235 messages in 26 conversations restored |
+| New accounts | 🟢 fixed: no longer refused as out of credits |
+| Free launch | 🟢 prices, plans and upgrade prompts removed from the app |
+| Sign-up abuse limits | 🟢 per network address, no extra step for people |
+| Account separation | 🟢 two-account isolation checks: 36 of 36 pass, now run as a script |
+| Customer chats | 🟢 company tools and internal instructions are limited to staff accounts |
+| Features that cost money or are not set up | 🟢 hidden from customers (deep research, image and video, Discover, scheduled tasks, API keys, repository fixes) |
+| Daily limit | 🟢 $3 per account applies to every customer request |
+| Home page | 🟢 loads once, no freezes, layout shift 0.067 at worst (was 0.18) in 12 browser, device and sign-in combinations; accessibility checker 0 violations |
+| Link previews | 🟢 fixed a broken preview image address; removed the word "Private" |
+| Public pages | 🟢 deep research claims removed; unregistered connections marked Planned |
+| "Final answer" line | 🟢 fixed: it no longer adds stray numbers or a second line, and no longer trims a value at a period (changes 2454, 2458, 2462) |
+| SimpleQA, 200 questions, strict grading | 🟢 195/200 (97.5%) after the changes, 196/200 (98.0%) before; a one-question difference is within run-to-run variation, so no gain or loss is claimed. Every answer has its requested final line (9 were missing before), stray numbers 37 → 0, doubled lines 48 → 5 |
+| Legal drafts and brand mockups | 🟡 delivered to the owner; nothing published |
+
+| # | Launch item | State | Who | What is needed |
+|---|---|---|---|---|
+| 15 | Team role follows an email change | 🟡 recommendation: leave as is (invites are by email) | Owner decides | Confirm |
+| 19 | Approve Terms and Privacy drafts | 🔴 open | Owner | Approve wording and choices; drafts are not legal review |
+| 20 | Training wording matches what the system does | 🔴 open: settings promises removal within 24 hours; no training pipeline was found | Owner decides | Build it or change the wording |
+| 21 | Google, Outlook and GitHub app registration | 🔴 open | Owner | Register apps; Gmail access needs Google verification |
+| 22 | Brand refresh, including slogan and typefaces | 🟡 open: mockups delivered | Owner decides | Pick a direction |
+| 23 | Home page and tour still promote email and calendar connections | 🟡 open | With item 22 | Replace in the redesign |
+| 24 | "Powered by open-weight models" wording | 🟢 checked: the last 7 days of router records show only open-weight model families writing answers | Autonomous | Recheck if a closed model is added |
+| 25 | Point-in-time database recovery is off (daily backups run) | 🟡 open | Owner decides | Paid add-on |
+| 26 | DMARC reports go to the registrar's default address | 🟡 open | Owner decides | Where the daily reports should go |
+| 27 | Customer answer path is not benchmark-measured | 🟡 open | Autonomous | Add a customer-account benchmark run |
+| 28 | FRAMES, DeepSearchQA, BrowseComp rerun | 🟡 open | Owner decides | Approve spend |
+| 29 | A requested final line is sometimes repeated as a follow-up suggestion (5 of 200 in the last round; cosmetic) | 🟡 open | Autonomous | Remove the repeated bullet, then rerun SimpleQA |
+| 30 | Most daily model calls appear to be the server's own health checks, not people | 🟡 open | Owner decides | Whether to run them less often |
