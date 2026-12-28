@@ -1,66 +1,30 @@
 #!/usr/bin/env python3
-"""U-PAY-01 / BV-05 (batch 32): pricing single-source consistency gate.
-
-pricing.json is the canonical machine-readable pricing source. This gate:
-  1. pricing.json parses and carries the required fields.
-  2. The embedded fallback constants in modules/settings-billing.js (the live
-     checkout surface) match pricing.json exactly.
-  3. The public pricing page (pricing.boundview.html) is checked for tier/price
-     mentions and any DIVERGENCE is reported. Known owner decision: the public
-     page currently describes planned tiers (Starter/Pro/Unlimited, no prices,
-     "checkout not live yet") while the in-app billing pane carries the live
-     Core/Max/Team Stripe prices — resolving that copy is an owner pricing call,
-     tracked in the register (U-PAY-01 BV stays Y until decided).
-
-Exit 0 = mechanism consistent (1 and 2 pass; 3 reported). Exit 1 = the live
-checkout surface no longer matches the canonical source.
-"""
-import json, re, sys, pathlib
+"""Free launch gate (owner, 2026-12-28): nothing is sold, so no BoundView surface may show a price, a plan to buy,
+a trial or an upgrade prompt. When paid plans return, replace this with a single-source price check against pricing.json."""
+import json, pathlib, re, sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+PAGES = ["index.html", "pricing", "billing-guide", "refund", "compare", "features", "help", "quickstart", "support", "changelog"]
+SELLING = re.compile(r"\$\s?\d+(\.\d+)?\s*(/|per )\s*(mo\b|month|seat)|Subscribe</|data-plan=|free trial|\bUpgrade</|· Upgrade|unlocks Council", re.I)
+
 
 def main():
     data = json.loads((ROOT / "pricing.json").read_text())
-    assert data["currency"] == "usd"
-    assert isinstance(data["credit_value_usd"], (int, float))
-    plans = {p["id"]: p for p in data["plans"]}
-    assert set(plans) == {"core", "max", "team"}, plans.keys()
+    bad = [] if data.get("free_launch") is True and data.get("plans") == [] else ["pricing.json does not say free launch"]
+    files = [ROOT / (p if "." in p else f"{p}.boundview.html") for p in PAGES]
+    for f in files + sorted((ROOT / "modules").glob("*.js")):
+        if f.name.endswith(".test.js"):
+            continue
+        for n, line in enumerate(f.read_text().splitlines(), 1):
+            m = SELLING.search(line)
+            # compare.boundview.html lists what other products charge
+            if m and not (f.name == "compare.boundview.html" and "Free–$20" in line and "$8" not in line):
+                bad.append(f"{f.name}:{n}: {line.strip()[max(0, m.start() - 40):][:100]}")
+    for b in bad:
+        print("FAIL:", b)
+    print("free-launch gate:", "FAIL" if bad else "PASS")
+    return 1 if bad else 0
 
-    src = (ROOT / "modules" / "settings-billing.js").read_text()
-
-    def price_of(pid):
-        m = re.search(r'data-plan="' + pid + r'"[^>]*>\s*</button></div>\'.*', src)  # fallback below
-        # simpler: find the plan card block then the price inside it
-        blocks = re.findall(r'<div style="[^"]*"[^>]*><div style="font-weight:700">([A-Za-z]+)</div><div class="muted">(\$[0-9]+ /[^<]*)</div>', src)
-        return blocks
-
-    blocks = price_of("core")
-    found = {name: price for name, price in blocks}
-    problems = []
-    expect = {"Core": "$8 / month", "Max": "$50 / month", "Team": "$20 / seat / month"}
-    for name, price in expect.items():
-        if found.get(name) != price:
-            problems.append(f"billing pane card {name}: expected {price}, got {found.get(name)!r}")
-    if set(found) != set(expect):
-        problems.append(f"billing pane plan cards {sorted(found)} != pricing.json plans Core/Max/Team")
-
-    # credit-value line
-    if "1 credit = $0.01" not in src:
-        problems.append("billing pane credit value line (1 credit = $0.01) missing — diverges from pricing.json credit_value_usd")
-
-    page = (ROOT / "pricing.boundview.html").read_text()
-    page_tiers = re.findall(r"<h3>([A-Za-z]+)</h3>", page)
-    diverged = sorted(set(page_tiers) - {"Core", "Max", "Team"})
-    if diverged:
-        print(f"NOTE (owner decision, U-PAY-01): public pricing page shows planned tiers {page_tiers} "
-              f"while the live billing pane shows Core/Max/Team — pricing copy reconciliation is an owner call.")
-
-    if problems:
-        for p in problems:
-            print("FAIL:", p)
-        return 1
-    print("pricing-consistency: canonical source matches the live checkout surface")
-    return 0
 
 if __name__ == "__main__":
     sys.exit(main())

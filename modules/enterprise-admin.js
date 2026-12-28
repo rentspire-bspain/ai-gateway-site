@@ -96,7 +96,7 @@
   }
 
   function renderAdmin(host, h, tok, ak) {
-    host.appendChild(el("div", "stg-group-label", "Members and billing"));
+    host.appendChild(el("div", "stg-group-label", "Members"));
     var seatBox = el("div", "ent-seat-box");
     host.appendChild(seatBox);
     seatBox.appendChild(el("p", "stg-desc", "Loading member data…"));
@@ -104,10 +104,6 @@
     teamButton.type = "button";
     teamButton.addEventListener("click", function () { root.SettingsUI.open("team"); });
     host.appendChild(teamButton);
-    var billing = el("button", "stg-btn", "Open account billing");
-    billing.type = "button";
-    billing.addEventListener("click", function () { root.SettingsUI.open("billing"); });
-    host.appendChild(billing);
     var trail = el("div");
     host.appendChild(el("div", "stg-group-label", "Recent fleet dispatches visible to your account"));
     host.appendChild(trail);
@@ -121,7 +117,7 @@
         var pending = d.members.filter(function (m) { return m && m.status === "invited"; }).length;
         seatBox.appendChild(el("div", "sec-device-name", d.members.length + " roster entries · " + pending + " pending invite" + (pending === 1 ? "" : "s")));
         var meta = el("div", "sec-device-meta");
-        meta.textContent = "The team API does not report purchased seats. Account billing shows personal credit usage, not organization invoices.";
+        meta.textContent = "BoundView is free during launch, so there are no seats to buy and no invoices.";
         seatBox.appendChild(meta);
       })
       .catch(function () {

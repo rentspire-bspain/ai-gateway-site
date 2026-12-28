@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Help & Support — BoundView</title>
 <meta name="robots" content="index, follow">
-<meta name="description" content="Help and support for BoundView: contact, FAQ for accounts, connectors, billing and limits, transient error 546 and retry advice, and troubleshooting guides.">
+<meta name="description" content="Help and support for BoundView: contact, FAQ for accounts, connectors, usage limits, transient error 546 and retry advice, and troubleshooting guides.">
 <link rel="canonical" href="https://boundview.com/help">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Help & Support — BoundView">
-<meta property="og:description" content="Help and support for BoundView: contact, FAQ for accounts, connectors, billing and limits, transient error 546 and retry advice, and troubleshooting guides.">
+<meta property="og:description" content="Help and support for BoundView: contact, FAQ for accounts, connectors, usage limits, transient error 546 and retry advice, and troubleshooting guides.">
 <meta property="og:url" content="https://boundview.com/help">
 <style>
   :root { --bg: #FAFAF9; --fg: #0F1111; --muted: #5D6660; --border: #E4E7E5; --surface: #FFFFFF; --accent: #14646B; }
@@ -54,8 +54,8 @@ nav.top strong { color: var(--fg); font-weight:650; padding:3px 10px; background
     <li><strong>Is my data used to train models?</strong> No. Your threads and files are stored in an account-scoped database and are visible only to your account. See the <a href="/privacy.boundview.html">Privacy page</a>.</li>
     <li><strong>How do connectors work?</strong> You authorize a connector such as Google Drive, and BoundView searches it alongside the live web. Connectors marked &quot;Connect UI ready&quot; or &quot;Planned&quot; on the <a href="/pricing.boundview.html">connector matrix</a> are not yet live.</li>
     <li><strong>Will BoundView act on my accounts without asking?</strong> No. Actions are approved by you before they run.</li>
-    <li><strong>Is billing live?</strong> Not yet. Paid checkout is not live, and no card is required today. See <a href="/pricing.boundview.html">Pricing</a>.</li>
-    <li><strong>What are credits?</strong> Each plan includes a monthly credit allowance; questions that use deep research or connectors consume more of it.</li>
+    <li><strong>What does it cost?</strong> Nothing: BoundView is free during launch. No card is required. See <a href="/pricing.boundview.html">Pricing</a>.</li>
+    <li><strong>Is there a limit?</strong> Each account has a daily usage limit that resets at midnight UTC.</li>
     <li><strong>An answer failed partway. What do I do?</strong> Retry the question. Transient errors such as 546 and 502&ndash;504 usually clear on a second attempt; see the errors section below.</li>
     <li><strong>How do I delete my data?</strong> Delete threads and stored files at any time from the app. To delete your account, open Settings, Account; your content is erased, while usage and pay reports are kept with your identity removed (see the <a href="/privacy">Privacy Policy</a>). You can also email <a href="mailto:support@boundview.com">support@boundview.com</a>.</li>
   </ol>
@@ -76,10 +76,10 @@ nav.top strong { color: var(--fg); font-weight:650; padding:3px 10px; background
     <li><strong>Who can see my connected data?</strong> Only you. Credentials and indexed context are stored as your own rows under row-level security, and OAuth authorization codes are exchanged server-side, so secrets never reach browser JavaScript. Only snippets needed for your active query are used to generate an answer. There are no ads and no third-party trackers.</li>
   </ul>
 
-  <h3>Billing & credits</h3>
+  <h3>Cost and rewards</h3>
   <ul>
-    <li><strong>Do you take payments?</strong> Not yet. Paid checkout is not live, no card is required, and a refund policy is not published (the Terms draft says exactly that). If and when billing goes live, this page and the Terms will be updated first.</li>
-    <li><strong>What are Neurons?</strong> Neurons are earned loyalty credits for verified activity (such as daily use). They are earned only &mdash; never purchased, never transferable, no cash-out &mdash; and can be redeemed in <strong>Settings &rarr; Neurons</strong> for bonus query credits.</li>
+    <li><strong>Do you take payments?</strong> No. BoundView is free during launch, so there is nothing to pay, cancel or refund. If paid plans are added, you will be told first.</li>
+    <li><strong>What are Neurons?</strong> Neurons are earned loyalty credits for verified activity (such as daily use). They are earned only &mdash; never purchased, never transferable, no cash-out &mdash; and can be redeemed in <strong>Settings &rarr; Neurons</strong>.</li>
   </ul>
 
   <h3>Limits & performance</h3>
@@ -113,10 +113,6 @@ nav.top strong { color: var(--fg); font-weight:650; padding:3px 10px; background
     <li>With no connection, an offline bar appears and previously loaded pages stay readable. Sending questions and syncing need a connection, and the bar clears when you reconnect (see troubleshooting guide 5).</li>
   </ul>
 
-  <h3>Plan tiers</h3>
-  <ul>
-    <li><strong>What plans exist?</strong> The checkout is configured for three paid tiers with monthly credit allowances: <strong>Starter</strong> (2,500 credits), <strong>Pro</strong> (10,000 credits), and <strong>Unlimited</strong> (25,000 credits plus priority processing). As stated under Billing &amp; credits above, paid checkout is not live yet, so no payment is taken today.</li>
-  </ul>
 
   <h2 id="errors">Transient errors and retries</h2>
   <h3>The <code>546</code> error</h3>
