@@ -105,6 +105,7 @@
         id: "api-docs",
         label: "API",
         icon: '<path d="M4 7h16M4 12h10M4 17h7"/><circle cx="17" cy="12" r="2"/>',
+        visible: function () { return !!window.bvStaff; },
         render: renderSettingsPane,
         after: "connectors"
       });

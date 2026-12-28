@@ -247,6 +247,7 @@
   // '/image <prompt>' typed in a composer and submitted with Enter opens the dialog instead of searching
   document.addEventListener("keydown", function (e) {
     var t = e.target;
+    if (!window.bvStaff) return; // images and video are not yet offered to customer accounts
     if (e.key !== "Enter" || e.shiftKey || !t || t.tagName !== "TEXTAREA" && t.tagName !== "INPUT") return;
     var m = /^\/image(?:\s+([\s\S]*))?$/i.exec(String(t.value || "").trim());
     if (!m) return;

@@ -1933,6 +1933,8 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // Spend-capped: the monthly ceiling (SPEND_CEILING_USD, default $50) applies
     // — over-cap submits are refused with a clear error, never silently burned.
     if (deep_research === true) {
+      // Deep research runs cost money per submit and are not yet offered to customer accounts.
+      if (!isStaff && userEmail.toLowerCase() !== "patrickbelmont11@gmail.com") return new Response(JSON.stringify({ error: "Deep research is not available on this account yet." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
       const key = pplxLaneKey();
       if (!key) return new Response(JSON.stringify({ error: "deep research not configured (no PERPLEXITY_API_KEY)" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
       const lastUser = [...messages].reverse().find((m: any) => m?.role === "user")?.content ?? "";
@@ -2238,7 +2240,8 @@ Question: "${userQuery}"`;
     } catch (_pe) { /* default free */ }
     const MODE_COST_EST: Record<string, number> = { quick: 0.002, search: 0.01, deep: 0.15, agent: 0.12 };
     const requestCostEst = MODE_COST_EST[requestMode] ?? (model_council === true ? 0.03 : 0.01);
-    if (chargeable && !CAP_EXEMPT && userId) {
+    // the ceiling holds for every customer request: incognito or a background purpose must not skip it
+    if (!CAP_EXEMPT && userId) {
       try {
         const du = await dailyUsageState(userId);
         if (du.cost >= DAILY_SPEND_CEILING_USD) {

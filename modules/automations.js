@@ -771,6 +771,7 @@
         id: "automations",
         label: "Automations",
         icon: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+        visible: function () { return !!window.bvStaff; },
         render: renderSettingsPane,
         after: "connectors"
       });
