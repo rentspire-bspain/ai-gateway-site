@@ -17,6 +17,8 @@ const path = require("path");
 
 // the brand MAP (mirrors modules/brand.js — kept in sync deliberately)
 const MAP = [
+  // addresses first: a link must stay a link
+  [/(https?:\/\/)ai\.spaincos\.com/g, "$1boundview.com"],
   [/ai\.spaincos\.com/g, "BoundView"],
   [/ai-spaincos/g, "BoundView"],
   [/spaincos-icon\.svg/gi, "boundview-icon.svg"],
