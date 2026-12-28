@@ -5282,3 +5282,22 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 **Checks.** Brand leak 0 across 12 surfaces. Deploy smoke: one empty answer from the qwen-coder lane on one run, two passes on rerun.
 
 **Open.** Privacy wording needs counsel review (the page already says review is pending). The Addendum 131 and 132 items not listed here are unchanged.
+
+## Addendum 136 — ACCOUNT EMAIL AND ACCOUNT PAGE, LIVE USER TEST (2026-12-28, build v442)
+
+**What was tested.** A throwaway account on boundview.com: sign-up, emailed code, a question saved across reload, password reset, sign-in with the new password, account settings, email change, account deletion.
+
+| Item | Result |
+|---|---|
+| Sign-up with 6-digit code from login@boundview.com | 🟢 passed |
+| Question saved and listed after reload | 🟢 passed |
+| Password reset, then sign-out and sign-in with the new password | 🟢 passed |
+| Change email: message came from "Supabase Auth" and linked to supabase.co, then ai.spaincos.com | 🔴 → 🟢 fixed: both confirmations now come from BoundView with boundview.com links |
+| Confirmation link to the new address was refused as expired | 🔴 → 🟢 fixed: auth server returns the wrong token for that link; the relay now computes the stored one |
+| Account settings showed a blank email and join date, and reported success on failed saves | 🔴 → 🟢 fixed |
+| Two other paths that could send off-brand mail (built-in code fallback, cross-brand sender fallback) | 🟢 removed |
+| Deletion left rows filed under an earlier email address | 🔴 → 🟢 fixed (migration `20261228100000_account_previous_emails.sql`) |
+| Deletion from the site after two address changes | 🟢 0 rows left for all three addresses |
+| Brand-leak scan of public pages | 🟢 0 across 12 surfaces |
+
+**Open.** A plan granted by email address does not follow an email change (plans are looked up by email). A password-reset screen still reads "Sign in to start searching".
