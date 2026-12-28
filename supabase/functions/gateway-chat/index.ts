@@ -36,6 +36,27 @@ const MATH_QUERY_RE =
 const CALC_QUERY_RE = /\b(?:modulo|mod\s+\d|remainder|divided by|quotient|compute|calculate|solve|evaluate|simplify|derivative|integral|equation|polynomial|probability|permutations?|factorial|square root|sqrt|logarithm|determinant|gcd|lcm|integers?|sum of|product of)\b|\d\s*[+*^×÷]\s*\d|\d\s+[-\/]\s+\d|\\frac|\\sqrt|\$[^$\n]*[\\^_=+][^$\n]*\$/i;
 const HAS_FINAL_LINE_RE = /(?:^|\n)[\s>*_#]*FINAL ANSWER\b/i;
 
+/** The user asked for a final line and an ordinary (non-calculation) answer has none: a small model states the
+ *  conclusion the draft already gives. Returns "" when there is nothing safe to add. */
+async function statedConclusion(url: string, headers: HeadersInit, question: string, answer: string): Promise<string> {
+  try {
+    const r = await fetch(url, {
+      method: "POST", headers, signal: AbortSignal.timeout(15_000),
+      body: JSON.stringify({
+        messages: [
+          { role: "system", content: "State the final answer that the draft gives to the question. Reply with that answer only: one short line, no explanation, no citations. If the draft gives no answer, reply NONE." },
+          { role: "user", content: `QUESTION:\n${question.slice(-2000)}\n\nDRAFT:\n${answer.replace(/\[\[\d+\]\([^)]*\)\]/g, "").slice(0, 4000)}` },
+        ],
+        purpose: "general", model: Deno.env.get("PLANNER_MODEL") || "deepseek/deepseek-v4.1-flash-1017", reasoning_effort: "low", max_tokens: 400,
+      }),
+    });
+    const j = await r.json();
+    const last = String(j?.choices?.[0]?.message?.content || "").trim().split("\n").filter(Boolean).pop() || "";
+    const value = last.replace(/^[*\s]*FINAL ANSWER\s*:/i, "").replace(/[*`]+/g, "").trim();
+    return value && !/^none\b/i.test(value) && value.length <= 300 ? value : "";
+  } catch { return ""; }
+}
+
 /** True when the user's question is a math/computation question (the v279 filter's scope). */
 function isMathQuery(q: string): boolean {
   const s = String(q || "");
@@ -5040,7 +5061,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       // response, never a mid-prose echo.
       const hasFinalLine = (t: string) => /(?:^|\n)\s*FINAL ANSWER\s*:/i.test(String(t).slice(-400));
       const cur = String(finalResponse?.choices?.[0]?.message?.content || content || "");
-      if (faReq && cur.length > 0 && !hasFinalLine(cur) && timeOk(70_000)) {
+      if (faReq && cur.length > 0 && !hasFinalLine(cur) && timeOk(70_000) && CALC_QUERY_RE.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""))) {
         try {
           const faRes = await fetch(callModelUrl, {
             method: "POST",
@@ -5924,6 +5945,16 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       const faReq2 = /final answer\s*[:-]?/i.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""));
       const hasFL = (t: string) => /(?:^|\n)\s*FINAL ANSWER\s*:/i.test(String(t).slice(-400));
       const c3 = String(finalResponse?.choices?.[0]?.message?.content || "");
+      const asked3 = String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || "");
+      if (faReq2 && c3.length > 0 && !HAS_FINAL_LINE_RE.test(c3) && !CALC_QUERY_RE.test(asked3) && timeOk(120_000)) {
+        const value = await statedConclusion(callModelUrl, CM_HEADERS, asked3, c3);
+        if (value && finalResponse?.choices?.[0]?.message) {
+          // the line is answer content, so it goes before the follow-ups and sources
+          const cut = c3.search(/\n(?:##\s*|\*\*)(?:Suggested Follow-ups?|Sources)\b/i);
+          const head = (cut > 0 ? c3.slice(0, cut) : c3).replace(/\s+$/, "");
+          finalResponse.choices[0].message.content = `${head}\n\nFINAL ANSWER: ${value}\n${cut > 0 ? c3.slice(cut) : ""}`;
+        }
+      }
       if (faReq2 && c3.length > 0 && !hasFL(c3) && !HAS_FINAL_LINE_RE.test(c3) && CALC_QUERY_RE.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""))) {
         let b3 = c3
           // v289 CITATION-REGEX FIX: the platform's REAL citation format is [[N](url)] —

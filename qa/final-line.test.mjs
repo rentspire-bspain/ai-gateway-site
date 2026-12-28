@@ -22,3 +22,7 @@ test("an existing line is recognised wherever it sits, and the instruction text 
   assert.ok(line.test("**FINAL ANSWER:** 4"));
   assert.ok(!line.test("Please end with a line reading FINAL ANSWER later."));
 });
+
+test("ordinary questions get the line from the answer's own conclusion, not from a number scan", () => {
+  assert.match(src, /!CALC_QUERY_RE\.test\(asked3\)[\s\S]{0,120}statedConclusion\(/);
+});
