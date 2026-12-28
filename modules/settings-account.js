@@ -68,29 +68,37 @@
     // ---------- Profile ----------
     pane.appendChild(el("h3", "stg-pane-title", "Account"));
     pane.appendChild(el("p", "stg-pane-sub", "Your profile and sign-in credentials for ai.spaincos.com."));
-    var u = (client.auth.user && client.auth.user()) || null;
-    var email = (u && u.email) || "";
-    var name = (u && u.user_metadata && u.user_metadata.full_name) || "";
-    var created = (u && u.created_at) ? new Date(u.created_at).toLocaleDateString(window.I18N ? window.I18N.locale() : undefined, { month: "long", day: "numeric", year: "numeric" }) : "";
-    pane.appendChild(row("Email", "Your sign-in address. Changing it sends a confirmation to both addresses.", el("span", "stg-desc", esc(email))));
-    pane.appendChild(row("Member since", null, el("span", "stg-desc", esc(created))));
+    var email = "";
+    var emailOut = el("span", "stg-desc", ""), sinceOut = el("span", "stg-desc", "");
+    pane.appendChild(row("Email", "Your sign-in address. Changing it sends a confirmation to both addresses.", emailOut));
+    pane.appendChild(row("Member since", null, sinceOut));
 
     var nameIn = input("Display name");
-    nameIn.value = name;
+    // supabase-js v2 has no auth.user(): the signed-in user comes from the session, asynchronously
+    client.auth.getSession().then(function (r) {
+      var u = (r && r.data && r.data.session && r.data.session.user) || null;
+      if (!u) return;
+      email = u.email || "";
+      emailOut.textContent = email;
+      if (u.created_at) sinceOut.textContent = new Date(u.created_at).toLocaleDateString(window.I18N ? window.I18N.locale() : undefined, { month: "long", day: "numeric", year: "numeric" });
+      if (!nameIn.value) nameIn.value = (u.user_metadata && u.user_metadata.full_name) || "";
+    }).catch(function () {});
     var nameSave = btn("Save name");
     var nameMsg = el("div", "stg-desc", "");
-    var nameRow = row("Display name", "Shown on your profile and shared threads.", nameSave);
+    var nameRow = row("Display name", "Shown on your profile and shared threads.", null);
     nameSave.addEventListener("click", function () {
       var v = nameIn.value.trim().slice(0, 80);
       if (!v) { msg(nameMsg, "Enter a name.", false); return; }
       nameSave.disabled = true;
-      client.auth.updateUser({ data: { full_name: v } }).then(function () {
+      client.auth.updateUser({ data: { full_name: v } }).then(function (r) {
+        if (r && r.error) throw r.error; // v2 resolves with {error}; it does not reject
         msg(nameMsg, "Name saved.", true);
       }).catch(function (e) { msg(nameMsg, String(e.message || e).slice(0, 120), false); })
         .finally(function () { nameSave.disabled = false; });
     });
     pane.appendChild(nameRow);
     pane.appendChild(nameIn);
+    pane.appendChild(nameSave);
     pane.appendChild(nameMsg);
 
     // ---------- Change email (v234: real flow, confirmation sent to both addresses) ----------
@@ -104,12 +112,24 @@
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v)) { msg(emMsg, "Enter a valid email address.", false); return; }
       if (v === email) { msg(emMsg, "That is already your email.", false); return; }
       emBtn.disabled = true;
-      client.auth.updateUser({ email: v }).then(function () {
+      // not updateUser({email}): that mail comes from "Supabase Auth" and links away from this site
+      client.auth.getSession().then(function (s) {
+        var tok = s && s.data && s.data.session && s.data.session.access_token;
+        if (!tok) throw new Error("Please sign in first.");
+        return fetch("https://bnxermyboeigvwonfrzx.supabase.co/functions/v1/auth-email-relay", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: "Bearer " + tok },
+          body: JSON.stringify({ action: "email_change", email: v }),
+        });
+      }).then(function (res) {
+        return res.json().catch(function () { return {}; }).then(function (j) {
+          if (!res.ok) throw new Error(j.error || "Could not start the email change — try again.");
+        });
+      }).then(function () {
         msg(emMsg, "Confirmation sent to " + v + " — check both inboxes and click the link.", true);
         emIn.value = "";
       }).catch(function (e) {
-        var m = String(e.message || e);
-        msg(emMsg, /already registered|already in use/i.test(m) ? "That email is already registered to an account." : m.slice(0, 140), false);
+        msg(emMsg, String(e.message || e).slice(0, 140), false);
       }).finally(function () { emBtn.disabled = false; });
     });
     pane.appendChild(emIn); pane.appendChild(emBtn); pane.appendChild(emMsg);
@@ -126,7 +146,8 @@
       if (v.length < 8) { msg(pwMsg, "Password must be at least 8 characters.", false); return; }
       if (v !== pw2.value) { msg(pwMsg, "Passwords don't match.", false); return; }
       pwSave.disabled = true;
-      client.auth.updateUser({ password: v }).then(function () {
+      client.auth.updateUser({ password: v }).then(function (r) {
+        if (r && r.error) throw r.error;
         msg(pwMsg, "Password updated. Other sessions stay signed in — use Devices to revoke them.", true);
         pw1.value = pw2.value = "";
       }).catch(function (e) {
