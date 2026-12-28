@@ -239,7 +239,10 @@ Deno.serve(async (req) => {
         return new Response(JSON.stringify({ error: "A code was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       }
       if (await overLimit(req, "mail")) return new Response(JSON.stringify({ error: "Could not send a code right now — try again later, or use your password." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
-      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
+      // redraw the rare values above the last whole multiple of 900000, so every code is equally likely
+      const draw = new Uint32Array(1);
+      do crypto.getRandomValues(draw); while (draw[0] >= 4294800000);
+      const code = String(100000 + (draw[0] % 900000));
       const salt = crypto.randomUUID();
       const hashed = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + code)).then((b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""));
       const ins = await fetch(`${SB_URL}/rest/v1/auth_codes`, {
