@@ -1,5 +1,6 @@
 export const GATEWAY_VERSION = 259;
 import { matchSeries, monthlyPoints, buildContext, fetchSeries, stripSeriesCsvChips } from "./series-lane.js";
+import { rescueDraft } from "./thin-answer.js";
 import { isPublicLookup, isCompareShape, followUpAnchor, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
@@ -3664,7 +3665,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       } catch { return ""; }
     };
     mark("prompt_built");
-    const lastResortAnswer = async (): Promise<string> => researchFallbackText() || await reliableModelAnswer();
+    const lastResortAnswer = async (): Promise<string> => perplexityFullText.trim() || await reliableModelAnswer() || researchFallbackText();
 
     // v435 PUBLIC-LOOKUP GUARD (owner incident 2026-12-08 3:31pm: "who is aaron fuller" answered "no hits in your imported
     // threads or memories" with ten web sources on screen). A bare who/what-is lookup is answered from the web sources;
@@ -5265,10 +5266,9 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     {
       const errObj = (finalResponse as any)?.error;
       if (errObj && !String((finalResponse as any)?.choices?.[0]?.message?.content || "").trim()) {
-        const rText2 = researchFallbackText();
-        let replacement2 = rText2;
-        let reason2 = perplexityFullText ? "upstream_error_used_live_search_text" : "upstream_error_used_findings_digest";
-        if (!replacement2) { replacement2 = await reliableModelAnswer(); reason2 = "upstream_error_used_reliable_model"; }
+        const rescued = await rescueDraft("", { minLen: 1, live: perplexityFullText, digest: researchFallbackText(), model: reliableModelAnswer });
+        let replacement2 = rescued?.text || "";
+        let reason2 = rescued ? `upstream_error_used_${rescued.source}` : "";
         // v348 SESSION-RECALL FALLBACK: on session-recall turns the free writer has no
         // Perplexity research fallback (web retrieval is intentionally off), so a free-lane
         // outage used to surface as an error notice. Fall back to the Perplexity Agent API
@@ -5348,13 +5348,12 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       const cur = String(finalResponse?.choices?.[0]?.message?.content || "");
       const curLen = cur.trim().length;
       const thin = curLen < (intent.complexity === "simple" ? 40 : 100);
-      const rText = researchFallbackText();
       let replacement = "";
       if (thin) {
-        if (rText && rText.length > curLen) { replacement = rText; fallbackReason = perplexityFullText ? "empty_writer_used_live_search_text" : "empty_writer_used_findings_digest"; }
-        else if (!rText && curLen === 0) { replacement = await reliableModelAnswer(); if (replacement) fallbackReason = "empty_writer_used_reliable_model"; }
+        const rescued = await rescueDraft(cur, { minLen: intent.complexity === "simple" ? 40 : 100, live: perplexityFullText, digest: researchFallbackText(), model: reliableModelAnswer });
+        if (rescued) { replacement = rescued.text; fallbackReason = `empty_writer_used_${rescued.source}`; }
       } else if (perplexityFullText.length >= 800 && !spaceInstructions && intent.complexity !== "simple" && !isSystemQuestion && curLen < perplexityFullText.length * 0.3) {
-        replacement = rText; fallbackReason = "writer_much_shorter_than_live_search_text";
+        replacement = researchFallbackText(); fallbackReason = "writer_much_shorter_than_live_search_text";
       }
       if (replacement) {
         finalResponse = {
