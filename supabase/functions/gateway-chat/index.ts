@@ -31,6 +31,11 @@ import { buildSourceIndex, rewriteWebMarkers, alignOutlets, canonicalSourceItems
 // ============================================================
 const MATH_QUERY_RE =
   /\b(?:mod(?:ulo)?|remainder|divided by|divisor|quotient|compute|calculat|solve|evaluate|simplify|differentiat|integrel|integral|derivative|equation|polynomial|fraction|decimal|percentage of|probability|combinatoric|permutation|factorial|sqrt|square root|exponent|logarithm|matrix|determinant|vector|dot product|cross product|arithmetic|geometric (?:series|sequence)|prime|factor|gcd|lcm|integer|real number|complex number|trigonometr|sin\b|cos\b|tan\b|inverse function|domain|range of|asymptote|limit of|series converg|summation|sigma notation)\b/i;
+// Adding a missing "FINAL ANSWER:" line means reading a value out of the answer. That is only safe for
+// calculations; on ordinary questions it picked up stray numbers ("11th Prime Minister" -> 11).
+const CALC_QUERY_RE = /\b(?:modulo|mod\s+\d|remainder|divided by|quotient|compute|calculate|solve|evaluate|simplify|derivative|integral|equation|polynomial|probability|permutations?|factorial|square root|sqrt|logarithm|determinant|gcd|lcm|integers?|sum of|product of)\b|\d\s*[+*^×÷]\s*\d|\d\s+[-\/]\s+\d|\\frac|\\sqrt|\$[^$\n]*[\\^_=+][^$\n]*\$/i;
+const HAS_FINAL_LINE_RE = /(?:^|\n)[\s>*_#]*FINAL ANSWER\b/i;
+
 /** True when the user's question is a math/computation question (the v279 filter's scope). */
 function isMathQuery(q: string): boolean {
   const s = String(q || "");
@@ -5055,7 +5060,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       // The last number/expression of the cleaned answer body is the model's stated result.
       {
         const cur2 = String(finalResponse?.choices?.[0]?.message?.content || content || "");
-        if (faReq && cur2.length > 0 && !hasFinalLine(cur2)) {
+        if (faReq && cur2.length > 0 && !HAS_FINAL_LINE_RE.test(cur2) && CALC_QUERY_RE.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""))) {
           try {
             let body = cur2
               // v289 CITATION-REGEX FIX: the platform's REAL citation format is [[N](url)] —
@@ -5919,7 +5924,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
       const faReq2 = /final answer\s*[:-]?/i.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""));
       const hasFL = (t: string) => /(?:^|\n)\s*FINAL ANSWER\s*:/i.test(String(t).slice(-400));
       const c3 = String(finalResponse?.choices?.[0]?.message?.content || "");
-      if (faReq2 && c3.length > 0 && !hasFL(c3)) {
+      if (faReq2 && c3.length > 0 && !hasFL(c3) && !HAS_FINAL_LINE_RE.test(c3) && CALC_QUERY_RE.test(String((messages || []).filter((m: any) => m?.role === "user").slice(-1)[0]?.content || ""))) {
         let b3 = c3
           // v289 CITATION-REGEX FIX: the platform's REAL citation format is [[N](url)] —
           // the old [[N]](url) pattern NEVER matched anything (same bug as the grader).
