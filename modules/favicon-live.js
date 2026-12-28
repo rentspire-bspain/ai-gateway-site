@@ -1,9 +1,9 @@
 /* favicon-live.js — v179 Perplexity-style dynamic favicon.
    - While a response is streaming: a scanning arc animates over the favicon
      (visual "session is working" signal in the tab bar).
-   - When the response completes: a LARGE green checkmark badge (Perplexity-sized,
-     ~45% of the icon) in the favicon's top-right corner.
-   - The checkmark clears when the user returns to the tab (focus/visibility).
+   - When the response completes: a large green checkmark badge (about 60% of the
+     icon) in the top-right corner.
+   - The checkmark clears when the user returns to the tab, or after 3 seconds if they never left.
    v179: renders at 64px so the badge downsamples crisply at 16/32px tab sizes,
    and rewrites EVERY icon link (SVG + PNG) so the animated PNG always wins.
    Driven by window.__isSearching() polling (set in index.html) — zero changes
@@ -80,20 +80,13 @@
   }
   function drawDone() {
     drawBase();
-    // v179: LARGE green check badge (owner request 2026-11-12: match Perplexity's
-    // proportion — badge ≈ 45% of the icon width, bold white check).
-    var br = Math.round(SIZE * 0.23);            // badge radius (~15px at 64)
-    var bx = SIZE - 2 * br - 1, by = 1;
-    ctx.beginPath(); ctx.arc(bx + br, by + br, br, 0, Math.PI * 2);
-    ctx.fillStyle = "#22c55e"; ctx.fill();
-    ctx.strokeStyle = "#0b1220"; ctx.lineWidth = 2.5; ctx.stroke();
-    ctx.strokeStyle = "#fff"; ctx.lineWidth = Math.max(3, SIZE * 0.075); ctx.lineCap = "round"; ctx.lineJoin = "round";
-    var cx0 = bx + br * 0.42, cy0 = by + br * 1.02;
-    var cx1 = bx + br * 0.85, cy1 = by + br * 1.55;
-    var cx2 = bx + br * 1.62, cy2 = by + br * 0.42;
-    ctx.beginPath();
-    ctx.moveTo(cx0, cy0); ctx.lineTo(cx1, cy1); ctx.lineTo(cx2, cy2);
-    ctx.stroke();
+    // Check badge at about 60% of the icon, top right, ringed in white so it stands off any icon or tab colour.
+    var br = 19, cx = SIZE - br - 1.5, cy = br + 1.5;
+    ctx.beginPath(); ctx.arc(cx, cy, br, 0, Math.PI * 2);
+    ctx.fillStyle = "#0fa958"; ctx.fill();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3.5; ctx.stroke();
+    ctx.lineWidth = 6.5; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    ctx.beginPath(); ctx.moveTo(cx - 9.5, cy + 0.5); ctx.lineTo(cx - 3, cy + 7); ctx.lineTo(cx + 10, cy - 6.5); ctx.stroke();
     setLink();
   }
   function stopAnim() { if (animTimer) { clearInterval(animTimer); animTimer = null; } }
@@ -110,6 +103,8 @@
   function done() {
     if (state === "done") return;
     stopAnim(); state = "done"; drawDone();
+    // already looking at the page: show it briefly, then settle back
+    if (!document.hidden && document.hasFocus()) setTimeout(function () { if (state === "done") drawPlain(); }, 3000);
   }
 
   // checkmark clears when the user comes back to the tab
