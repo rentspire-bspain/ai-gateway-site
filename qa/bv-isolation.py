@@ -64,6 +64,16 @@ try:
     req("DELETE", f"/rest/v1/threads?id=eq.{tid}", b["token"])
     _, rows = req("GET", f"/rest/v1/threads?id=eq.{tid}&select=title", a["token"])
     check("B cannot change or delete A's thread", rows == [{"title": "private to A"}])
+    # server-only functions and company tables stay closed to visitors and customers
+    for fn, body in (("admin_user_threads", {"p_user": a["id"]}), ("admin_user_messages", {"p_user": a["id"]}), ("admin_usage", {}), ("get_offerwall_secret", {"p_provider": "none"}), ("partner_offerwall_credit", {})):
+        for who, tok in (("visitor", prelaunch.ANON), ("customer", b["token"])):
+            st, _ = req("POST", f"/rest/v1/rpc/{fn}", tok, body)
+            check(f"{who} cannot call {fn}", st in (401, 403, 404))
+    for table in ("owner_pnl_monthly", "fleet_registry", "guardians", "webapp_stack"):
+        st, rows = req("GET", f"/rest/v1/{table}?select=*&limit=5", b["token"])
+        check(f"customer reads nothing from {table}", st in (401, 403) or rows == [])
+    st, _ = req("POST", "/rest/v1/rpc/neuron_earn", b["token"], {"p_action_type": "gig_milestone_payout_5", "p_source_event_id": secrets.token_hex(6), "p_amount_override": 9999})
+    check("customer cannot award themselves points", st >= 400)
 finally:
     for u in users:
         st, _ = req("POST", "/functions/v1/account-controls", u.get("token") or prelaunch.ANON, {"action": "delete_account", "confirm": "DELETE"})
