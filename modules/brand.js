@@ -30,6 +30,7 @@
   var root = document.documentElement;
   if (root && root.classList) {
     root.classList.add("composing");
+    try { if (localStorage.getItem("sb-bnxermyboeigvwonfrzx-auth-token")) root.classList.add("has-session"); } catch (e) {}
     var shown = function () { root.classList.remove("composing"); };
     // For a signed-in visitor some of the buttons under the search box arrive with separately loaded files, so the row
     // is shown once, when the last of them is there, not as each one lands.
