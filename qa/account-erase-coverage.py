@@ -2,8 +2,11 @@
 """Every public table that identifies a person must be handled by public.account_erase (or be on the keep list).
 Run: pplx credentials run <supabase management handle> -- python3 qa/account-erase-coverage.py"""
 import json, os, pathlib, re, subprocess, sys
-sql = pathlib.Path(__file__).parent.parent.joinpath("supabase/migrations/20261227210000_account_erase.sql").read_text()
-body = sql[sql.index("function public.account_erase"):sql.index("function public.admin_user_delete")]
+# the newest migration that (re)defines account_erase is the one that is live
+sql = [m.read_text() for m in sorted(pathlib.Path(__file__).parent.parent.joinpath("supabase/migrations").glob("*.sql"))]
+sql = [s for s in sql if "function public.account_erase(p_user uuid)" in s][-1]
+start = sql.index("function public.account_erase(p_user uuid)")
+body = sql[start:sql.index("end $$;", start)]
 handled = set(re.findall(r"(?:delete from|update) (?:public\.)?([a-z_]+)", body))
 array = body[body.index("foreach t in array array["):body.index("loop", body.index("foreach t in array array["))]
 handled |= set(re.findall(r"'([a-z_]+)'", array))
