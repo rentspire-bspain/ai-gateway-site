@@ -275,38 +275,6 @@
     return pane;
   }
 
-  // ---------- Premium pane (feature surface) ----------
-  function buildPremium() {
-    var pane = el("div", "stg-pane");
-    pane.appendChild(el("h3", "stg-pane-title", "Premium"));
-    pane.appendChild(el("p", "stg-pane-sub", "What your plan includes on ai.spaincos.com — and what Pro adds."));
-    var rows = [
-      ["Deep Research", "Minutes-long expert-grade reports with many sources.", "Included"],
-      ["Labs (create files & apps)", "Generate documents, spreadsheets, and small apps from chat.", "Included"],
-      ["Model choice", "All 17 lanes, including uncensored, at no extra cost.", "Included"],
-      ["Connectors", "Gmail, Slack, Dropbox, GitHub, Render, Vercel, Supabase — encrypted server-side.", "Included"],
-      ["Fleet dispatches", "Free agent fleets for research and audits.", "Included"],
-      ["Usage & Neurons", "See Settings > Usage for your live balance and rate limits.", "Included"]
-    ];
-    rows.forEach(function (r) {
-      var row = el("div", "stg-row");
-      var left = el("div", "stg-row-left");
-      left.appendChild(el("div", "stg-row-label", r[0]));
-      left.appendChild(el("div", "stg-desc", r[1]));
-      row.appendChild(left);
-      row.appendChild(el("span", "stg-desc", r[2]));
-      pane.appendChild(row);
-    });
-    pane.appendChild(el("p", "stg-desc", "This platform is the owner's private deployment — there is no paid tier to buy. External users on boundview.com will see their own plan here."));
-    return pane;
-  }
-
   window.SettingsTeammatesPane = { render: buildTeammates };
   window.TeammateTemplates = { PRESETS: PRESETS, applyTemplate: applyTemplate, effectiveProfile: effectiveProfile };
-  function register() {
-    if (!window.SettingsUI || typeof window.SettingsUI.registerPane !== "function") return;
-    window.SettingsUI.registerPane({ id: "premium", label: "Premium", render: buildPremium, after: "billing" });
-  }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", register);
-  else register();
 })();

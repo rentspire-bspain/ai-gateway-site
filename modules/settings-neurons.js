@@ -51,7 +51,6 @@
   }
 
   var REWARDS = [
-    { id: "bonus_credits_1000", name: "1,000 bonus query credits", desc: "Grants straight into your credit balance", cost: 500 },
     { id: "priority_week", name: "Priority processing — 7 days", desc: "Fast lane for all your queries", cost: 300 },
     { id: "early_access", name: "Early access — new features", desc: "First look at new product surfaces", cost: 1500 },
     { id: "frontier_week", name: "Frontier model — 1 week", desc: "Full access to premium hosted models", cost: 2000 }

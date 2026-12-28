@@ -89,7 +89,7 @@ def main():
         if ok:
             try:
                 d = json.loads(body)
-                ok = set(p["id"] for p in d["plans"]) == {"core", "max", "team"}
+                ok = d.get("free_launch") is True and d["plans"] == []
             except Exception:
                 ok = False
         fails += not check("pricing.json canonical source", ok)
