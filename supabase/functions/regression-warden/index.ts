@@ -11,6 +11,7 @@
 // signatures with remediations, seeded from the three real incidents). A match records
 // times_matched and surfaces the remediation in the alert; UNMATCHED persistent failures
 // file a GitHub issue so the playbook library grows from real incidents.
+import { answerOnly, copyIsCurrent, looksSpanish } from "./probe-text.ts";
 import { serverOnly } from "../_shared/cors.js";
 
 const SB = "https://bnxermyboeigvwonfrzx.supabase.co";
@@ -305,9 +306,8 @@ async function runCheck(c: any, ctx: any): Promise<{ ok: boolean; detail: string
     }
     if (c.kind === "es_probe" && ctx.tok) {
       const res = await gatewayAsk(ctx.tok, "What is the capital of France? One sentence.", { lang: "es" });
-      const body = res.content.slice(Math.max(0, res.content.indexOf("---")));
-      const spanish = /[áéíóúñ¿¡]|capital de Francia/i.test(body);
-      return { ok: spanish, detail: spanish ? "ES answer returned" : `ES probe returned English: ${body.slice(0, 80)}` };
+      const spanish = looksSpanish(res.content);
+      return { ok: spanish, detail: spanish ? "ES answer returned" : `ES probe returned English: ${answerOnly(res.content).slice(0, 80)}` };
     }
     if (c.kind === "recall_probe" && ctx.tok) {
       const res = await gatewayAsk(ctx.tok, "What did we talk about in our previous conversations?");
@@ -349,9 +349,10 @@ async function ghIssue(title: string, body: string): Promise<string> {
   if (!tok) return "no-github-token";
   const repo = Deno.env.get("WARDEN_REPO") || "rentspire-bspain/ai-gateway-site";
   const h = { "Authorization": `Bearer ${tok}`, "Accept": "application/vnd.github+json", "Content-Type": "application/json" };
-  const q = await fetch(`https://api.github.com/search/issues?q=repo:${repo}+is:issue+is:open+in:title:${encodeURIComponent(title.slice(0, 60))}`, { headers: h, signal: AbortSignal.timeout(20_000) }).catch(() => null);
-  const existing = q && q.ok ? (await q.json().catch(() => ({ total_count: 0 }))).total_count : 0;
-  if (existing > 0) return "dedup:open-issue-exists";
+  // exact-title match over the open warden issues: the search query never matched bracketed titles, so every failure filed a new one
+  const q = await fetch(`https://api.github.com/repos/${repo}/issues?state=open&labels=warden&per_page=100`, { headers: h, signal: AbortSignal.timeout(20_000) }).catch(() => null);
+  const open = q && q.ok ? await q.json().catch(() => []) : [];
+  if (Array.isArray(open) && open.some((i: any) => i?.title === title)) return "dedup:open-issue-exists";
   const r = await fetch(`https://api.github.com/repos/${repo}/issues`, {
     method: "POST", headers: h,
     body: JSON.stringify({ title, body, labels: ["warden", "auto-filed", "P1"] }),
@@ -405,9 +406,12 @@ async function tier2Redeploy(slug: string, h: any): Promise<string> {
   // the GitHub-token dependency entirely.
   const files: Array<{ path: string; content: string }> = [];
   try {
-    const snap = await fetch(`${SB}/rest/v1/warden_snapshots?slug=eq.${slug}&select=files`, { headers: h, signal: AbortSignal.timeout(15_000) });
+    const snap = await fetch(`${SB}/rest/v1/warden_snapshots?slug=eq.${slug}&select=files,updated_at`, { headers: h, signal: AbortSignal.timeout(15_000) });
     if (snap.ok) {
       const rows = await snap.json();
+      // never roll back: skip when the running function is newer than the saved copy (or its age cannot be read)
+      const live = await fetch(`https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/functions/${slug}`, { headers: { authorization: `Bearer ${mgmt}` }, signal: AbortSignal.timeout(15_000) }).then((r) => r.ok ? r.json() : null).catch(() => null);
+      if (rows[0] && !copyIsCurrent(Number(live?.updated_at), String(rows[0].updated_at))) return "tier2-skipped: the running code is newer than the saved copy of " + slug;
       const stored = (rows[0] || {}).files || [];
       for (const f of stored) if (f && f.path && typeof f.content === "string") files.push(f);
     }
@@ -418,6 +422,8 @@ async function tier2Redeploy(slug: string, h: any): Promise<string> {
   for (const f of files) fd.append("file", new Blob([f.content]), f.path);
   const dep = await fetch(`https://api.supabase.com/v1/projects/bnxermyboeigvwonfrzx/functions/deploy?slug=${slug}`, { method: "POST", headers: { authorization: `Bearer ${mgmt}` }, body: fd, signal: AbortSignal.timeout(300_000) }).catch(() => null);
   if (!dep || !dep.ok) return "tier2-failed: deploy error " + (dep ? dep.status : "network");
+  // the restore itself is a deploy of this copy, so the copy stays current
+  await fetch(`${SB}/rest/v1/warden_snapshots?slug=eq.${slug}`, { method: "PATCH", headers: h, body: JSON.stringify({ updated_at: new Date().toISOString() }), signal: AbortSignal.timeout(10_000) }).catch(() => {});
   return "tier2: redeployed " + slug + " from master (" + files.length + " files)";
 }
 async function getEvalGhToken(h: any): Promise<string | null> {
