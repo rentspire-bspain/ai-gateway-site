@@ -55,6 +55,7 @@ export interface ToolContext {
   userToken: string;       // the caller's JWT: all REST reads run under RLS as this user
   userEmail: string;
   userId?: string;         // F13: verified JWT sub (or api-key owner id) — sandbox isolation key, never from model args
+  isStaff?: boolean;   // owner / benchmark account
   isAdmin: boolean;
   incognito?: boolean;     // v96 B8: no persistence (asset storage upload skipped; bytes still returned inline)
   memberProfile?: string;  // v96 F16: MEMBER PROFILE block (personalization), applied to every tool-loop model call
@@ -89,7 +90,7 @@ export function initEgress(ctx: ToolContext, o: { userMessage: string; privateTe
     budget: new EgressBudget({ maxRequests: 10, maxBytes: 4 * 1024 * 1024, maxPerHost: 4 }),
     provenance, taint: new Taint(),
     policy: makeUrlPolicy({ provenance, leakIndex: buildLeakIndex(o.privateTexts), userEmail: ctx.userEmail }),
-    allowed: allowedTools({ isAdmin: ctx.isAdmin, isFleet: !!(o.isFleet && ctx.userToken), repoPrEnabled: !!o.repoPrEnabled && ctx.isAdmin, browserEnabled: true, connectorTools: !!o.connectorTools && !!ctx.userToken, connectorTools2: !!o.connectorTools2 && !!ctx.userToken, fleetTools: !!o.fleetTools && !!ctx.userToken, dispatchTools: !!o.dispatchTools && !!ctx.userToken, mcpTools: !!o.mcpTools && !!ctx.userToken }),
+    allowed: allowedTools({ isAdmin: ctx.isAdmin, isStaff: !!ctx.isStaff, isFleet: !!(o.isFleet && ctx.userToken), repoPrEnabled: !!o.repoPrEnabled && ctx.isAdmin, browserEnabled: true, connectorTools: !!o.connectorTools && !!ctx.userToken, connectorTools2: !!o.connectorTools2 && !!ctx.userToken, fleetTools: !!o.fleetTools && !!ctx.userToken, dispatchTools: !!o.dispatchTools && !!ctx.userToken, mcpTools: !!o.mcpTools && !!ctx.userToken }),
   };
 }
 
@@ -1168,7 +1169,11 @@ export const CAPABILITY_TOOL_NAMES = [
   "render_deploy_status", "render_logs", "supabase_list_projects", "supabase_project_health",
   "list_capabilities", "list_webapps", "describe_webapp", "list_webapp_tables", "webapp_doctor", "create_webapp", "webapp_upsert", "list_platform_functions", "ledger",
 ] as const;
+/** Second lock: company tools refuse any caller that is not staff, however they are reached. */
+function requireStaff(ctx: ToolContext): void { if (!ctx.isStaff) throw new Error("not available for this account"); }
+
 export async function toolListCapabilities(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const out: Record<string, unknown> = { note: "Live capability manifest — real names, read from the live systems at request time. Never claim a platform capability is inaccessible without calling this tool first." };
   // 1. Runner job catalog: enumerate the live machine's own job directory.
   const jobs: string[] = [];
@@ -1792,6 +1797,7 @@ export const WEBAPP_REGISTRY = [
 // The platform's own 37 edge functions + their purposes, seeded from the Management API into
 // gateway_config (platform_functions_manifest) and served live. Read-only.
 export async function toolListPlatformFunctions(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const svcK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
   const r = await tfetch(String(Deno.env.get("SUPABASE_URL") || "") + "/rest/v1/gateway_config?select=value&key=eq.platform_functions_manifest", { headers: { apikey: svcK, Authorization: "Bearer " + svcK } }, 4_000);
   const rows: any = r.ok ? await r.json() : null;
@@ -1803,6 +1809,7 @@ export async function toolListPlatformFunctions(args: any, ctx: ToolContext): Pr
   });
 }
 export async function toolListWebapps(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   return JSON.stringify({
     note: "Per-webapp map of this platform — which repo, frontend, backend, and database belongs to WHICH app. Use this to differentiate webapps and their data universes; NEVER substitute one app's data (e.g. Comptrove property facts) for another's (e.g. Terminal's ops/migration tables).",
     webapps: await allWebappEntries()
@@ -1924,6 +1931,7 @@ async function loadWebappSchemaKey(ref: string): Promise<{ key: string; kind: st
   return { key: "", kind: "none" };
 }
 export async function toolDescribeWebapp(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const app = String(args?.app || "").trim();
   if (!app) throw new Error("app is required (e.g. 'Comptrove', 'terminal.spaincos.com', 'Allowance', 'ai.spaincos.com')");
   const matches = await findWebappEntries(app);
@@ -1960,6 +1968,7 @@ export async function toolDescribeWebapp(args: any, ctx: ToolContext): Promise<s
   return JSON.stringify(out);
 }
 export async function toolListWebappTables(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const app = String(args?.app || "").trim();
   if (!app) throw new Error("app is required (e.g. 'Comptrove', 'terminal.spaincos.com', 'Allowance')");
   const matches = await findWebappEntries(app);
@@ -2015,6 +2024,7 @@ export async function toolListWebappTables(args: any, ctx: ToolContext): Promise
 // gets keys wired automatically). Without a PAT it reports the exact one-step enable.
 const DOCTOR_TIMEOUT = 8_000;
 export async function toolWebappDoctor(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const filter = String(args?.app || "").trim();
   const all = await allWebappEntries();
   const targets = filter ? await findWebappEntries(filter) : all;
@@ -2186,6 +2196,7 @@ export async function toolWebappUpsert(args: any, ctx: ToolContext): Promise<str
   });
 }
 export async function toolPlatformStatus(args: any, ctx: ToolContext): Promise<string> {
+  requireStaff(ctx);
   const svcKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
   const svcH = { apikey: svcKey, Authorization: `Bearer ${svcKey}`, "Content-Type": "application/json" };
   const anonH = { apikey: ctx.anonKey, Authorization: `Bearer ${ctx.userToken}`, "Content-Type": "application/json" };
@@ -3337,7 +3348,7 @@ export async function runToolLoop(args: RunToolLoopArgs): Promise<ToolLoopResult
     // ordinary questions reach the writer fast (v381b), but a Webflow-class task needs dozens of
     // executed actions and cannot finish in one 25s pass. Agentic asks opt into the A4 budget;
     // every other request keeps the fast default. Evidence gathered before any budget ends is kept.
-    const agentLaneAsk = /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
+    const agentLaneAsk = !!args.ctx.isStaff && /\bagent_action\b|\bagent (session|lane)\b|reverse[- ]engineer\b|enumerat\w+ .{0,30}(inventory|catalog|marketplace|templates?)|\bfull (inventory|catalog)\b/i.test(String(args.ctx.userQuery || ""));
     const AGENT_LANE_BUDGET_MS = Number(Deno.env.get("AGENT_LANE_BUDGET_MS")) || 240_000; // v613: 300s->240s — the platform wall clock (~400s) was killing over-budget agent asks mid-round BEFORE the loop could break and hand off to agent-jobs; 240s leaves margin for the writer + handoff
     const AGENT_LANE_MAX_ROUNDS = Number(Deno.env.get("AGENT_LANE_MAX_ROUNDS")) || 30;
     const budget = agentLaneAsk ? AGENT_LANE_BUDGET_MS : (Number(Deno.env.get("TOOL_LOOP_BUDGET_MS")) || DEFAULT_BUDGET_MS);

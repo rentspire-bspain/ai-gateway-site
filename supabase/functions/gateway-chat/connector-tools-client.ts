@@ -83,6 +83,7 @@ async function post(ctx: ConnToolCtx, fnName: string, body: Json, timeoutMs = 9_
 
 /** Throws with a model-readable message on failure (execTool turns that into {error}). Returns a JSON string. */
 export async function runConnectorTool(name: string, args: Json, ctx: ConnToolCtx): Promise<string> {
+  if ((name === "list_fleet" || name === "dispatch_fleet") && !(ctx as any).isStaff) throw new Error("not available for this account");
   if (name === "list_fleet") return await runFleetTool(args, ctx);
   if (name === "dispatch_fleet") return await runDispatchTool(args, ctx);
   if ((MCP_TOOLS as readonly string[]).includes(name)) return await runMcpTool(name, args, ctx);

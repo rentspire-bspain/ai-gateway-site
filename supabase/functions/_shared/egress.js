@@ -99,7 +99,10 @@ export function wrapUntrusted(text, source) {
 }
 
 /** Tool allowlist per request (default-deny). */
-export function allowedTools({ isAdmin = false, isFleet = false, repoPrEnabled = false, browserEnabled = true, connectorTools = false, connectorTools2 = false, fleetTools = false, dispatchTools = false, mcpTools = false } = {}) {
+// Tools that reach the company's own systems. Never offered to customer accounts.
+export const STAFF_TOOLS = ["list_capabilities", "list_webapps", "describe_webapp", "list_webapp_tables", "apify_call", "agent_action", "run_runner_job", "runner_job_status", "github_write", "propose_patch", "query_comptrove", "dispatch_fleet", "list_fleet"];
+
+export function allowedTools({ isStaff = false, isAdmin = false, isFleet = false, repoPrEnabled = false, browserEnabled = true, connectorTools = false, connectorTools2 = false, fleetTools = false, dispatchTools = false, mcpTools = false } = {}) {
   const t = new Set(["web_search", "fetch_page", "fetch_asset", "search_my_context", "calculator", "run_python", "record_plan", "mark_step", "ask_user"]);   // v172: ask_user (choose-one cards) always offered   // v124: run_python (no-network sandbox) was defined+executed but never allowlisted -> silently filtered out
   t.add("list_capabilities");   // v191: live capability manifest — EVERY session (owner directive 2026-11-13: never answer capability questions with placeholders or "not retrievable")
   t.add("list_webapps");   // v192: per-webapp map — EVERY session (owner directive 2026-11-13: sessions conflate webapps and their databases)
@@ -118,5 +121,6 @@ export function allowedTools({ isAdmin = false, isFleet = false, repoPrEnabled =
   if (isAdmin || isFleet) for (const n of ["run_runner_job", "runner_job_status"]) t.add(n);   // v175: Spain Runner execution — admin or fleet account, always offered (the "no execution tool" gap)
   if (isAdmin) t.add("github_write");   // v175: GitHub writes (branch/commit/PR/comment/issue — never merge)
   if (isAdmin && repoPrEnabled) t.add("propose_patch");
+  if (!isStaff) for (const n of STAFF_TOOLS) t.delete(n);
   return t;
 }

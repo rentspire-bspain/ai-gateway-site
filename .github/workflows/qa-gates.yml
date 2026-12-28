@@ -56,6 +56,8 @@ jobs:
         run: node qa/thin-answer.test.mjs
       - name: History sync test (only adds, never deletes)
         run: node qa/thread-sync.test.mjs
+      - name: Staff-only tools test (customer chats never get company tools)
+        run: node qa/staff-tools.test.mjs
       - name: Node module syntax gate (all modules parse)
         run: |
           fails=0
