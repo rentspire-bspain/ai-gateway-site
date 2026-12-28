@@ -25,6 +25,15 @@
     window.removeEventListener("pointerdown", window.__fireInteraction, true);
     window.removeEventListener("keydown", window.__fireInteraction, true);
   };
+  // The finished layout is put together as soon as the page is parsed, not on the first click: waiting for a click
+  // showed the earlier layout until then. The parts that move stay hidden until they are in place.
+  var root = document.documentElement;
+  if (root && root.classList) {
+    root.classList.add("composing");
+    var shown = function () { root.classList.remove("composing"); };
+    document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { window.__fireInteraction(); shown(); }, 0); });
+    setTimeout(shown, 12000); // only if the page never finishes parsing
+  }
   window.addEventListener("pointerdown", window.__fireInteraction, { passive: true, capture: true });
   window.addEventListener("keydown", window.__fireInteraction, { passive: true, capture: true });
 })();

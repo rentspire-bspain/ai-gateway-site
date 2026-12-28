@@ -1,7 +1,8 @@
-/* ai.spaincos service worker (G6): offline app shell (v3: offline.html is the branded fallback when no shell is cached yet).
+/* service worker (G6): offline app shell (v3: offline.html is the branded fallback when no shell is cached yet).
    - navigations: network-first, fall back to the cached shell (index.html) when offline
    - same-origin static assets: network-first with an offline fallback
    - everything cross-origin (Supabase, gateway, CDNs) and all non-GET: untouched (never cached) */
+const BRAND = /boundview/i.test(self.location.hostname) ? "BoundView" : "ai.spaincos.com";
 const CACHE_PREFIX = "ai-spaincos-shell-";
 const VERSION = CACHE_PREFIX + "3";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./favicon.webp", "./icons/icon-192.png", "./offline.html", "./modules/desktop-shell.js", "./modules/desktop-shell.css"]; // icon-512 (78 KB) is no longer precached: it only matters for install and is cached on first request by the stale-while-revalidate branch
@@ -23,7 +24,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(fetch(nreq).then((res) => {
       if (res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("./index.html", copy)).catch(() => {}); }
       return res;
-    }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./offline.html")).then((r) => r || new Response("<h1>Offline</h1><p>ai.spaincos is offline and has no saved shell yet.</p>", { status: 503, headers: { "Content-Type": "text/html" } }))));
+    }).catch(() => caches.match("./index.html").then((r) => r || caches.match("./offline.html")).then((r) => r || new Response("<h1>Offline</h1><p>" + BRAND + " is offline and has no saved shell yet.</p>", { status: 503, headers: { "Content-Type": "text/html" } }))));
     return;
   }
   if (!/^\/(?:modules\/|css\/|icons\/|favicon\.(?:png|webp)$|manifest\.webmanifest$)/.test(url.pathname)) return;
@@ -43,8 +44,8 @@ self.addEventListener("fetch", (e) => {
    the window is closed still surfaces a system notification and reopens the app. */
 self.addEventListener("push", function (event) {
   var data = {};
-  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: "ai.spaincos.com", body: event.data ? event.data.text() : "" }; }
-  var title = data.title || "ai.spaincos.com";
+  try { data = event.data ? event.data.json() : {}; } catch (e) { data = { title: BRAND, body: event.data ? event.data.text() : "" }; }
+  var title = data.title || BRAND;
   event.waitUntil(self.registration.showNotification(title, {
     body: data.body || "",
     tag: data.tag || "tasks",

@@ -443,6 +443,7 @@
   }
 
   function wire() {
+    if (window.BRAND && window.BRAND.isBoundView) return; // internal per-app tooling, not part of this product
     // sidebar: insert a "Webapps" button after the Fleet button (matches #navFleet)
     var navFleet = document.getElementById("navFleet");
     if (navFleet && navFleet.parentNode && !document.getElementById("navWebapps")) {

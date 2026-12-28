@@ -25,10 +25,11 @@
     document.body.appendChild(bar);
     stateEl = bar.querySelector(".vc-state"); textEl = bar.querySelector(".vc-text");
     bar.querySelector(".vc-exit").onclick = stop;
-    btn = document.createElement("button"); btn.type = "button"; btn.className = "vc-btn width-toggle"; btn.id = "voiceConvoToggle";
+    var placed = document.getElementById("voiceConvoToggle"); // in the page from the first frame
+    btn = placed || document.createElement("button"); btn.type = "button"; btn.className = "vc-btn width-toggle"; btn.id = "voiceConvoToggle";
     btn.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 10v4M8 6v12M12 3v18M16 7v10M20 10v4"/></svg><span>Talk</span>';
     var anchor = document.getElementById("voiceToggle") || document.getElementById("deepResearchToggle");
-    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor); else { btn.style.cssText = "position:fixed;top:10px;right:10px;z-index:1000"; document.body.appendChild(btn); }
+    if (placed) { /* already in place */ } else if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(btn, anchor); else { btn.style.cssText = "position:fixed;top:10px;right:10px;z-index:1000"; document.body.appendChild(btn); }
     if (!SR || !window.speechSynthesis) { btn.classList.add("unsupported"); btn.setAttribute("aria-disabled", "true"); btn.title = "Voice conversation not supported in this browser"; btn.onclick = function () { notice("Voice conversation isn't supported in this browser. Try Chrome, Edge or Safari.", "error"); }; }
     else { btn.title = "Hands-free voice conversation"; btn.onclick = function () { active ? stop() : start(); }; }
   }
