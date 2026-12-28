@@ -4,7 +4,8 @@
 (function () {
   "use strict";
   var FN = "https://bnxermyboeigvwonfrzx.supabase.co/functions/v1/share";
-  var APP = "https://ai.spaincos.com/";
+  var BV = /(^|\.)boundview\.com$/i.test(location.hostname);
+  var APP = BV ? "https://boundview.com/" : "https://ai.spaincos.com/";
   var MODELS = [["general", "Auto"], ["kimi", "Kimi"], ["deepseek-flash", "DeepSeek"], ["gpt-oss", "GPT-OSS"], ["llama4", "Llama 4"], ["summary", "Qwen"]];
   var ICON = {
     exp: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>',
@@ -320,7 +321,7 @@
         if (s.length) h += '<div class="sv-src">Sources' + s.map(function (x) { return '<a href="' + escH(x.url) + '" target="_blank" rel="noopener noreferrer">' + escH(x.title || x.url) + "</a>"; }).join("") + "</div>";
       }
     });
-    return h + '<a class="sv-cta" href="' + APP + '">Open ai.spaincos.com</a></div>';
+    return h + '<a class="sv-cta" href="' + APP + '">Open ' + (BV ? "BoundView" : "ai.spaincos.com") + '</a></div>';
   }
   function maybeOpen() {
     var id; try { id = new URLSearchParams(location.search).get("share"); } catch (e) { return Promise.resolve(false); }

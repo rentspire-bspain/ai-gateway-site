@@ -2,7 +2,7 @@
 // Actions (POST JSON): create, revoke (authenticated); get (UNAUTHENTICATED, GET ?id= or POST).
 const SB_URL = Deno.env.get("SUPABASE_URL") ?? "https://bnxermyboeigvwonfrzx.supabase.co";
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
-const ALLOWED_EMAILS = ["bspain@spaincos.com", "eval-bot@spaincos.com"];
+const MAX_LIVE_LINKS = 200;
 const MAX_MESSAGES = 200;
 const MAX_CONTENT = 100_000;
 const MAX_SOURCES = 100;
@@ -82,7 +82,7 @@ Deno.serve(async (req) => {
   const user = await authCheck.json();
   const userId: string = user?.id ?? "";
   if (!userId) return json({ error: "Not authenticated — sign in again." }, 401);
-  if (!ALLOWED_EMAILS.includes(String(user?.email ?? "").toLowerCase())) return json({ error: "This site is private." }, 403);
+  if (!user?.email_confirmed_at && !user?.confirmed_at) return json({ error: "Confirm your email address first." }, 403);
   if (!svc) return json({ error: "service key unavailable" }, 500);
   const db = rest(svc, true);
   // Same service-role, waitUntil, fail-open analytics pipeline as gateway-chat.
@@ -106,6 +106,8 @@ Deno.serve(async (req) => {
         const messages = sanitize(b.messages);
         if (!messages.length) return json({ error: "messages are required" }, 400);
         const title = String(b.title || "Shared thread").trim().slice(0, 200);
+        const live = await db("GET", `shared_threads?user_id=eq.${userId}&revoked_at=is.null&select=id&limit=${MAX_LIVE_LINKS}`);
+        if (live?.length >= MAX_LIVE_LINKS) return json({ error: `You have ${MAX_LIVE_LINKS} public links. Revoke one to create another.` }, 429);
         for (let i = 0; i < 3; i++) {
           const id = newId();
           try {
