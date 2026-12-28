@@ -323,21 +323,24 @@
 
   /* worse-elimination (2026-11-10): "I need you to generate IMAGES - I need to actually see designs" typed as a normal chat turn used to be answered
      (in Deep mode) with SVG source to copy into a file. isImageAsk() detects the request; offer() opens this generator pre-filled from the thread. */
+  // Only a direct request for a picture opens the generator. Mentioning images or mockups (a bug, an upload, a favicon,
+  // a design discussion) is an ordinary question. The noun must end the request or lead into what the picture shows.
+  var NOUN = "(?:images?|pictures?|photos?|illustrations?|renderings?|drawings?)(?=\\s*$|\\s*[.,:!?]|\\s+(?:of|showing|with|for|that|where|depicting|in)\\b)";
+  var SOME = "(?:an?|some|\\d+|two|three|four)\\s+(?:[\\w'-]+\\s+){0,3}?";
+  var IMAGE_ASK = new RegExp("^\\s*(?:(?:please|pls|can you|could you|would you|i need you to|i want you to|i'd like you to)\\s+)*" +
+    "(?:(?:generate|create|make|draw|render|paint|illustrate|design)\\s+(?:me\\s+)?(?:" + SOME + NOUN + "|(?:images?|pictures?|photos?|renderings?|illustrations?)\\s+(?:of|showing)\\b)" +
+    "|(?:i need|i want)\\s+" + SOME + NOUN + ")", "i");
   function isImageAsk(q) {
     q = String(q || "");
-    if (q.length > 600) return false;
-    var verb = /\b(generate|create|make|render|produce|draw|design|show|give)\b/i, noun = /\b(images?|pictures?|photos?|renders?|renderings?|mock-?ups?|visuals?|illustrations?)\b/i;
-    if (verb.test(q) && noun.test(q)) return true;
-    if (/\bneed\b.{0,20}\bimages?\b/i.test(q)) return true;
-    return /\b(see|visuali[sz]e)\b.{0,30}\b(designs?|renders?|room|space)\b/i.test(q) && /\b(images?|pictures?|renders?|renderings?|mock-?ups?)\b/i.test(q);
+    return q.length <= 600 && IMAGE_ASK.test(q);
   }
   function offer(query, messages) {
-    var ctx = "";
-    (messages || []).slice(-6).forEach(function (m) {
-      if (m && m.role === "user" && typeof m.content === "string" && !isImageAsk(m.content)) ctx += m.content.replace(/\s+/g, " ").slice(0, 220) + " ";
-    });
-    var prompt = ("Photorealistic interior design rendering. " + ctx.trim() + " " + String(query || "").replace(/\s+/g, " ")).replace(/\s+/g, " ").trim().slice(0, 1000);
-    open(prompt);
+    var prompt = String(query || "");
+    if (/\b(it|this|that|these|those|them)\b/i.test(prompt)) {
+      var prior = (messages || []).filter(function (m) { return m && m.role === "user" && typeof m.content === "string" && m.content !== query; }).pop();
+      if (prior) prompt = prior.content.slice(0, 400) + " " + prompt;
+    }
+    open(prompt.replace(/\s+/g, " ").trim().slice(0, 1000));
     setTimeout(function () { var go = document.querySelector(".mg-overlay .mg-go"); if (go && !go.disabled) go.click(); }, 150);
   }
 
