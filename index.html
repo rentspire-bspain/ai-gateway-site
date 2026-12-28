@@ -228,7 +228,7 @@ a { color: inherit; text-decoration: none; }
 .sidebar.collapsed .new-thread-btn { width: 38px; padding: 9px 0; justify-content: center; font-size: 0; gap: 0; margin-left: 7px; margin-right: 7px; }
 .sidebar.collapsed .side-nav { padding: 6px 7px; }
 .sidebar.collapsed .side-nav-btn { justify-content: center; gap: 0; padding: 9px 0; font-size: 0; }
-.sidebar.collapsed .side-nav-btn span { display: none; }
+.sidebar.collapsed .side-nav-btn span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .sidebar.collapsed .threads-list { display: none; }
 .sidebar.collapsed .sidebar-footer { padding: 6px 7px 8px; }
 .sidebar.collapsed .import-history-btn { display: none; }
@@ -645,7 +645,8 @@ body.is-resizing, body.is-resizing * { cursor: col-resize !important; user-selec
 .landing-inner {
   width: 100%;
   max-width: var(--answer-w, 720px);
-  margin: auto;
+  margin: 0 auto;
+  padding-top: clamp(0px, 9vh, 96px);
   text-align: center;
 }
 .landing-title {
@@ -1643,6 +1644,7 @@ html.has-session #connCta, html.has-session .guest-only { display: none !importa
      pplxSans loads — reserve two lines so the font swap can't push the composer down. */
   .landing-subtitle { margin-bottom: 24px; min-height: 48px; }
   .landing-footer { margin-top: 32px; }
+  .landing-inner { padding-top: 24px; }
   .main-header { padding: 8px 12px; gap: 8px; }
   .main-header .width-toggle span, .main-header .theme-toggle span { display: none; }
   #widthToggle { display: none !important; }
@@ -1837,7 +1839,7 @@ html:not(.bv-staff) :is(#navFleet,#navTasks,#navDiscover,#deepResearchToggle,[da
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
           <span id="widthLabel">Fit</span>
         </button>
-        <button class="theme-toggle" id="themeToggle">
+        <button class="theme-toggle" id="themeToggle" aria-label="Switch theme">
           <svg id="themeIcon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
           <span id="themeLabel">Light</span>
         </button>
@@ -1850,7 +1852,7 @@ html:not(.bv-staff) :is(#navFleet,#navTasks,#navDiscover,#deepResearchToggle,[da
         <h1 class="landing-title">Where knowledge <em>begins</em></h1>
         <p class="landing-subtitle">Ask anything. Powered by open-weight models.</p>
         <!-- U-NW-10 (batch 75): nationwide-scope line on the landing -->
-        <p class="landing-subtitle" style="margin-top:4px;font-size:13px;opacity:.8">Live cited answers — serving every U.S. state and beyond, no single-market lens.</p>
+        <p class="landing-subtitle" style="margin-top:4px;font-size:13px">Live cited answers — serving every U.S. state and beyond, no single-market lens.</p>
         <div class="search-container">
           <div class="search-box">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>

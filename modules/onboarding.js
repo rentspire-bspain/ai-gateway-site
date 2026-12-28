@@ -258,20 +258,20 @@
   function checklistCardHtml(st) {
     var pct = st.total ? Math.round((st.done / st.total) * 100) : 0;
     var rows = st.items.map(function (it) {
-      return '<li class="ob-cl-row' + (it.checked ? " done" : "") + '" data-cl-id="' + esc(it.id) + '" role="checkbox" tabindex="0" aria-checked="' + (it.checked ? "true" : "false") + '">' +
+      return '<div class="ob-cl-row' + (it.checked ? " done" : "") + '" data-cl-id="' + esc(it.id) + '" role="checkbox" tabindex="0" aria-checked="' + (it.checked ? "true" : "false") + '">' +
         '<span class="ob-cl-box" aria-hidden="true">' +
           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>' +
         "</span>" +
         '<span class="ob-cl-copy"><span class="ob-cl-label">' + esc(it.label) + "</span>" +
         '<span class="ob-cl-hint">' + esc(it.hint) + "</span></span>" +
         (it.auto ? '<span class="ob-cl-auto" title="Completed automatically from your activity">auto</span>' : "") +
-      "</li>";
+      "</div>";
     }).join("");
     return '<div class="ob-cl-card" data-ob-checklist="1">' +
       '<div class="ob-cl-head"><span class="ob-cl-title">Getting-started checklist</span>' +
       '<span class="ob-cl-count">' + st.done + " of " + st.total + "</span></div>" +
-      '<div class="ob-cl-bar" role="progressbar" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div>' +
-      '<ul class="ob-cl-list">' + rows + "</ul>" +
+      '<div class="ob-cl-bar" role="progressbar" aria-label="Getting-started progress" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100"><span style="width:' + pct + '%"></span></div>' +
+      '<div class="ob-cl-list" role="group" aria-label="Getting-started steps">' + rows + "</div>" +
       (st.done === st.total ? '<div class="ob-cl-done">All set \u2014 ai.spaincos.com is fully yours. Click any item to uncheck it.</div>' : "") +
       "</div>";
   }
@@ -775,7 +775,7 @@
             '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + step.icon + "</svg>" +
           "</div>" +
           '<div class="ob-tour-copy">' +
-            '<h3 class="ob-tour-title" id="obTourTitle">' + esc(step.title) + "</h3>" +
+            '<h2 class="ob-tour-title" id="obTourTitle">' + esc(step.title) + "</h2>" +
             '<p class="ob-tour-desc" id="obTourDesc">' + esc(step.body) + "</p>" +
             '<div class="ob-tour-pills">' + pillsHtml + "</div>" +
           "</div>" +
