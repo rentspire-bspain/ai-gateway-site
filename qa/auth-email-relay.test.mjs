@@ -22,8 +22,9 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.pathname === "/rest/v1/auth_codes") {
     if (init.method === "POST") { codes.unshift({ id: codes.length + 1, attempts: 0, used: false, created_at: new Date().toISOString(), ...b }); return json([], 201); }
     if (init.method === "PATCH") { Object.assign(codes.find((c) => "eq." + c.id === u.searchParams.get("id")), b); return json([]); }
-    const want = u.searchParams.get("email").replace(/^eq\./, ""); // URL decoding turns a raw + into a space, as PostgREST does
-    return json(codes.filter((c) => c.email === want && (u.searchParams.get("used") !== "eq.false" || !c.used)));
+    const want = u.searchParams.get("email")?.replace(/^eq\./, ""); // URL decoding turns a raw + into a space, as PostgREST does
+    const mark = u.searchParams.get("code_hash")?.replace(/^eq\./, "");
+    return json(codes.filter((c) => (want === undefined || c.email === want) && (!mark || c.code_hash === mark) && (u.searchParams.get("used") !== "eq.false" || !c.used)));
   }
   if (u.pathname === "/auth/v1/admin/users") {
     const f = u.searchParams.get("filter"), per = Number(u.searchParams.get("per_page") || 50);
@@ -73,4 +74,11 @@ codes = []; sent = [];
 ok((await call({ action: "email_change", email: "taken@example.com" }, signedIn)).status === 409 && !sent.length, "a registered address is reported and nothing is sent");
 codes = []; sent = []; rejectSends = true; env.RESEND_FROM = "login@ai.spaincos.com";
 ok((await call({ action: "send", email: "a@example.com" })).status === 502 && !sent.length, "a rejected BoundView send is never re-sent from another brand");
+// bulk sign-ups from one address are stopped; other people are not affected, and a forged forwarding header does not help
+codes = [];
+const from = (ip, extra = {}) => ({ "cf-connecting-ip": ip, ...extra });
+for (let i = 0; i < 8; i++) ok((await call({ action: "signup", email: `n${i}@example.com`, password: "correct-horse-1" }, from("203.0.113.7"))).status === 200, "signup " + i + " from one address");
+ok((await call({ action: "signup", email: "n8@example.com", password: "correct-horse-1" }, from("203.0.113.7", { "x-forwarded-for": "198.51.100.99" }))).status === 429, "ninth sign-up in an hour from one address is refused");
+ok((await call({ action: "signup", email: "n9@example.com", password: "correct-horse-1" }, from("198.51.100.4"))).status === 200, "someone else can still sign up");
+ok(!codes.some((c) => c.email.includes("203.0.113.7")), "network addresses are not stored in the clear");
 console.log(`auth-email-relay: PASS (${n} assertions)`); Deno.exit(0);

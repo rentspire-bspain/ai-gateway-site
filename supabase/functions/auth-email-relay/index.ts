@@ -44,6 +44,30 @@ async function allowlisted(email: string): Promise<boolean> {
   } catch (_e) { return false; }
 }
 
+// Abuse limits. They count per network address and sit far above what a person does; there is no puzzle or extra step.
+// Addresses are stored only as a salted hash, as marker rows in auth_codes (used=true, so they can never verify).
+const PER_ADDRESS: Record<string, [number, number]> = { signup: [8, 25], mail: [30, 100] }; // [per hour, per day]
+const SIGNUPS_PER_DAY = 300; // everyone together: the ceiling on a flood from many addresses
+async function overLimit(req: Request, kind: "signup" | "mail"): Promise<boolean> {
+  // cf-connecting-ip is set by the edge network and cannot be chosen by the caller
+  const ip = String(req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || String(req.headers.get("x-forwarded-for") || "").split(",").pop() || "").trim();
+  const since = new Date(Date.now() - 86400_000).toISOString();
+  try {
+    const rows = async (q: string) => {
+      const r = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at&code_hash=eq.ip_${kind}&created_at=gte.${since}&${q}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
+      return r.ok ? (await r.json()) as any[] : [];
+    };
+    if (kind === "signup" && (await rows(`limit=${SIGNUPS_PER_DAY}`)).length >= SIGNUPS_PER_DAY) return true;
+    if (!ip) return false;
+    const who = "ip:" + createHash("sha256").update(ip + SVC).digest("hex").slice(0, 32);
+    const [hour, day] = PER_ADDRESS[kind];
+    const mine = await rows(`email=eq.${who}&limit=${day}`);
+    if (mine.length >= day || mine.filter((x) => Date.now() - new Date(x.created_at).getTime() < 3600_000).length >= hour) return true;
+    await fetch(`${SB_URL}/rest/v1/auth_codes`, { method: "POST", headers: svcHeaders, body: JSON.stringify({ email: who, code_hash: `ip_${kind}`, salt: "-", used: true, expires_at: new Date().toISOString() }), signal: AbortSignal.timeout(6_000) });
+    return false;
+  } catch (_e) { return false; } // a counting failure never locks a real person out
+}
+
 async function sendMailRaw(from: string, to: string, subject: string, html: string): Promise<{ ok: boolean; err?: string }> {
   const key = Deno.env.get("RESEND_API_KEY") || "";
   if (!key) return { ok: false, err: "email provider not configured" };
@@ -109,10 +133,9 @@ Deno.serve(async (req) => {
     if (action === "signup") {
       const password = String(body?.password || "");
       if (password.length < 8) return new Response(JSON.stringify({ error: "Choose a password of at least 8 characters." }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
-      // v400e (owner directive: REMOVE the "too many attempts" wall on signup):
-      // no per-email signup rate check — createUser is idempotent (422 on an
-      // existing email) and costs nothing. Email-flood protection lives on the
-      // code-send cadence (1/60s, 10/day per email), not on account creation.
+      // No per-email check: createUser is idempotent (422 on an existing email). The per-address ceiling below only
+      // stops bulk account creation.
+      if (await overLimit(req, "signup")) return new Response(JSON.stringify({ error: "Could not create the account right now — try again later." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       const cu = await fetch(`${SB_URL}/auth/v1/admin/users`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
         body: JSON.stringify({ email, password, email_confirm: false }),
@@ -215,7 +238,8 @@ Deno.serve(async (req) => {
       if (Array.isArray(recent) && recent.some((r) => !MARKERS.includes(r.code_hash) && Date.now() - new Date(r.created_at).getTime() < 60_000)) {
         return new Response(JSON.stringify({ error: "A code was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       }
-      const code = String(Math.floor(100000 + Math.random() * 900000));
+      if (await overLimit(req, "mail")) return new Response(JSON.stringify({ error: "Could not send a code right now — try again later, or use your password." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      const code = String(crypto.getRandomValues(new Uint32Array(1))[0] % 900000 + 100000);
       const salt = crypto.randomUUID();
       const hashed = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(salt + code)).then((b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join(""));
       const ins = await fetch(`${SB_URL}/rest/v1/auth_codes`, {
@@ -323,6 +347,7 @@ Deno.serve(async (req) => {
       const rr = await fetch(`${SB_URL}/rest/v1/auth_codes?select=created_at,code_hash&email=eq.${encodeURIComponent(email)}&created_at=gte.${new Date(Date.now() - 86400_000).toISOString()}`, { headers: svcHeaders, signal: AbortSignal.timeout(6_000) });
       const past = rr.ok ? (await rr.json()) as any[] : [];
       if (past.length >= 10 || past.some((x) => x.code_hash === "recovery" && Date.now() - new Date(x.created_at).getTime() < 60_000)) return new Response(JSON.stringify({ error: "A reset email was just sent — wait a minute and check your inbox (and spam)." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
+      if (await overLimit(req, "mail")) return new Response(JSON.stringify({ error: "Could not send the reset email right now — try again later." }), { status: 429, headers: { ...cors, "Content-Type": "application/json" } });
       await fetch(`${SB_URL}/rest/v1/auth_codes`, { method: "POST", headers: svcHeaders, body: JSON.stringify({ email, code_hash: "recovery", salt: "-", used: true, expires_at: new Date().toISOString() }), signal: AbortSignal.timeout(6_000) });
       const gl = await fetch(`${SB_URL}/auth/v1/admin/generate_link`, {
         method: "POST", headers: { "apikey": SVC, "Authorization": `Bearer ${SVC}`, "Content-Type": "application/json" },
