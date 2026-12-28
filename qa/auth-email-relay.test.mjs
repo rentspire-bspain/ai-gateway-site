@@ -2,7 +2,7 @@
 // Email-code verify must act on exactly the caller's account. Runs the shipped auth-email-relay with fetch mocked
 // to behave like the live services: the admin user list IGNORES ?email= (returns newest first) and honours ?filter=.
 // Run: deno run -A qa/auth-email-relay.test.mjs [path/to/index.ts]
-import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import assert from "node:assert";
+import { createHash } from "node:crypto"; import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import assert from "node:assert";
 const file = Deno.args[0] || new URL("../supabase/functions/auth-email-relay/index.ts", import.meta.url).pathname;
 const root = new URL("../supabase/functions/", import.meta.url).pathname;
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "relay-"));
@@ -10,6 +10,7 @@ fs.mkdirSync(path.join(dir, "_shared")); fs.mkdirSync(path.join(dir, "f"));
 for (const f of fs.readdirSync(root + "_shared")) fs.copyFileSync(root + "_shared/" + f, path.join(dir, "_shared", f));
 fs.writeFileSync(path.join(dir, "f", "index.ts"), fs.readFileSync(file, "utf-8").replace(/\bDeno\./g, "__D."));
 const env = { SUPABASE_URL: "https://sb.test", SUPABASE_SERVICE_ROLE_KEY: "svc", SUPABASE_ANON_KEY: "anon", RESEND_API_KEY: "r" };
+const sha224 = (s) => createHash("sha224").update(s).digest("hex"), stored = {};
 let handler, codes = [], sent = [], updated = [], links = [], rejectSends = false;
 globalThis.__D = { env: { get: (k) => env[k] }, serve: (h) => { handler = h; } };
 const users = [{ id: "newest-victim", email: "victim@example.com" }, { id: "plus-user", email: "me+tag@example.com" }, { id: "attacker", email: "a@example.com" }, { id: "lookalike", email: "aa@example.com" }];
@@ -32,6 +33,11 @@ globalThis.fetch = async (url, init = {}) => {
   if (u.pathname === "/auth/v1/token") return json({ access_token: "t", refresh_token: "r", expires_in: 3600, user: { email: b.email } });
   if (u.pathname === "/auth/v1/admin/generate_link") links.push(b);
   if (u.pathname === "/auth/v1/admin/generate_link" && b.new_email === "taken@example.com") return json({ msg: "A user with this email address has already been registered" }, 422);
+  if (u.pathname === "/auth/v1/admin/generate_link" && b.new_email) { // like the live server: stores one hash, returns another for the new address
+    const otp = b.type === "email_change_new" ? "22222222" : "11111111";
+    stored[b.type] = sha224((b.type === "email_change_new" ? b.new_email : b.email) + otp);
+    return json({ email_otp: otp, hashed_token: sha224(b.email + otp) });
+  }
   if (u.pathname === "/auth/v1/admin/generate_link") return json({ hashed_token: "abc123", action_link: "https://sb.test/verify?redirect_to=https://ai.spaincos.com" });
   return json({});
 };
@@ -60,7 +66,8 @@ ok((await call({ action: "email_change", email: "a@example.com" }, signedIn)).st
 const ch = await call({ action: "email_change", email: "new@example.com" }, signedIn);
 ok(ch.status === 200 && sent.map((m) => m.to[0]).join() === "a@example.com,new@example.com", "both addresses are mailed");
 ok(links.map((l) => l.type + ":" + l.email + ">" + l.new_email).join() === "email_change_current:a@example.com>new@example.com,email_change_new:a@example.com>new@example.com", "links are for the caller's own account");
-ok(sent.every((m) => m.from === "BoundView <login@boundview.com>" && m.html.includes("https://boundview.com/?emailchange=1#token_hash=abc123") && !/spaincos|supabase/i.test(JSON.stringify(m))), "BoundView sender and links only");
+ok(sent.every((m) => m.from === "BoundView <login@boundview.com>" && m.html.includes("https://boundview.com/?emailchange=1#token_hash=") && !/spaincos|supabase/i.test(JSON.stringify(m))), "BoundView sender and links only");
+ok(["email_change_current", "email_change_new"].every((type, i) => sent[i].html.includes("token_hash=" + stored[type])), "each link carries the token the server stored for it");
 ok((await call({ action: "email_change", email: "new@example.com" }, signedIn)).status === 429, "a second change inside a minute is refused");
 codes = []; sent = [];
 ok((await call({ action: "email_change", email: "taken@example.com" }, signedIn)).status === 409 && !sent.length, "a registered address is reported and nothing is sent");

@@ -6,6 +6,8 @@
   if (!/[?&]emailchange=1/.test(location.search)) return;
   var token = decodeURIComponent((location.hash.match(/token_hash=([^&]+)/) || [])[1] || "");
   history.replaceState(null, "", "/?emailchange=1");
+  // the second link can arrive in this same tab, where only the fragment changes and nothing reloads on its own
+  window.addEventListener("hashchange", function () { if (/token_hash=/.test(location.hash)) location.reload(); });
 
   function add(parent, tag, css, text) {
     var n = document.createElement(tag);

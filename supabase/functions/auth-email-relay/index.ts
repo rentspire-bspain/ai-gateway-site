@@ -21,6 +21,7 @@
 //     one send per email per 60s, max 10 sends per email per UTC day.
 //   - Sessions: minted ONLY via Supabase's own magic-link exchange with the service key
 //     (no tokens are ever invented here); the relay never logs or echoes codes.
+import { createHash } from "node:crypto";
 import { corsFor } from "../_shared/cors.js";
 
 const SB_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -143,12 +144,15 @@ Deno.serve(async (req) => {
           method: "POST", headers: svcHeaders, body: JSON.stringify({ type, email: current, new_email: email }), signal: AbortSignal.timeout(15_000)
         });
         const j = (await gl.json().catch(() => ({}))) as any;
-        if (!gl.ok || !j.hashed_token) {
+        // GoTrue stores the new-address token as sha224(new address + code) but returns the hash made with the CURRENT
+        // address, so that link always failed as "expired". Build it the way the server stores it.
+        const token = type === "email_change_new" ? (j.email_otp ? createHash("sha224").update(email + j.email_otp).digest("hex") : "") : j.hashed_token;
+        if (!gl.ok || !token) {
           if (/already|registered|exists/i.test(String(j.msg || j.message || j.error_code || ""))) return reply({ error: "That email is already registered to an account." }, 409);
           console.error("auth-email-relay email_change link failed:", gl.status, String(j.msg || j.message || "").slice(0, 200));
           return reply({ error: "Could not start the email change — try again shortly." }, 502);
         }
-        links.push([to, `${brand.home}/?emailchange=1#token_hash=${encodeURIComponent(j.hashed_token)}`]);
+        links.push([to, `${brand.home}/?emailchange=1#token_hash=${encodeURIComponent(token)}`]);
       }
       for (const [to, link] of links) {
         const m = await sendMail(to, `Confirm your ${brand.name} email change`, `
