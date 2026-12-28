@@ -401,7 +401,7 @@
     });
   }
   function intercept(query) {
-    if (!active()) return false;
+    if (!active() || (!window.bvStaff && window.__guest !== true)) return false;
     // v414b (owner directive 2026-11-30: guests clicking Deep got "Your session expired" —
     // be specific and make it a marketing play): account-free visitors never hit the
     // auth-walled Deep Research job. They get a friendly capability card, and the search

@@ -71,7 +71,7 @@
   }
   function onKey(e) {
     // "/change <description>" + Enter opens Fleet > Build with the text prefilled (owner self-update path); never sent as a search
-    if (e.key === "Enter" && !e.shiftKey && !e.isComposing && /^\/change(\s|$)/i.test(e.target.value || "")) {
+    if (window.bvStaff && e.key === "Enter" && !e.shiftKey && !e.isComposing && /^\/change(\s|$)/i.test(e.target.value || "")) {
       e.preventDefault(); e.stopImmediatePropagation();
       window.__fleetBuildDraft = e.target.value.replace(/^\/change\s*/i, ""); e.target.value = "";
       var nav = document.getElementById("navFleet"); if (nav) nav.click();
