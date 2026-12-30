@@ -87,7 +87,7 @@ export function initEgress(ctx: ToolContext, o: { userMessage: string; privateTe
   const provenance = new UrlProvenance();
   provenance.addText(o.userMessage);
   ctx.egress = {
-    budget: new EgressBudget({ maxRequests: 10, maxBytes: 4 * 1024 * 1024, maxPerHost: 4 }),
+    budget: new EgressBudget({ maxRequests: 10, maxBytes: 16 * 1024 * 1024, maxPerHost: 4 }),
     provenance, taint: new Taint(),
     policy: makeUrlPolicy({ provenance, leakIndex: buildLeakIndex(o.privateTexts), userEmail: ctx.userEmail }),
     allowed: allowedTools({ isAdmin: ctx.isAdmin, isStaff: !!ctx.isStaff, isFleet: !!(o.isFleet && ctx.userToken), repoPrEnabled: !!o.repoPrEnabled && ctx.isAdmin, browserEnabled: true, connectorTools: !!o.connectorTools && !!ctx.userToken, connectorTools2: !!o.connectorTools2 && !!ctx.userToken, fleetTools: !!o.fleetTools && !!ctx.userToken, dispatchTools: !!o.dispatchTools && !!ctx.userToken, mcpTools: !!o.mcpTools && !!ctx.userToken }),
@@ -1490,7 +1490,7 @@ export async function toolFetchPage(args: any, ctx: ToolContext): Promise<string
   const rawUrl = String(args?.url ?? "").trim();
   if (!rawUrl) throw new Error("url is required");
   if (!ctx.egress) throw new Error("egress policy not initialised");
-  const r = await safeFetch(rawUrl, { resolve: dnsResolve, budget: ctx.egress.budget, checkUrl: ctx.egress.policy, maxRedirects: 3, maxBytes: 500_000, timeoutMs: 10_000, httpsOnly: false,
+  const r = await safeFetch(rawUrl, { resolve: dnsResolve, budget: ctx.egress.budget, checkUrl: ctx.egress.policy, maxRedirects: 3, maxBytes: 5_000_000, timeoutMs: 10_000, httpsOnly: false,
     headers: { "User-Agent": "ai-spaincos-gateway/1.0 (fetch_page tool)", "Accept": "text/html,text/plain,*/*" }, allowContentType: /^(text\/|application\/(json|xml|xhtml\+xml)|.*\+(json|xml))/ });
   if (r.status >= 400) throw new Error(`fetch failed (HTTP ${r.status})`);
   const u = new URL(r.url); const ct = (r.headers.get("content-type") || "").toLowerCase();
