@@ -16,6 +16,10 @@ html.bvx[data-theme="dark"] {
   --send-btn-bg: #5233F0; --send-btn-fg: #FFFFFF; --accent-light: rgba(124,100,255,.18); --citation-bg: rgba(124,100,255,.18); --citation-text: #BCB0FF;
 }
 
+/* answers are long reading: body face, with the display face only on their headings */
+.bvx .answer-content { font-family: var(--font-sans); }
+.bvx .answer-content :is(h1, h2, h3) { font-family: var(--font-serif); }
+
 /* ---- home page ---- */
 .bvx .landing { padding: 0 28px 20px; }
 .bvx .landing-inner { max-width: 1080px; padding-top: clamp(16px, 9vh, 104px); }
@@ -136,7 +140,7 @@ html.bvx[data-theme="dark"] {
   .bvx #landingPills #councilToggle { order: 5; }
   .bvx #landingPills :is(.bv-mode-search, #deepResearchToggle, #councilToggle) { min-height: 44px; padding: 4px 11px; }
   .bvx #landingPills :is(.bv-mode-search, #councilToggle) svg { display: none; }
-  .bvx #landingPills #modelSel { order: 6; margin-left: auto; min-height: 44px; flex: 0 1 140px; min-width: 0; }
+  .bvx #landingPills #modelSel { order: 6; margin-left: auto; min-height: 44px; flex: 1 1 96px; min-width: 0; max-width: 140px !important; }
   .bvx #landingPills :is(.sources-pill, #incognitoToggle, .ml-pill, #local-file-btn) { min-width: 36px; min-height: 44px; padding: 0 2px; }
   .bvx #landingPills .sources-pill { order: 8; }
   .bvx #landingPills #incognitoToggle { order: 8; }
@@ -148,6 +152,9 @@ html.bvx[data-theme="dark"] {
   .bvx #landingSubmit { order: 11; }
   .bvx :is(#landingAttach, #landingMic) { width: 36px; height: 44px; }
   .bvx #landingSubmit { width: 44px; height: 44px; }
+  /* one line down to 360px: narrower (still 44px tall) tool buttons */
+  .bvx #landingPills :is(.sources-pill, #incognitoToggle, .ml-pill, #local-file-btn) { min-width: 34px !important; }
+  .bvx :is(#landingAttach, #landingMic) { width: 34px !important; min-width: 34px !important; }
   .bvx .search-container { column-gap: 0; }
   .bvx .landing-footer a { display: inline-block; padding: 10px 2px; }
   .bvx .bv-connect { margin-top: 24px; }
