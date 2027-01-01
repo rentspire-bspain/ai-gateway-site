@@ -7,6 +7,15 @@ export const PAID_MODEL_ALLOWLIST = new Set([
   "moonshotai/kimi-k3.1-pro",        // long-context + reasoning auto-route, council, picker
   "meta-llama/llama-4-maverick",     // picker
   "openai/gpt-oss-120b",             // picker
+  // picker: open-weight choices (2027-01-01). Each id has published weights and is served by OpenRouter.
+  "openai/gpt-oss-20b",
+  "meta-llama/llama-4-scout",
+  "google/gemma-4-31b-it",
+  "deepseek/deepseek-r1-0528",
+  "minimax/minimax-m2.7",
+  "moonshotai/kimi-k2.6",
+  "z-ai/glm-5.3-flash",
+  "qwen/qwen3-coder",
   "cognitivecomputations/dolphin-mistral-24b-venice-edition", // picker (Venice + Dolphin)
   "google/gemini-2.5-flash-image" // media-gen image generation (modalities image+text)
 ]);

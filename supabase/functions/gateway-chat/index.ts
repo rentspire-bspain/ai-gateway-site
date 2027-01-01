@@ -4,7 +4,7 @@ import { rescueDraft } from "./thin-answer.js";
 import { isPublicLookup, isCompareShape, followUpAnchor, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
-import { safeEqual } from "../_shared/call-model-policy.js";
+import { safeEqual, isFreeModel, PAID_MODEL_ALLOWLIST } from "../_shared/call-model-policy.js";
 import { runToolLoop, shouldRunToolLoop, sanitizeSearchQuery, condenseSearchQuery, autoFetchAssets, initEgress, CONNECTOR_INTENT, CONNECTOR2_INTENT, FLEET_INTENT, DISPATCH_INTENT, MCP_INTENT, TOOLS_INTENT, isAckTurn, needsComputation, toolRunPythonForFallback, toolPlatformStatus, toolCreateFile, resolveFleetEmail, toolRunRunnerJob, toolGithubWrite, toolListCapabilities, toolListWebapps, toolListWebappTables, toolWebappDoctor, toolFetchPage, toolListPlatformFunctions, toolApifyCall } from "./tool-loop.ts";
 // v191: capability-inventory asks (owner directive 2026-11-13). Matches the phrasings the owner
 // actually used ("CHECK AGAIN ON THE RUNNERS AND MODELS", "check deeply", "what got imported").
@@ -2060,7 +2060,11 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       routed = routeModel(String(messages[messages.length - 1]?.content || ""), messages.map((m: any) => String(m?.content || "")).join("\n"), !!imageAttach);
     }
     // v204: `let` — BUILD MODE turns (below) re-route to Kimi K3.1 Pro for real tool-call emission.
-    let finalModel = routed ? routed.model : (model && model !== "auto" ? model : "z-ai/glm-5.3");
+    // The menu's two free choices arrive as a purpose with no model. They used to fall through to GLM-5.3 (uncharged).
+    const FREE_LANE: Record<string, string> = { flint: "recursive/flint-v1.1:free", summary: "qwen/qwen3.8-27b" };
+    const userModel = model && model !== "auto" ? String(model) : (!model && Object.hasOwn(FREE_LANE, String(purpose || "")) ? FREE_LANE[String(purpose)] : "");
+    let finalModel = routed ? routed.model : (userModel || "z-ai/glm-5.3");
+    if (userModel === "qwen/qwen3.8-27b") CM_HEADERS["x-exact-model"] = "1";
     const reqStart = Date.now();
     const timeOk = (ms = 100_000) => Date.now() - reqStart < ms; // keep QA retries inside the edge wall-clock
     // v384 FEATURE FLAGS (enterprise batch 3): console-editable runtime toggles in
@@ -2240,7 +2244,7 @@ Question: "${userQuery}"`;
     // the daily spend ceiling entirely — no ledger rows, no 402s, no caps. The daily-cap
     // exemption below is kept for clarity.
     const UNLIMITED_DOMAIN = /@spaincos\.com$/i.test(String(userEmail || ""));
-    const chargeable = !incognito && !FREE_PURPOSE.has(String(purpose || "")) && !UNLIMITED_DOMAIN;
+    const chargeable = !incognito && !(FREE_PURPOSE.has(String(purpose || "")) && isFreeModel(finalModel)) && !UNLIMITED_DOMAIN;
     // v234 PER-USER DAILY SPEND CEILING (owner directive 2026-11-15): every non-exempt user
     // (external Boundview-style accounts; the site is invite-only today) gets a daily
     // model+research cost ceiling, tracked in user_daily_spend and checked BEFORE credits
@@ -2525,7 +2529,7 @@ Question: "${userQuery}"`;
       // GLM-5.3 stays the default; the real lever is the rule-15c SFT pass (constraint
       // decomposition training). Env override kept for future model experiments.
       const vModel = Deno.env.get("ROUTE_VERBATIM_MODEL") || "z-ai/glm-5.3";
-      if (vModel && finalModel !== vModel) {
+      if (vModel && finalModel !== vModel && !(PAID_MODEL_ALLOWLIST.has(userModel) || isFreeModel(userModel))) {   // never replace a model the user picked
         finalModel = vModel;
       }
     }
@@ -4245,7 +4249,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           toolLoopSkip = "research_sufficient";
         } else {
         toolLoop = await runToolLoop({
-          callModelUrl, model: finalModel, purpose, baseMessages: capped,
+          callModelUrl, model: isFreeModel(finalModel) ? "z-ai/glm-5.3" : finalModel, purpose, baseMessages: capped,
           maxTokens: tokenBudget,
           reuseFinal: false,              // NEVER reuse the loop's own final: GLM tool-calls are flaky through call-model (mangled "ToolCall" prefixes, CJK confusion text). The loop gathers evidence; the writing path answers.
           gatewayToken: CM_TOKEN,
@@ -5352,7 +5356,8 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
           }
         }
         if (replacement2) {
-          finalResponse = { id: "gw-upstream-fallback", object: "chat.completion", model: finalResponse?.model || finalModel,
+          // name the model that wrote the rescue text, not the one that was asked for and failed
+          finalResponse = { id: "gw-upstream-fallback", object: "chat.completion", model: finalResponse?.model || (reason2 === "upstream_error_used_reliable_model" ? RELIABLE_MODEL : finalModel),
             choices: [{ index: 0, message: { role: "assistant", content: replacement2 }, finish_reason: "stop" }],
             x_upstream_error_served_fallback: reason2 };
           fallbackReason = reason2; outStatus = 200;
