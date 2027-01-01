@@ -71,7 +71,11 @@ Deno.serve(async (req) => {
     if (rm.rejected) return new Response(JSON.stringify({ error: "model not allowed", requested: String(model).slice(0, 80) }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
     // callers still pin the retired id; serve its successor
     let chosen: string = rm.model === "recursive/flint-v1.0:free" ? "recursive/flint-v1.1:free" : rm.model;
-    const isGroqId = (m: string) => m.startsWith("qwen/"); // exact prefix only; no substring match
+    // The free Groq lane serves Qwen3.8; Qwen3 Coder is a different, paid model on OpenRouter.
+    // x-exact-model (set by the gateway when the user picked Qwen3.8 in the menu) sends it to OpenRouter too, because
+    // the free Groq quota is usually spent by background summaries and the pick was silently answered by another model.
+    let viaOpenRouter = req.headers.get("x-exact-model") === "1" && chosen === "qwen/qwen3.8-27b";
+    const isGroqId = (m: string) => m.startsWith("qwen/") && m !== "qwen/qwen3-coder" && !(viaOpenRouter && m === "qwen/qwen3.8-27b"); // exact ids only; no substring match
     const isFree = (m: string) => isFreeModel(m);
     const sbUrl = Deno.env.get("SUPABASE_URL") || "";
     const sbKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
@@ -93,7 +97,7 @@ Deno.serve(async (req) => {
     const MONTHLY_SPEND_CAP = Number(Deno.env.get("MONTHLY_SPEND_CAP") ?? "1000") || 0;
     const dayKey = new Date().toISOString().slice(0, 10);
     let budgetExceeded = false;
-    const paid = !custom && !isFree(chosen);
+    const paid = !custom && (viaOpenRouter || !isFree(chosen));
     let paidToday: number | null = null;
     let monthSpend: number | null = null;
     let meterDiag = "";
@@ -120,7 +124,7 @@ Deno.serve(async (req) => {
       await Promise.all([DAILY_CAP > 0 ? dailyRead() : Promise.resolve(), MONTHLY_SPEND_CAP > 0 ? monthRead() : Promise.resolve()]);
       const cd = DAILY_CAP > 0 && paidToday === null ? { exceeded: true, reason: "meter_unavailable" }
         : capDecision({ paidToday, monthSpend, dailyCap: DAILY_CAP, monthlyCap: MONTHLY_SPEND_CAP, failClosed: false });
-      if (cd.exceeded) { budgetExceeded = true; chosen = DEFAULTS.summary; meterDiag += ` cap:${cd.reason}`; } // monthly meter unknown = keep serving (see monthSpendCached)
+      if (cd.exceeded) { budgetExceeded = true; viaOpenRouter = false; chosen = DEFAULTS.summary; meterDiag += ` cap:${cd.reason}`; } // monthly meter unknown = keep serving (see monthSpendCached)
     }
     // Ledger every paid call with its cost (single writer for cap accounting: caller='call-model').
     // Non-streaming: exact cost from OpenRouter usage.cost. Streaming: conservative estimate
@@ -138,8 +142,10 @@ Deno.serve(async (req) => {
     };
     // Conservative per-stream cost estimate: full output token budget at the worst-case
     // paid output price ($0.60/Mtok for deepseek-v4.1-flash). Overestimates; the cap errs safe.
+    // Picker models that cost more per output token carry their own price so the cap does not undercount them.
     const EST_OUT_PRICE = 0.60;
-    const estStreamCost = (mt: number) => (mt / 1e6) * EST_OUT_PRICE;
+    const OUT_PRICE: Record<string, number> = { "deepseek/deepseek-r1-0528": 2.15, "qwen/qwen3-coder": 1.0, "minimax/minimax-m2.7": 1.8, "moonshotai/kimi-k2.6": 3.41, "qwen/qwen3.8-27b": 1.96 };
+    const estStreamCost = (mt: number) => (mt / 1e6) * (OUT_PRICE[chosen] ?? EST_OUT_PRICE);
     // v69: the free Flint lane can hang until the timeout (measured: 122s answers). Give it 20s, not 55s.
     const waitFor = (m: string) => (m.startsWith("recursive/") ? 20_000 : 55_000);
     const callOne = async (m: string, mt: number) => {
@@ -235,7 +241,7 @@ Deno.serve(async (req) => {
       const wu = (globalThis as any).EdgeRuntime?.waitUntil;
       if (typeof wu === "function") wu.call((globalThis as any).EdgeRuntime, meterJob); else await meterJob;
       // Ledger the exact billed cost (skip if the fallback chain served a free model instead).
-      if (data?.model && !isFree(String(data.model))) logPaid(data?.usage?.cost ?? null, chosen, ok, data);
+      if (data?.model && (!isFree(String(data.model)) || viaOpenRouter)) logPaid(data?.usage?.cost ?? null, chosen, ok, data);
     }
     // FAILOVER (v69): a pinned model is a preference, not a reason to fail. Order: free Qwen (fast to refuse when its
     // daily quota is gone), then the cheap paid general model (never at or past a spend cap), then free Flint last
