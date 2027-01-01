@@ -1,7 +1,7 @@
 {
   "name": "BoundView",
   "short_name": "BoundView",
-  "description": "AI research \u2014 answers with sources.",
+  "description": "Answers in the open. Written by open-weight models. Sources you can check.",
   "id": "/",
   "start_url": "/?source=pwa",
   "scope": "/",

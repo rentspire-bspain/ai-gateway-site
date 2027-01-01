@@ -60,7 +60,7 @@
   var isBV = host.indexOf("boundview") !== -1;
   window.BRAND = isBV
     ? { name: "BoundView", short: "BoundView", domain: "boundview.com", company: "BoundView",
-        supportEmail: "support@boundview.com", title: "BoundView", tagline: "BoundView — see the whole picture.",
+        supportEmail: "support@boundview.com", title: "BoundView — Answers in the open.", tagline: "Answers in the open.",
         isBoundView: true }
     : { name: "ai.spaincos.com", short: "ai.spaincos", domain: "ai.spaincos.com", company: "Spain Companies",
         supportEmail: "bspain@spaincos.com", title: "ai.spaincos.com — Where knowledge begins", tagline: "Where knowledge begins",
@@ -209,9 +209,9 @@
       head.appendChild(el);
     }
     if (isBV) {
-      meta("description", "BoundView — see the whole picture. AI research with sources, and Neurons rewards for verified activity.");
+      if (!document.querySelector('meta[name="description"]')) meta("description", "BoundView: answers in the open. Written by open-weight models, with sources you can check.");
       meta("og:title", "BoundView");
-      meta("og:description", "AI research with sources. Earn Neurons for verified offers and activity.");
+      meta("og:description", "Answers in the open. Written by open-weight models. Sources you can check.");
       meta("og:type", "website");
       meta("og:url", "https://boundview.com/");
       meta("og:site_name", "BoundView");

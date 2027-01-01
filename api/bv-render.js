@@ -66,14 +66,20 @@ function transformHtml(html) {
     // v352 (U-ONB-01, batch 33): brand-specific landing value proposition — the shared
     // hero subtitle becomes the BoundView value prop (matches the tagline + description),
     // so the ≤5s first impression states what the product is.
+    .replace('<title>BoundView — Where knowledge begins</title>', '<title>BoundView — Answers in the open.</title>')
+    .replace('<h1 class="landing-title">Where knowledge <em>begins</em></h1>', '<h1 class="landing-title">Answers in the <em>open.</em></h1>')
     .replace('<p class="landing-subtitle">Ask anything. Powered by open-weight models.</p>',
-      '<p class="landing-subtitle">Ask anything — see the whole picture. AI research with sources, powered by open-weight models.</p>')
+      '<p class="landing-subtitle">Written by open-weight models. Sources you can check.</p>')
+    // the shared page's second line would crowd the tagline and sub-line
+    .replace(/\n\s*<p class="landing-subtitle" style="[^"]*">Live cited answers[^<]*<\/p>/, '')
+    .replace(/content="Answers with sources\."/g, 'content="Answers in the open. Written by open-weight models. Sources you can check."')
+    .replace(/(<meta (?:property="og:image"|name="twitter:image") content="[^"]*)\/icons\/social-card\.png"/g, '$1/icons/boundview-og-image.png"')
     // v351 (U-SEO-02/04, batch 29): crawler-visible STATIC head tags — meta description
     // (118 chars, within the 70–160 window) and the canonical URL, both present in the
     // pre-JS response so non-executing crawlers see them. brand.js skips its runtime
     // duplicates: the canonical link would double up, so it is inserted only here.
     .replace("</title>", "</title>\n" +
-      '<meta name="description" content="BoundView — see the whole picture. AI research with sources, and Neurons rewards for verified activity.">\n' +
+      '<meta name="description" content="BoundView: answers in the open. Written by open-weight models, with sources you can check.">\n' +
       '<link rel="canonical" href="https://boundview.com/">');
 }
 

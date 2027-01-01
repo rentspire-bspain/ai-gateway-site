@@ -10,6 +10,8 @@
   var KEY = "ai_lang";
 
   /* selector -> [attr|"text"|"html", key]. Static chrome only; user content is never touched. */
+  // BoundView has its own tagline and sub-line (brand.js runs first)
+  var BV = typeof window !== "undefined" && !!(window.BRAND && window.BRAND.isBoundView);
   var TARGETS = [
     ["#newThreadBtn", "textnode", "New Thread"],
     ["#navProjects span", "text", "Projects"], ["#navLibrary span", "text", "Library"],
@@ -24,8 +26,8 @@
     ["#landingInput", "placeholder", "Ask anything..."],
     ["#landingInput", "aria-label", "Ask anything"],
     ["#landingSubmit", "aria-label", "Submit question"],
-    [".landing-subtitle", "text", "Ask anything. Powered by open-weight models."],
-    [".landing-title", "html", "Where knowledge <em>begins</em>"],
+    [".landing-subtitle", "text", BV ? "Written by open-weight models. Sources you can check." : "Ask anything. Powered by open-weight models."],
+    [".landing-title", "html", BV ? "Answers in the <em>open.</em>" : "Where knowledge <em>begins</em>"],
     [".stg-overlay h2", "text", "Settings"],
     [".stg-nav-btn span", "text", null], [".stg-pane-title", "text", null],
     [".stg-pane-sub", "text", null], [".stg-label", "text", null],
@@ -46,6 +48,8 @@
     "Submit question": "Enviar pregunta",
     "Ask anything. Powered by open-weight models.": "Pregunta lo que quieras. Con modelos de pesos abiertos.",
     "Where knowledge <em>begins</em>": "Donde el conocimiento <em>comienza</em>",
+    "Answers in the <em>open.</em>": "Respuestas a la <em>vista.</em>",
+    "Written by open-weight models. Sources you can check.": "Redactadas por modelos de pesos abiertos. Fuentes que puedes comprobar.",
     "Settings": "Configuración", "Preferences": "Preferencias", "Personalize": "Personalizar",
     "Memory": "Memoria", "Site instructions": "Instrucciones del sitio", "Notifications": "Notificaciones",
     "Connectors": "Conectores", "Teammates": "Compañeros", "Enterprise": "Empresa", "Usage": "Uso",
