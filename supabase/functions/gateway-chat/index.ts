@@ -4,7 +4,7 @@ import { rescueDraft } from "./thin-answer.js";
 import { isPublicLookup, isCompareShape, followUpAnchor, sectionFormatCue, isVerbatimFormat, isNoRecordRefusal, PUBLIC_LOOKUP_RULE, PUBLIC_LOOKUP_REWRITE_SYSTEM } from "./public-lookup.js";
 import { corsFor, preflight as corsPreflight } from "../_shared/cors.js"; // v103: aliased — the I7 self-check below defines its own `preflight`
 import { MemoryLimiter, RATE_POLICY, dbRateCheck, tooMany } from "../_shared/rate-limit.js";
-import { safeEqual, isFreeModel } from "../_shared/call-model-policy.js";
+import { safeEqual, isFreeModel, PAID_MODEL_ALLOWLIST } from "../_shared/call-model-policy.js";
 import { runToolLoop, shouldRunToolLoop, sanitizeSearchQuery, condenseSearchQuery, autoFetchAssets, initEgress, CONNECTOR_INTENT, CONNECTOR2_INTENT, FLEET_INTENT, DISPATCH_INTENT, MCP_INTENT, TOOLS_INTENT, isAckTurn, needsComputation, toolRunPythonForFallback, toolPlatformStatus, toolCreateFile, resolveFleetEmail, toolRunRunnerJob, toolGithubWrite, toolListCapabilities, toolListWebapps, toolListWebappTables, toolWebappDoctor, toolFetchPage, toolListPlatformFunctions, toolApifyCall } from "./tool-loop.ts";
 // v191: capability-inventory asks (owner directive 2026-11-13). Matches the phrasings the owner
 // actually used ("CHECK AGAIN ON THE RUNNERS AND MODELS", "check deeply", "what got imported").
@@ -2062,7 +2062,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // v204: `let` — BUILD MODE turns (below) re-route to Kimi K3.1 Pro for real tool-call emission.
     // The menu's two free choices arrive as a purpose with no model. They used to fall through to GLM-5.3 (uncharged).
     const FREE_LANE: Record<string, string> = { flint: "recursive/flint-v1.1:free", summary: "qwen/qwen3.8-27b" };
-    const userModel = model && model !== "auto" ? String(model) : (!model ? FREE_LANE[String(purpose || "")] || "" : "");
+    const userModel = model && model !== "auto" ? String(model) : (!model && Object.hasOwn(FREE_LANE, String(purpose || "")) ? FREE_LANE[String(purpose)] : "");
     let finalModel = routed ? routed.model : (userModel || "z-ai/glm-5.3");
     if (userModel === "qwen/qwen3.8-27b") CM_HEADERS["x-exact-model"] = "1";
     const reqStart = Date.now();
@@ -2529,7 +2529,7 @@ Question: "${userQuery}"`;
       // GLM-5.3 stays the default; the real lever is the rule-15c SFT pass (constraint
       // decomposition training). Env override kept for future model experiments.
       const vModel = Deno.env.get("ROUTE_VERBATIM_MODEL") || "z-ai/glm-5.3";
-      if (vModel && finalModel !== vModel && !userModel) {   // never replace a model the user picked
+      if (vModel && finalModel !== vModel && !(PAID_MODEL_ALLOWLIST.has(userModel) || isFreeModel(userModel))) {   // never replace a model the user picked
         finalModel = vModel;
       }
     }
