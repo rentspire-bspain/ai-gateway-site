@@ -14,6 +14,7 @@
 // benchmark, check H2). Non-boundview hosts get the RAW index.html.
 const fs = require("fs");
 const path = require("path");
+const HOME = require("./_lib/bv-home.js");
 
 // the brand MAP (mirrors modules/brand.js — kept in sync deliberately)
 const MAP = [
@@ -30,6 +31,29 @@ const MAP = [
 ];
 
 const BV_LD = "{\"@context\":\"https://schema.org\",\"@graph\":[{\"@type\":\"Organization\",\"@id\":\"https://boundview.com/#org\",\"name\":\"BoundView\",\"legalName\":\"CanonIntel LLC\",\"url\":\"https://boundview.com/\",\"logo\":\"https://boundview.com/icons/boundview-icon-512.png\",\"contactPoint\":{\"@type\":\"ContactPoint\",\"contactType\":\"customer support\",\"email\":\"support@boundview.com\"}},{\"@type\":\"WebSite\",\"@id\":\"https://boundview.com/#website\",\"name\":\"BoundView\",\"url\":\"https://boundview.com/\",\"publisher\":{\"@id\":\"https://boundview.com/#org\"}},{\"@type\":\"WebApplication\",\"@id\":\"https://boundview.com/#app\",\"name\":\"BoundView\",\"url\":\"https://boundview.com/\",\"description\":\"AI research with sources, and Neurons rewards for verified activity.\",\"applicationCategory\":\"BusinessApplication\",\"operatingSystem\":\"Web\",\"browserRequirements\":\"Requires JavaScript\",\"publisher\":{\"@id\":\"https://boundview.com/#org\"}},{\"@type\":\"BreadcrumbList\",\"itemListElement\":[{\"@type\":\"ListItem\",\"position\":1,\"name\":\"BoundView\",\"item\":\"https://boundview.com/\"}]}]}";
+
+// The BoundView design: theme stylesheet, fonts, home page sections and the icon rail. Only this host gets them.
+function applyDesign(h) {
+  const must = (s, from, to) => (s.includes(from) ? s.replace(from, () => to) : s);
+  h = must(h, '<html lang="en" data-theme="light">', '<html lang="en" data-theme="light" class="bvx">');
+  h = h.replace(/<link rel="preload" as="font"[^>]*PPLX[^>]*>\n?/g, "");
+  h = must(h, "</head>", '<link rel="preload" as="font" type="font/woff2" href="/fonts/bricolage-grotesque-latin.woff2" crossorigin>\n'
+    + '<link rel="preload" as="font" type="font/woff2" href="/fonts/onest-latin.woff2" crossorigin>\n'
+    + '<link rel="stylesheet" href="/modules/bv-theme.css">\n<script defer src="/modules/bv-theme.js"></script>\n</head>');
+  h = must(h, '<meta name="theme-color" content="#14646B">', '<meta name="theme-color" content="#FBFBFE">');
+  h = h.replace(/(href|src)="(\/boundview-icon\.svg|\/icons\/boundview-(?:favicon-48|apple-touch-icon)\.(?:png|webp))(?:\?v=\d+)?"/g, '$1="$2?v=2"');
+  h = must(h, '<aside class="sidebar" id="sidebar"', '<aside class="sidebar collapsed" id="sidebar"');
+  h = must(h, '<path d="M12 20V10M18 20V4M6 20v-4"/></svg>\n      New Thread\n', '<path d="M12 5v14M5 12h14"/></svg>\n      New\n');
+  h = must(h, '<div class="side-nav">', '<div class="side-nav">\n      ' + HOME.history);
+  h = must(h, "</aside>", '</aside>\n<script src="/modules/bv-rail.js"></script>');
+  h = must(h, '<h1 class="landing-title">', HOME.name + '\n        <h1 class="landing-title">');
+  h = must(h, '<div class="composer-pills" id="landingPills">', '<div class="composer-pills" id="landingPills">\n        ' + HOME.search);
+  h = must(h, '<div class="search-suggestions" id="suggestions">', HOME.connect + HOME.tries + HOME.more + '\n        <div class="search-suggestions" id="suggestions">');
+  h = must(h, '<p class="landing-footer">', HOME.show + '\n        <p class="landing-footer">');
+  h = must(h, '<a href="/help.html">Help</a>\n        </p>', '<a href="/help.html">Help</a> · <a href="mailto:support@boundview.com">support@boundview.com</a>\n        </p>');
+  h = must(h, 'title="Attach a text file (txt, md, csv, json)"', 'title="Attach a file: PDF, Word, Excel, PowerPoint, text or image"');
+  return h;
+}
 
 function transformHtml(html) {
   // never touch <script> blocks: the CSP carries sha256 hashes of inline scripts —
@@ -211,7 +235,7 @@ module.exports = async (req, res) => {
 <li><a href="/refund">Refund, reversal and dispute policy</a> · <a href="/terms.boundview.html">Terms</a> · <a href="/privacy.boundview.html">Privacy</a></li>
 </ul>
 <p>Enable JavaScript for the interactive workspace.</p></div></noscript>`;
-      out = faviconFix(transformHtml(html)).replace("</body>", seoBlock + "\n</body>");
+      out = applyDesign(faviconFix(transformHtml(html))).replace("</body>", seoBlock + "\n</body>");
     } else if (!wsOk) {
       const cands = [
         path.join(__dirname, "auth-interstitial.html"),
