@@ -465,14 +465,6 @@
       pane.appendChild(dnState);
     }
 
-    var emailCtl = el("div", "stg-controls");
-    emailCtl.appendChild(makeToggle(lsGet("ai_notify_email") === "1", function (on) { lsSet("ai_notify_email", on ? "1" : "0"); }, "Email digest"));
-    var soon = el("span", "stg-desc stg-note", "Coming soon");
-    soon.style.whiteSpace = "nowrap";
-    emailCtl.appendChild(soon);
-    pane.appendChild(row("Email digest",
-      "A periodic summary of your threads and activity.",
-      emailCtl));
     return pane;
   }
 
