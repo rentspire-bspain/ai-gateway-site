@@ -156,7 +156,7 @@
     return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
   }
   function fmtRange(start, end) { // "Oct 31–Nov 6"
-    var a = new Date(start), b = new Date(end - DAY < start ? end : end - DAY);
+    var a = new Date(Math.min(start + DAY, end)), b = new Date(end); // rolling 7 days, ending today
     var sa = a.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     var sb = b.toLocaleDateString(undefined, { month: "short", day: "numeric" });
     return sa + "–" + sb;
@@ -262,7 +262,7 @@
       var since = new Date(Date.now() - 4 * WEEK).toISOString();
       Promise.all([
         restGet("threads?select=id,title,slug,updated_at&order=updated_at.desc&limit=" + LIMIT_THREADS),
-        restGet("threads?select=id&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.desc&limit=" + LIMIT_THREADS),
+        restGet("threads?select=id,updated_at&updated_at=gte." + encodeURIComponent(since) + "&order=updated_at.desc&limit=" + LIMIT_THREADS),
         restGet("thread_messages?select=thread_id&role=eq.assistant&limit=1"),
         restGet("thread_messages?select=content&role=eq.assistant&order=created_at.desc&limit=" + SAMPLE_ANSWERS)
       ]).then(function (r) {

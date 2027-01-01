@@ -62,6 +62,20 @@
         pane.appendChild(row);
       });
     });
+    // the daily "New open-weight models" list, read from the menu so the two never disagree
+    var added = sel ? sel.querySelectorAll("optgroup[data-open] option") : [];
+    if (added.length) {
+      pane.appendChild(el("div", "stg-group-label", "New open-weight models"));
+      Array.prototype.forEach.call(added, function (o) {
+        var row = el("div", "stg-row");
+        var left = el("div", "stg-row-left");
+        left.appendChild(el("div", "stg-row-label", o.textContent + (o.value === current ? "  ·  current" : "")));
+        left.appendChild(el("div", "stg-desc", "Added automatically after passing a test question."));
+        row.appendChild(left);
+        row.appendChild(el("span", "stg-desc", "Plan"));
+        pane.appendChild(row);
+      });
+    }
     pane.appendChild(el("p", "stg-desc", "Uncensored lanes answer without hedging. Model status is linked in the footer of every page."));
     return pane;
   }
