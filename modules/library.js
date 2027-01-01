@@ -610,6 +610,8 @@
     updateTabCounts();
   }
 
+  /* filter buttons show the menu's names, not router ids */
+  function modelLabel(m) { if (m === "general") return "Auto"; return typeof FRIENDLY_MODEL === "function" ? FRIENDLY_MODEL(m) : m; }
   function renderChips(all) {
     var el = document.getElementById("libChips"); if (!el) return;
     var h = "";
@@ -618,7 +620,7 @@
     h += '<button class="lib-chip' + (state.archived ? " active" : "") + '" data-a="arch">Archived <span class="x">' + archive().length + '</span></button>';
     h += '<button class="lib-chip' + (state.selecting ? " active" : "") + '" data-a="sel">Select</button>';
     var models = []; all.forEach(function (t) { modelsOf(t).forEach(function (m) { if (models.indexOf(m) < 0) models.push(m); }); });
-    if (models.length) { h += '<span class="lib-sep"></span>'; models.forEach(function (m) { h += '<button class="lib-chip' + (state.model === m ? " active" : "") + '" data-a="model" data-v="' + esc(m) + '">' + esc(m) + '</button>'; }); }
+    if (models.length) { h += '<span class="lib-sep"></span>'; models.forEach(function (m) { h += '<button class="lib-chip' + (state.model === m ? " active" : "") + '" data-a="model" data-v="' + esc(m) + '">' + esc(modelLabel(m)) + '</button>'; }); }
     h += '<span class="lib-sep"></span>';
     h += '<button class="lib-chip' + (!state.col ? " active" : "") + '" data-a="col" data-v="">All</button>';
     var cols = collections();
