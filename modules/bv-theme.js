@@ -1,11 +1,13 @@
 /* BoundView home page behaviour. Loaded only on boundview.com (api/bv-render.js). */
 (function () {
   "use strict";
+  /* global sb */
   var $ = function (id) { return document.getElementById(id); };
   function openConnectors() {
     var signIn = function () { var o = $("authOverlay"); if (o) o.style.display = "flex"; };
     try {
-      window.sb.auth.getSession().then(function (r) {
+      // the page's client is a top-level const, so it is `sb`, never window.sb
+      sb.auth.getSession().then(function (r) {
         if (r && r.data && r.data.session && window.SettingsUI) window.SettingsUI.open("connectors"); else signIn();
       }).catch(signIn);
     } catch (e) { signIn(); }
