@@ -22,4 +22,10 @@ for (const v of options) {
   ok(sameModel || shown && label.replace(/\./g, "").toLowerCase().includes(shown.split(/[ -]/)[0].replace(/\./g, "").toLowerCase()), `"${label}" is stamped "${shown}"`);
 }
 for (const [v, want] of Object.entries({ "llama4-scout": "Llama 4 Scout", "qwen-coder": "Qwen3 Coder", "kimi-flash": "Kimi K2.6", "glm-air": "GLM-5.3 Flash" })) ok(friendly(overrides[v]) === want, `${v} shows ${want}`);
+// Settings -> Models lists the same models, under the same names, as the menu.
+const pane = fs.readFileSync(new URL("../modules/settings-models.js", import.meta.url), "utf-8");
+const listed = [...pane.matchAll(/\{ n: "([^"]+)"/g)].map((m) => m[1]).filter((x) => !x.startsWith("Auto"));
+const labels = [...select.matchAll(/<option value="[^"]+"[^>]*>([^<]+)</g)].map((m) => m[1].split(" — ")[0].replace(" (free)", ""));
+for (const name of listed) ok(labels.includes(name), `Settings lists "${name}", which is not in the menu`);
+for (const label of labels) if (!label.startsWith("Auto")) ok(listed.includes(label), `menu choice "${label}" is missing from Settings`);
 console.log(`picker-models: PASS (${n} assertions)`);

@@ -8,8 +8,8 @@
       { n: "Auto (GLM-5.3)", d: "Best all-round quality for general questions; free Qwen fallback if the budget cap is hit.", t: "default" }
     ]},
     { g: "Free lanes", lanes: [
-      { n: "Flint v1.0", d: "Coding and agentic work.", t: "free" },
-      { n: "Qwen3.8-27B", d: "Fast summaries.", t: "free" }
+      { n: "Flint v1.1", d: "Coding and agentic work.", t: "free" },
+      { n: "Qwen3.8", d: "Fast summaries.", t: "free" }
     ]},
     { g: "Long-context + research", lanes: [
       { n: "Kimi K3.1 Pro", d: "Long-context reasoning and research.", t: "" },
@@ -17,8 +17,8 @@
     ]},
     { g: "Reasoning", lanes: [
       { n: "DeepSeek R1", d: "Deliberate chain-of-thought; hard logic and math.", t: "" },
-      { n: "MiniMax M2", d: "Strong reasoning at speed; analysis.", t: "" },
-      { n: "Kimi K3.1 Flash", d: "Quick reasoning.", t: "" }
+      { n: "MiniMax M2.7", d: "Strong reasoning at speed; analysis.", t: "" },
+      { n: "Kimi K2.6", d: "Quick reasoning.", t: "" }
     ]},
     { g: "Open-weight generalists", lanes: [
       { n: "GPT-OSS 120B", d: "Balanced open-weight.", t: "" },
@@ -26,7 +26,7 @@
       { n: "Llama 4 Maverick", d: "General chat.", t: "" },
       { n: "Llama 4 Scout", d: "Fast chat.", t: "" },
       { n: "Gemma 4 31B", d: "All-round chat.", t: "" },
-      { n: "GLM-5.3 Air (fast)", d: "Speed over depth.", t: "" }
+      { n: "GLM-5.3 Flash (fast)", d: "Speed over depth.", t: "" }
     ]},
     { g: "Uncensored", lanes: [
       { n: "Venice Uncensored", d: "Unfiltered answers, no hedging.", t: "" },
