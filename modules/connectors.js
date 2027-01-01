@@ -677,7 +677,7 @@
   var PERSUASION_EXAMPLES = [
     {
       id: "gmail",
-      capability: "Gmail connected",
+      capability: "With Gmail",
       provider: "google",
       fallbackProviders: [],
       before: "20 minutes of scrolling \u2192 one question, cited",
@@ -686,7 +686,7 @@
     },
     {
       id: "calendar",
-      capability: "Calendar connected",
+      capability: "With your calendar",
       provider: "google",
       fallbackProviders: [],
       before: "20 minutes of tab-hopping \u2192 one question, cited",
@@ -695,7 +695,7 @@
     },
     {
       id: "files",
-      capability: "Files connected",
+      capability: "With your files",
       provider: "dropbox",
       fallbackProviders: ["google"],
       before: "20 minutes of folder hunting \u2192 one question, cited",
