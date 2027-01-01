@@ -4896,13 +4896,13 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
         // v428: streaming asks pipe the writer stream into the early-opened SSE connection;
         // non-streaming asks get the exact legacy Response (served model rides as an event)
         if (__early) {
-          __emit({ x_model: finalModel, ...(routed ? { x_routed_model: routed.model, x_routed_task: routed.task } : {}) });
+          __emit({ x_model: sres.headers.get("x-model") || finalModel, ...(routed ? { x_routed_model: routed.model, x_routed_task: routed.task } : {}) });
           const __rd = outStream.pipeThrough(settleOnEnd).getReader();
           while (true) { const { done, value } = await __rd.read(); if (done) break; try { __early.enqueue(value); } catch { break; } }
           try { __early.close(); } catch {}
           return new Response("");
         }
-        return new Response(outStream.pipeThrough(settleOnEnd), { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "x-model": finalModel, ...(routed ? { "x-routed-model": routed.model, "x-routed-task": routed.task } : {}) } });
+        return new Response(outStream.pipeThrough(settleOnEnd), { headers: { ...cors, "Content-Type": "text/event-stream", "Cache-Control": "no-cache", "x-model": sres.headers.get("x-model") || finalModel, ...(routed ? { "x-routed-model": routed.model, "x-routed-task": routed.task } : {}) } });
       }
       // Upstream didn't stream (fallback) — continue via the normal path.
       // v376: when the first-byte watchdog cancelled a hung stream, sres is dead —
