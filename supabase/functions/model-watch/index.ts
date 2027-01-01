@@ -7,16 +7,21 @@ import { pickOpenModels } from "../_shared/open-models.js";
 import { PAID_MODEL_ALLOWLIST, safeEqual } from "../_shared/call-model-policy.js";
 
 const ROUTER = "https://dcyjmftriqayqaonitlx.supabase.co/functions/v1/call-model";
+// Same convention as gateway-chat: the env secret wins; qa/deploy-model-watch.sh fills the fallback at deploy time.
+const ROUTER_TOKEN: string = Deno.env.get("GATEWAY_TOKEN_B") || Deno.env.get("GATEWAY_TOKEN") || "";
 const json = (o: unknown, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "Content-Type": "application/json" } });
 
-async function smokeTest(id: string): Promise<string> {
+// "ok", "wrong or empty answer" (the model's fault: wait a week) or anything else (ours or the host's: retry next run).
+async function smokeTest(id: string, retry = true): Promise<string> {
   try {
     const r = await fetch(ROUTER, {
-      method: "POST", headers: { "Content-Type": "application/json", "x-gateway-token": Deno.env.get("GATEWAY_TOKEN") ?? "" },
+      method: "POST", headers: { "Content-Type": "application/json", "x-gateway-token": ROUTER_TOKEN },
       body: JSON.stringify({ model: id, purpose: "general", max_tokens: 2000, messages: [{ role: "user", content: "What is 17 + 25? Reply with the number only." }] }),
       signal: AbortSignal.timeout(60_000),
     });
     const d = await r.json().catch(() => null);
+    // the router caches the model list for up to 30 seconds
+    if (r.status === 400 && retry) { await new Promise((res) => setTimeout(res, 31_000)); return smokeTest(id, false); }
     if (!r.ok) return `router ${r.status}`;
     if (d?.x_fallback_from || d?.x_lane_cap_fallback || d?.x_budget_exceeded) return "answered by another model";
     return /\b42\b/.test(String(d?.choices?.[0]?.message?.content ?? "")) ? "ok" : "wrong or empty answer";
@@ -44,6 +49,7 @@ Deno.serve(async (req) => {
   if (error) return json({ ok: false, error: error.message }, 500);
   const had = new Map((existing ?? []).map((r: any) => [r.id, r]));
   const report: Record<string, string> = {};
+  const trial: string[] = [];
   for (const p of picks) {
     const old: any = had.get(p.id);
     const row: Record<string, unknown> = { id: p.id, maker: p.maker, label: p.label, aa_index: p.aa_index, in_price: p.in_price, out_price: p.out_price, hf_id: p.hf_id };
@@ -56,10 +62,15 @@ Deno.serve(async (req) => {
     }
     const card = await hf.json().catch(() => ({}));
     await db.from("open_models").upsert({ ...row, license: card?.cardData?.license ?? null, status: "testing", checked_at: new Date().toISOString() });
-    const result = await smokeTest(p.id);
-    await db.from("open_models").update({ status: result === "ok" ? "active" : "rejected", note: result, checked_at: new Date().toISOString() }).eq("id", p.id);
-    report[p.id] = result;
+    trial.push(p.id);
   }
+  // All candidates are listed before the first test, so the router's next refresh sees every one of them.
+  await Promise.all(trial.map(async (id) => {
+    const result = await smokeTest(id);
+    const wait = result === "ok" || result === "wrong or empty answer";
+    await db.from("open_models").update({ status: result === "ok" ? "active" : "rejected", note: result, checked_at: new Date(wait ? Date.now() : 0).toISOString() }).eq("id", id);
+    report[id] = result;
+  }));
   const keep = new Set(picks.map((p) => p.id));
   for (const r of existing ?? []) {
     if (!keep.has((r as any).id) && (r as any).status !== "retired") {
