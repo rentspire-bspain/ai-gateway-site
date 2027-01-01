@@ -1022,6 +1022,11 @@
     return bits.length ? head + "(" + bits.join(", ") + ")" : head;
   }
 
+  /* chips speak plain words; the opened panel keeps the technical names */
+  var PLAIN_TOOL = { web_search: "Searched the web", fetch_page: "Read a page", fetch_url: "Read a page", record_plan: "Planned", search_my_context: "Searched your files" };
+  function plainToolName(t) { var k = String(t || ""); return PLAIN_TOOL[k] || (k ? k.replace(/_/g, " ") : "Step"); }
+  function seconds(ms) { return (Math.max(0, Number(ms) || 0) / 1000).toFixed(1) + " s"; }
+
   function buildDetailPanel(doc, chip, index, panelId, isOpen) {
     var isErr = chip.status === "failed" || chip.ok === false;
     var isRun = chip.status === "running";
@@ -1183,21 +1188,19 @@
 
       var nameEl = doc.createElement("span");
       nameEl.className = "tc-name";
-      nameEl.textContent = String(chip.tool || "tool");
+      nameEl.textContent = plainToolName(chip.tool);
       btn.appendChild(nameEl);
 
       var statusEl = doc.createElement("span");
       statusEl.className = "tc-status";
-      statusEl.textContent = isRun ? "running" : (isErr ? "\u2717 failed" : "\u2713 ok");
+      statusEl.textContent = isRun ? "working" : (isErr ? "\u2717 failed" : "\u2713");
       btn.appendChild(statusEl);
 
       var hasMs = chip.ms != null && Number.isFinite(Number(chip.ms));
       if (hasMs || isRun) {
         var msEl = doc.createElement("span");
         msEl.className = "tc-ms";
-        msEl.textContent = hasMs
-          ? (Math.max(0, Math.round(Number(chip.ms))) + "ms")
-          : (chip.startedAt ? Math.max(0, Date.now() - chip.startedAt) + "ms" : "\u2026");
+        msEl.textContent = hasMs ? seconds(chip.ms) : (chip.startedAt ? seconds(Date.now() - chip.startedAt) : "\u2026");
         btn.appendChild(msEl);
       }
 
@@ -1207,8 +1210,8 @@
       chev.textContent = "\u25be";
       btn.appendChild(chev);
 
-      var tipBits = [String(chip.tool || "tool"), isRun ? "running" : (isErr ? "failed" : "ok")];
-      if (hasMs) tipBits.push(Math.max(0, Math.round(Number(chip.ms))) + "ms");
+      var tipBits = [plainToolName(chip.tool), isRun ? "working" : (isErr ? "failed" : "done")];
+      if (hasMs) tipBits.push(seconds(chip.ms));
       btn.title = tipBits.join(" \u00b7 ") + " \u2014 click to " + (isOpen ? "collapse" : "expand") + " details";
 
       var detailEl = buildDetailPanel(doc, chip, idx, panelId, isOpen);

@@ -45,7 +45,7 @@
   function build() {
     var pane = el("div", "stg-pane");
     pane.appendChild(el("h3", "stg-pane-title", "Models"));
-    pane.appendChild(el("p", "stg-pane-sub", "Every lane in the composer, grouped by what it is best at. Free lanes cost nothing; the rest draw on your plan."));
+    pane.appendChild(el("p", "stg-pane-sub", "Every lane in the composer, grouped by what it is best at. Free lanes cost nothing; the rest count toward your daily limit."));
     var sel = document.getElementById("modelSel");
     var current = sel ? sel.value : "";
     LANES.forEach(function (grp) {
@@ -57,7 +57,7 @@
         left.appendChild(nm);
         left.appendChild(el("div", "stg-desc", m.d));
         row.appendChild(left);
-        var tag = el("span", "stg-desc", m.t === "free" ? "Free" : (m.t === "default" ? "Default" : "Plan"));
+        var tag = el("span", "stg-desc", m.t === "free" ? "Free" : (m.t === "default" ? "Default" : "Daily limit"));
         row.appendChild(tag);
         pane.appendChild(row);
       });
@@ -72,7 +72,7 @@
         left.appendChild(el("div", "stg-row-label", o.textContent + (o.value === current ? "  ·  current" : "")));
         left.appendChild(el("div", "stg-desc", "Added automatically after passing a test question."));
         row.appendChild(left);
-        row.appendChild(el("span", "stg-desc", "Plan"));
+        row.appendChild(el("span", "stg-desc", "Daily limit"));
         pane.appendChild(row);
       });
     }
