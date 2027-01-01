@@ -1,5 +1,5 @@
 import { corsFor as _unused, serverOnly } from "../_shared/cors.js";
-import { resolveModel, isFreeModel, capDecision, safeEqual } from "../_shared/call-model-policy.js";
+import { resolveModel, isFreeModel, capDecision, safeEqual, PAID_MODEL_ALLOWLIST } from "../_shared/call-model-policy.js";
 // v68 (2026-12-27): MONTH-SPEND METER, cached. ops_month_spend() takes ~0.2s warm but 24s on a cold read, and the old inline read
 // (5s timeout, fail closed) would have pushed every paid request to the free model. The value is now refreshed in the
 // background at most once a minute and the last good reading is used; an unreadable meter does NOT downgrade traffic.
@@ -22,6 +22,21 @@ async function monthSpendCached(sbUrl: string, headers: Record<string, string>):
   // only a cold isolate with no reading yet waits, and only briefly
   if (spendCache.value === null && spendRefresh) await Promise.race([spendRefresh, new Promise((res) => setTimeout(res, 1500))]);
   return spendCache.value;
+}
+// New open-weight models are added daily by BoundView's model-watch, not by editing the allowlist. Its GET is a
+// public list (ids and output price) of the models on trial or live, so no key is needed here.
+const OPEN_MODELS_URL = "https://bnxermyboeigvwonfrzx.supabase.co/functions/v1/model-watch";
+let openCache: { at: number; prices: Record<string, number> } = { at: 0, prices: {} };
+async function openModelPrices(maxAgeMs: number): Promise<Record<string, number>> {
+  if (Date.now() - openCache.at < maxAgeMs) return openCache.prices;
+  try {
+    const r = await fetch(OPEN_MODELS_URL, { signal: AbortSignal.timeout(2500) });
+    if (r.ok) {
+      const rows = await r.json();
+      openCache = { at: Date.now(), prices: Object.fromEntries(rows.filter((x: any) => Number(x.out_price) > 0 && Number(x.out_price) <= 5).map((x: any) => [x.id, Number(x.out_price)])) };
+    }
+  } catch (_e) { /* keep the last good list */ }
+  return openCache.prices;
 }
 Deno.serve(async (req) => {
   const cors = serverOnly(); // no browser may call this function; gateway-chat calls it server-side
@@ -65,7 +80,10 @@ Deno.serve(async (req) => {
       summary: "qwen/qwen3.8-27b",   // Groq's fast free summarization
       general: "deepseek/deepseek-v4.1-flash-1017", // PINNED 2026-10-31: DeepSeek V4.1 Flash via OpenRouter (PAID, ~$0.0003/call). Eval: 74.2% vs Qwen 19.4% (eval/RESULTS.md)
     };
-    const rm = resolveModel(model, DEFAULTS[purpose as keyof typeof DEFAULTS] || DEFAULTS.general);
+    const builtIn = !model || isFreeModel(model) || PAID_MODEL_ALLOWLIST.has(model);
+    // an id we have not seen yet forces a fresh read (at most every 30s), so a model added today works today
+    const openPrices = builtIn ? {} : await openModelPrices(openCache.prices[model] ? 600_000 : 30_000);
+    const rm = resolveModel(model, DEFAULTS[purpose as keyof typeof DEFAULTS] || DEFAULTS.general, Object.keys(openPrices));
     // allowlist is explicit now: every legit id (picker, auto-route, council, defaults) is on it,
     // so an unknown id is a bug or a probe -> 400 loud, never a silent fallback
     if (rm.rejected) return new Response(JSON.stringify({ error: "model not allowed", requested: String(model).slice(0, 80) }), { status: 400, headers: { ...cors, "Content-Type": "application/json" } });
@@ -145,7 +163,7 @@ Deno.serve(async (req) => {
     // Picker models that cost more per output token carry their own price so the cap does not undercount them.
     const EST_OUT_PRICE = 0.60;
     const OUT_PRICE: Record<string, number> = { "deepseek/deepseek-r1-0528": 2.15, "qwen/qwen3-coder": 1.0, "minimax/minimax-m2.7": 1.8, "moonshotai/kimi-k2.6": 3.41, "moonshotai/kimi-k3.1-pro": 8.0, "qwen/qwen3.8-27b": 1.96 };
-    const estStreamCost = (mt: number) => (mt / 1e6) * (OUT_PRICE[chosen] ?? EST_OUT_PRICE);
+    const estStreamCost = (mt: number) => (mt / 1e6) * (OUT_PRICE[chosen] ?? openCache.prices[chosen] ?? EST_OUT_PRICE);
     // v69: the free Flint lane can hang until the timeout (measured: 122s answers). Give it 20s, not 55s.
     const waitFor = (m: string) => (m.startsWith("recursive/") ? 20_000 : 55_000);
     const callOne = async (m: string, mt: number) => {

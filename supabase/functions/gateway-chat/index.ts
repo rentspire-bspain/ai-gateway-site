@@ -390,6 +390,16 @@ const rateMem = new MemoryLimiter();
 const GW_HEADERS: Record<string, string> = { "Content-Type": "application/json", "x-gateway-token": GW_TOKEN }; // inbound gateway-chat auth
 const CM_OUT_HEADERS: Record<string, string> = { "Content-Type": "application/json", "x-gateway-token": CM_TOKEN }; // outbound to call-model (v349)
 
+// A model from the daily "New open-weight models" list is the user's own pick, like any other menu model.
+async function isOpenModel(id: string): Promise<boolean> {
+  if (!/^[a-z0-9._-]+\/[a-z0-9._-]+$/i.test(id)) return false;
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/open_models?select=id&status=eq.active&id=eq.${encodeURIComponent(id)}`,
+      { headers: { apikey: Deno.env.get("SUPABASE_ANON_KEY") ?? "" }, signal: AbortSignal.timeout(2000) });
+    return r.ok && (await r.json()).length > 0;
+  } catch { return false; }
+}
+
 // ============================================================
 // I6 DEAD-END DETECTOR + I7 SELF-CHECK (inlined from response_quality specs; v95)
 // ============================================================
@@ -2529,7 +2539,7 @@ Question: "${userQuery}"`;
       // GLM-5.3 stays the default; the real lever is the rule-15c SFT pass (constraint
       // decomposition training). Env override kept for future model experiments.
       const vModel = Deno.env.get("ROUTE_VERBATIM_MODEL") || "z-ai/glm-5.3";
-      if (vModel && finalModel !== vModel && !(PAID_MODEL_ALLOWLIST.has(userModel) || isFreeModel(userModel))) {   // never replace a model the user picked
+      if (vModel && finalModel !== vModel && !(PAID_MODEL_ALLOWLIST.has(userModel) || isFreeModel(userModel) || await isOpenModel(userModel))) {   // never replace a model the user picked
         finalModel = vModel;
       }
     }
