@@ -144,7 +144,7 @@ Deno.serve(async (req) => {
     // paid output price ($0.60/Mtok for deepseek-v4.1-flash). Overestimates; the cap errs safe.
     // Picker models that cost more per output token carry their own price so the cap does not undercount them.
     const EST_OUT_PRICE = 0.60;
-    const OUT_PRICE: Record<string, number> = { "deepseek/deepseek-r1-0528": 2.15, "qwen/qwen3-coder": 1.0, "minimax/minimax-m2.7": 1.8, "moonshotai/kimi-k2.6": 3.41, "qwen/qwen3.8-27b": 1.96 };
+    const OUT_PRICE: Record<string, number> = { "deepseek/deepseek-r1-0528": 2.15, "qwen/qwen3-coder": 1.0, "minimax/minimax-m2.7": 1.8, "moonshotai/kimi-k2.6": 3.41, "moonshotai/kimi-k3.1-pro": 8.0, "qwen/qwen3.8-27b": 1.96 };
     const estStreamCost = (mt: number) => (mt / 1e6) * (OUT_PRICE[chosen] ?? EST_OUT_PRICE);
     // v69: the free Flint lane can hang until the timeout (measured: 122s answers). Give it 20s, not 55s.
     const waitFor = (m: string) => (m.startsWith("recursive/") ? 20_000 : 55_000);
