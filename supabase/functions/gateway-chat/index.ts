@@ -4674,6 +4674,9 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
                 const line = raw.trim();
                 if (!line) continue;
                 if (decided) { controller.enqueue(enc.encode(raw + "\n\n")); continue; } // pass the rest of this chunk through verbatim
+                // A one-line answer reaches [DONE] while still held: release the text first, or the empty-stream guard
+                // sees [DONE] with no content and puts a second, rescue answer in front of the real one.
+                if (/^data:\s*\[DONE\]$/.test(line)) { decide(controller, true); controller.enqueue(enc.encode(line + "\n\n")); continue; }
                 held.push(line);
                 if (line.startsWith("data:")) {
                   try {
