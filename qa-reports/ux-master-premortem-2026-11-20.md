@@ -488,7 +488,7 @@ Columns: **W** = WTD AVG factor `W · I R C M`; app columns BV TT AG GH ST CT DG
 | U-TRU-17 | Reviews/testimonials/endorsements authentic (FTC 2024 rule) | no fabricated or incentivized undisclosed reviews | **6** · 2301 | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | None published yet | Policy before marketing launch |
 | U-TRU-18 | Promotions and sweepstakes rules | state registration/bonding if any prize mechanic | **6** · 2301 | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | Streak multipliers and quests are backlog ideas (D6) | Counsel review before any chance-based reward |
 | U-TRU-19 | Vulnerability disclosure | /.well-known/security.txt + monitored inbox | **6** · 2301 | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | ⚪ | Not found | Add security.txt |
-| U-TRU-20 | Secrets hygiene | no credentials in repo or client bundle | **6** · 3300 | ⚪ | ⚪ | 🔴 | ⚪ | ⚪ | ⚪ | ⚪ | qa/prelaunch.py hardcodes eval-bot password (EvalTest2026!) in repo; Supabase anon key is public by design | Move to env; rotate eval-bot password |
+| U-TRU-20 | Secrets hygiene | no credentials in repo or client bundle | **6** · 3300 | ⚪ | ⚪ | 🔴 | ⚪ | ⚪ | ⚪ | ⚪ | qa/prelaunch.py hardcodes eval-bot password (<rotated>) in repo; Supabase anon key is public by design | Move to env; rotate eval-bot password |
 | U-TRU-21 | Security/compliance evidence visible to buyers | trust page, SOC 2 status, questionnaire pack | **8** · 3302 | ⚪ | ⚪ | 🟡 | ⚪ | ⚪ | ⚪ | ⚪ | docs/soc2-retention-and-governance.md; RentSpire SOC 2 readiness is a separate gate | Trust center page per product |
 
 ### E6.12 SEO — SEO and marketing surface

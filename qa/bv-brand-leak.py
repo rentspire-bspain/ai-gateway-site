@@ -8,6 +8,9 @@ brand-separation contract: zero cross-brand strings on BoundView, ever.
 
 Exit 0 = clean. Exit 1 = leaks found (printed)."""
 import json, re, sys, urllib.request
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from eval_creds import EVAL_PASS
 
 PAGES = ["/", "/status", "/help", "/terms", "/privacy", "/pricing", "/docs",
          "/help.html", "/terms.html", "/privacy.html", "/docs.html"]  # the sign-in box links these (leaked until 2026-12-27)
@@ -17,7 +20,7 @@ def main():
     src = open(__file__.replace("bv-brand-leak.py", "prelaunch.py")).read()
     anon = eval(re.search(r"ANON\s*=\s*((?:\([^\n]*\n)+[^\n]*\))", src).group(1))
     req = urllib.request.Request("https://bnxermyboeigvwonfrzx.supabase.co/auth/v1/token?grant_type=password",
-        data=json.dumps({"email": "eval-bot@spaincos.com", "password": "EvalTest2026!"}).encode(),
+        data=json.dumps({"email": "eval-bot@spaincos.com", "password": EVAL_PASS}).encode(),
         headers={"apikey": anon, "content-type": "application/json"})
     tok = json.loads(urllib.request.urlopen(req, timeout=20).read())["access_token"]
 

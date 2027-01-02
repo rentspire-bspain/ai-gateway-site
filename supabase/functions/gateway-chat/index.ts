@@ -1639,7 +1639,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
   const userEmail = authUser?.email ?? "";
   const userId = authUser?.id ?? "";
   // Owner-side tools, data and instructions (server jobs, agent fleet, internal apps, repositories) are for staff accounts only.
-  const isStaff = !apiKeyMode && !!userId && ["bspain@spaincos.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase());
+  const isStaff = !apiKeyMode && !!userId && ["bspain@spaincos.com"].includes(userEmail.toLowerCase());
   // v356: anonymous lane identity (after the standard auth block so authUser exists)
   const anonEmail = anonymous ? "anonymous@boundview" : "";
   // v234 PER-USER ATTRIBUTION: every call-model fetch in this handler carries the
@@ -1974,7 +1974,8 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // — over-cap submits are refused with a clear error, never silently burned.
     if (deep_research === true) {
       // Deep research runs cost money per submit and are not yet offered to customer accounts.
-      if (!isStaff && userEmail.toLowerCase() !== "patrickbelmont11@gmail.com") return new Response(JSON.stringify({ error: "Deep research is not available on this account yet." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
+      // the QA account keeps deep research (benchmarks use it) but is not staff
+      if (!isStaff && !["patrickbelmont11@gmail.com", "eval-bot@spaincos.com"].includes(userEmail.toLowerCase())) return new Response(JSON.stringify({ error: "Deep research is not available on this account yet." }), { status: 403, headers: { ...cors, "Content-Type": "application/json" } });
       const key = pplxLaneKey();
       if (!key) return new Response(JSON.stringify({ error: "deep research not configured (no PERPLEXITY_API_KEY)" }), { status: 503, headers: { ...cors, "Content-Type": "application/json" } });
       const lastUser = [...messages].reverse().find((m: any) => m?.role === "user")?.content ?? "";
