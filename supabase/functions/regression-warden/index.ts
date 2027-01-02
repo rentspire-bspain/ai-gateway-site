@@ -92,7 +92,8 @@ async function gatewayAsk(tok: string, q: string, extra: any = {}, origin?: stri
   }).catch(() => null);
   if (!r || !r.ok) return { ok: false, content: "", skipped: null };
   const d = await r.json().catch(() => null);
-  return { ok: true, content: String(d?.choices?.[0]?.message?.content || ""), skipped: (d?.x_tool_loop?.skipped ?? null) as any };
+  // session recall is decided at the research stage (x_research.skipped); x_tool_loop only says why no tool ran
+  return { ok: true, content: String(d?.choices?.[0]?.message?.content || ""), skipped: (d?.x_research?.skipped ?? d?.x_tool_loop?.skipped ?? null) as any };
 }
 
 // v419 SILENT-FAILURE SWEEP: the gateway now records every console.error as a
