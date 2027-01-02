@@ -27,7 +27,7 @@ VERCEL_BYPASS = os.environ.get("VERCEL_PROTECTION_BYPASS")
 SB = "https://bnxermyboeigvwonfrzx.supabase.co"
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJueGVybXlib2VpZ3Z3b25mcnp4Iiwi"
         "cm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMTk5NTUsImV4cCI6MjEwODc5NTk1NX0.Xj3QP2IFsxzfFLJG8t6RpQlzLWFxpC6BcdGsXn-70CY")
-EVAL_EMAIL, EVAL_PASS = "eval-bot@spaincos.com", "EvalTest2026!"
+from eval_creds import EVAL_EMAIL, EVAL_PASS
 RESULTS, SHOTS = [], Path(__file__).resolve().parent.parent / "qa-reports" / "prelaunch"
 
 def check(name, ok, detail=""):

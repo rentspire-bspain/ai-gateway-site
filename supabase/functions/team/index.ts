@@ -17,7 +17,7 @@ const SB_URL = Deno.env.get("SUPABASE_URL") ?? "https://bnxermyboeigvwonfrzx.sup
 const ANON = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
 const SVC = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const OWNER_EMAIL = "bspain@spaincos.com"; // Brett — immutable owner
-const ALLOWED_EMAILS = ["bspain@spaincos.com", "eval-bot@spaincos.com"];
+const ALLOWED_EMAILS = ["bspain@spaincos.com"];
 
 // ---- teammate templates (server-side enforced; see qa/teammate-templates-schema.sql) ----
 // Presets live here (server-trusted): clients send only template_id, never instruction text.

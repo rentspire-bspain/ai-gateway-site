@@ -18,7 +18,7 @@ const CM_URL = "https://dcyjmftriqayqaonitlx.supabase.co/functions/v1/call-model
 const DE_BASE = "https://dcyjmftriqayqaonitlx.supabase.co/rest/v1";
 const RUN_APP = "spain-runner";
 const RUN_MACHINE = "0800349a999108";
-const ALLOWED_EMAILS = ["bspain@spaincos.com", "eval-bot@spaincos.com"];
+const ALLOWED_EMAILS = ["bspain@spaincos.com"];
 const CRON_MAX = 1;                 // one agent job at a time (runner actions are serialized anyway)
 const CRON_BUDGET_MS = 220_000;     // whole-tick wall clock (each action is capped at 60s server-side)
 const JOB_MAX_MS = 20 * 60_000;     // running > 20 min with no completion -> error
@@ -249,7 +249,7 @@ Deno.serve(async (req: Request): Promise<Response> => {
   try {
     if (action === "create") {
       const u = await userFromJwt(req);
-      if (!u || !ALLOWED_EMAILS.includes(u.email)) return json({ error: "forbidden (owner or eval account required)" }, 403);
+      if (!u || !ALLOWED_EMAILS.includes(u.email)) return json({ error: "forbidden (owner account required)" }, 403);
       const prompt = String(a.prompt || "").trim();
       if (prompt.length < 8) return json({ error: "prompt required" }, 400);
       // optional seeded transcript (gateway-chat hands off an in-flight agent loop here — A4 part 2 integration)

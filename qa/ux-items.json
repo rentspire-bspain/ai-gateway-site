@@ -3274,7 +3274,7 @@
     "CT": "G",
     "DG": "G"
    },
-   "evidence": "qa/prelaunch.py hardcodes eval-bot password (EvalTest2026!) in repo; Supabase anon key is public by design",
+   "evidence": "qa/prelaunch.py hardcodes eval-bot password (<rotated>) in repo; Supabase anon key is public by design",
    "fix": "Move to env; rotate eval-bot password",
    "notes": {
     "BV": "[batch 70, 2026-12-03] G: repo-wide secret scan (sk_live_/AKIA/PRIVATE KEY blocks/hardcoded password and secret assignments) across every production file of the app's source repo returns zero hits; the only credential-shaped strings live in .env.example placeholders and CI setup docs, never in served bundles.",

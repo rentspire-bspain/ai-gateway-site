@@ -1,7 +1,7 @@
 // Shared server-only plumbing for the Phase 1 API. Never log credentials/bodies.
 const { createHash } = require('node:crypto');
 const AUTH_URL = 'https://bnxermyboeigvwonfrzx.supabase.co';
-const ALLOWED_EMAILS = ['bspain@spaincos.com', 'eval-bot@spaincos.com'];
+const ALLOWED_EMAILS = ['bspain@spaincos.com'];
 const MAX_BODY_BYTES = 128 * 1024;
 
 class ApiError extends Error {

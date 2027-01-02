@@ -17,7 +17,9 @@ from pathlib import Path
 SB = "https://bnxermyboeigvwonfrzx.supabase.co"
 GW = SB + "/functions/v1/gateway-chat"
 ANON = "sb_publishable_nrmUxUfyytgCscz8zfQ9Cw_LapbvKIb"  # the site's live publishable key (auth grants accept it)
-EVAL_EMAIL, EVAL_PASS = "eval-bot@spaincos.com", "EvalTest2026!"
+import sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from eval_creds import EVAL_EMAIL, EVAL_PASS
 RESULTS = Path(__file__).resolve().parent.parent / "qa-reports" / "contract-tests"
 
 def http(method, url, body=None, headers=None, timeout=120):

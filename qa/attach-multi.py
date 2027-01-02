@@ -20,10 +20,13 @@ def check(c, m):
     if not c: fails.append(m)
 # v158: sign in first — the instant auth gate overlays the page for signed-out visitors
 import json, urllib.request
+import os as _os, sys as _sys
+_sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from eval_creds import EVAL_PASS
 ANON = ("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJueGVybXlib2VpZ3Z3b25mcnp4Iiwi"
         "cm9sZSI6ImFub24iLCJpYXQiOjE3OTMyMTk5NTUsImV4cCI6MjEwODc5NTk1NX0.Xj3QP2IFsxzfFLJG8t6RpQlzLWFxpC6BcdGsXn-70CY")
 _r = urllib.request.Request("https://bnxermyboeigvwonfrzx.supabase.co/auth/v1/token?grant_type=password",
-    data=json.dumps({"email": "eval-bot@spaincos.com", "password": "EvalTest2026!"}).encode(),
+    data=json.dumps({"email": "eval-bot@spaincos.com", "password": EVAL_PASS}).encode(),
     headers={"apikey": ANON, "content-type": "application/json"}, method="POST")
 _m = json.loads(urllib.request.urlopen(_r, timeout=20).read())
 _sess = {k: _m.get(k) for k in ("access_token", "refresh_token", "expires_in", "expires_at", "token_type")}
