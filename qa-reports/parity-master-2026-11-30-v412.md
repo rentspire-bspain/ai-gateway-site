@@ -5363,3 +5363,19 @@ Not needed for a free web launch: Slack, Dropbox, Outlook and Box OAuth registra
 | 28 | FRAMES, DeepSearchQA, BrowseComp rerun | 🟡 open | Owner decides | Approve spend |
 | 29 | A requested final line is sometimes repeated as a follow-up suggestion (5 of 200 in the last round; cosmetic) | 🟡 open | Autonomous | Remove the repeated bullet, then rerun SimpleQA |
 | 30 | Most daily model calls appear to be the server's own health checks, not people | 🟡 open | Owner decides | Whether to run them less often |
+
+## Addendum 140 — EIGHT MODEL FIXES, SELF-UPDATING MENU, BRAND REFRESH, ACCOUNT LOCKDOWN, NEW DEFAULT (2027-01-01, build v471)
+
+Plain summary. Evidence is the named pull request and a live check on boundview.com or through the live gateway.
+
+| # | Item | Status | Evidence |
+|---|---|---|---|
+| 31 | Eight menu models that did not answer now do. Where the exact release had no usable host or weights, the closest open release answers (DeepSeek R1 0528, MiniMax M2.7, GLM-5.3 Flash, Kimi K2.6) | 🟢 done | PR 3463 |
+| 32 | New open-weight models join the menu daily after a downloadable-weights check and a test question; seven live | 🟢 done | PR 3476, 3480 |
+| 33 | Doubled one-line answers, and the answer label showing the picked model on a fallback | 🟢 done | PR 3466, 3471 |
+| 34 | New BoundView brand and home page; the tab icon moves while answering | 🟢 done | PR 3473, 3502 |
+| 35 | QA account: published password rotated, no longer staff, key revoked, admin console refuses it | 🟢 done | PR 3501 |
+| 36 | That account still holds stored GitHub and Render connections | 🔴 open, owner | Replace the two tokens |
+| 37 | Auto writes with DeepSeek V4.1 Flash 1214. FRAMES 89 and 85 vs GLM-5.3 84 and 79; SimpleQA 99 vs 98; confirmation on Auto 88 of 100 | 🟢 done | PR 3504 |
+| 38 | Monitor's session-history probe read the wrong response field (routing itself worked) | 🟢 fixed | This change |
+| 39 | Monitor: a live counter on another product disagrees with its cache | 🟡 open | Estate launch-health |
