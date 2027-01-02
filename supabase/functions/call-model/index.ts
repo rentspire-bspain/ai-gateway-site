@@ -270,7 +270,12 @@ Deno.serve(async (req) => {
         try { const r2 = await callOne(m, capFor(m)); if (!r2.ok) return false; data = r2.d; return true; } catch (_e) { return false; }
       };
       const overCap = async () => budgetExceeded || (MONTHLY_SPEND_CAP > 0 && !!sbUrl && (await monthSpendCached(sbUrl, sbHeaders) ?? 0) >= MONTHLY_SPEND_CAP);
-      if (await tryModel(DEFAULTS.summary)) { data.x_fallback_from = chosen; ok = true; }
+      // The default writer backs up to the previous default first: same quality tier, billed and ledgered.
+      if (chosen === "deepseek/deepseek-v4.1-flash-1214" && !(await overCap()) && await tryModel("z-ai/glm-5.3")) {
+        data.x_lane_cap_fallback = { from: chosen, to: "z-ai/glm-5.3", purpose: purpose ?? null }; ok = true;
+        logPaid(data?.usage?.cost ?? null, "z-ai/glm-5.3", true, data);
+      }
+      else if (await tryModel(DEFAULTS.summary)) { data.x_fallback_from = chosen; ok = true; }
       else if (chosen !== DEFAULTS.general && !(await overCap()) && await tryModel(DEFAULTS.general)) {
         data.x_lane_cap_fallback = { from: chosen, to: DEFAULTS.general, purpose: purpose ?? null }; ok = true;
         logPaid(data?.usage?.cost ?? null, DEFAULTS.general, true, data);

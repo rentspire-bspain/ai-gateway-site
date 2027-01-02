@@ -10,7 +10,7 @@ const select = html.slice(html.indexOf('id="modelSel"'), html.indexOf("</select>
 const options = [...select.matchAll(/<option value="([^"]+)"/g)].map((m) => m[1]);
 const friendly = new Function("return " + html.slice(html.indexOf("const FRIENDLY_MODEL = ") + 23, html.indexOf('String(m).split("/").pop();', html.indexOf("const FRIENDLY_MODEL = "))) + '""')();
 let n = 0; const ok = (v, msg) => { assert.ok(v, msg); n++; };
-ok(options.length === 17, "menu parsed");
+ok(options.length === 18, "menu parsed");
 for (const v of options) {
   if (v === "general") continue;
   const sameModel = v === "venice"; // Venice and Dolphin are one model (Dolphin Mistral, Venice edition)

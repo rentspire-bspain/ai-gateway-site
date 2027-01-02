@@ -21,7 +21,7 @@
     { q: "Where do my files/artifacts live", a: "Artifacts are stored per-account on the server; 'Artifacts' in the sidebar lists them. Export from Settings > Data controls downloads your data as JSON." },
     { q: "Voice input not working", a: "Voice input needs microphone permission for ai.spaincos.com. If denied, reset the permission in your browser's site settings." },
     { q: "Incognito threads", a: "Incognito mode turns off memory and personalization for that thread only. The thread is still stored in your account unless you delete it." },
-    { q: "Model differences (Auto, Flint, Kimi…)", a: "Auto (GLM-5.3) is the default all-rounder. Free lanes (Flint, Qwen) are fast; long-context research benefits from Kimi/DeepSeek. The selector shows live descriptions." },
+    { q: "Model differences (Auto, Flint, Kimi…)", a: "Auto (DeepSeek V4.1 Flash) is the default all-rounder. Free lanes (Flint, Qwen) are fast; long-context research benefits from Kimi/DeepSeek. The selector shows live descriptions." },
     { q: "Report a bug", a: "Describe what happened, what you clicked, and the time — paste it in chat. The reliability ledger (first-token latency, stale citations, tool failures) is monitored continuously." },
     { q: "Data isolation between users", a: "Every user's threads, messages, and artifacts are row-level-security scoped. Cross-user access is blocked at the database layer (verified by audit: reads, inserts, updates, and deletes all refuse cross-user rows)." }
   ];
