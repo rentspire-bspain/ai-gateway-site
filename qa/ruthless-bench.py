@@ -89,6 +89,9 @@ def mint():
 # in a shared holder; any worker that sees a 401 re-mints once and everyone reuses it.
 SESS = {"tok": None, "uid": None}
 
+# --model <id>: answer with that menu model (arena rounds); empty = the product default.
+MODEL = ""
+
 def sess_mint():
     tok, uid = mint()
     SESS["tok"], SESS["uid"] = tok, uid
@@ -740,6 +743,8 @@ def run_one(bench, item, ix):
     body = {"thread_id": f"bench-{bench}-{ix}-{int(time.time()*1000)%99991}", "user_id": uid,
             "purpose": "general", "max_tokens": 6000, "stream": False,
             "messages": [{"role": "user", "content": prompt_text}]}
+    if MODEL:
+        body["model"] = MODEL
     st, txt, dt = http(GW, body, {"Authorization": "Bearer " + tok, "apikey": ANON, "Content-Type": "application/json"})
     tries = 0
     while st in (429, 546, 401) and tries < 3:
@@ -783,6 +788,10 @@ def run_one(bench, item, ix):
     if bench in ("ifeval", "aime", "math500"):
         c = re.split(r"\n## Suggested Follow-ups\b", c)[0]
     rec["chars"] = len(c)
+    if MODEL:
+        # arena rows record who really answered, so a fallback is never scored as the picked model
+        rec["served"] = str(j.get("model") or "")
+        rec["fallback"] = str(j.get("x_fallback_from") or j.get("x_lane_cap_fallback") or "")
     rec["sources"] = len(j.get("x_sources") or [])
     g = grade(item, c, bench)
     rec.update(content=c[:16000], **g)
@@ -943,11 +952,17 @@ def main():
     ap.add_argument("--n", type=int, default=200)
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--report", action="store_true")
+    ap.add_argument("--model", default="", help="arena: answer with this model id; results go to results-arena/<id>")
     ap.add_argument("--async-deep", action="store_true",
                     help="v262: run the bench through the async deep-research lane (BrowseComp-class)")
     ap.add_argument("--dr-effort", default="medium", help="async lane effort: fast|low|medium|high")
     ap.add_argument("--sync", action="store_true", help="v335: force the sync path for DSQA (async is the default since the 150s-wall A/B)")
     a = ap.parse_args()
+    if a.model:
+        global MODEL, OUT
+        MODEL = a.model
+        OUT = DATA.parent / "results-arena" / a.model.replace("/", "__")
+        OUT.mkdir(parents=True, exist_ok=True)
     if a.report:
         report(); return
     sess_mint()
