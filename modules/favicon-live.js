@@ -36,6 +36,7 @@
     var l = document.createElement("link"); l.rel = "icon"; document.head.appendChild(l); links = [l];
   }
   var originals = links.map(function (l) { return l.getAttribute("href") || ICON; });
+  var types = links.map(function (l) { return l.getAttribute("type"); });
   var base = new Image();
   var baseReady = false;
   base.onload = function () { baseReady = true; drawPlain(); };
@@ -56,16 +57,49 @@
   function setLink() {
     var url;
     try { url = canvas.toDataURL("image/png"); } catch (e) { return; }
-    links.forEach(function (l) { try { l.setAttribute("href", url); } catch (e) {} });
+    links.forEach(function (l) { try { l.setAttribute("type", "image/png"); l.setAttribute("href", url); } catch (e) {} });
   }
   function restoreLinks() {
-    links.forEach(function (l, i) { try { l.setAttribute("href", originals[i]); } catch (e) {} });
+    links.forEach(function (l, i) {
+      try { l.setAttribute("href", originals[i]); if (types[i]) l.setAttribute("type", types[i]); else l.removeAttribute("type"); } catch (e) {}
+    });
   }
 
   function drawPlain() {
     state = "idle"; stopAnim(); restoreLinks();
   }
+  /* BoundView: while working, the three outer colours of the open cube travel around it and the core glows.
+     Same geometry as boundview-icon.svg (64px box). */
+  var BV = document.documentElement.classList.contains("bvx");
+  var HUE = [["#7cffe4", "#12e3bc"], ["#6e52ff", "#3a17e8"], ["#ff5fa2", "#f5146b"]];
+  var turn = 0;
+  function mix(a, b, f) {
+    return "#" + [1, 3, 5].map(function (i) {
+      return ("0" + Math.round(parseInt(a.substr(i, 2), 16) * (1 - f) + parseInt(b.substr(i, 2), 16) * f).toString(16)).slice(-2);
+    }).join("");
+  }
+  function face(pts, from, to) {
+    var xs = pts.map(function (p) { return p[0]; }), ys = pts.map(function (p) { return p[1]; });
+    var g = ctx.createLinearGradient(Math.min.apply(null, xs), Math.min.apply(null, ys), Math.max.apply(null, xs), Math.max.apply(null, ys));
+    g.addColorStop(0, from); g.addColorStop(1, to);
+    ctx.fillStyle = g; ctx.strokeStyle = to; ctx.lineWidth = 0.7; ctx.lineJoin = "round";
+    ctx.beginPath(); pts.forEach(function (p, i) { if (i) ctx.lineTo(p[0], p[1]); else ctx.moveTo(p[0], p[1]); });
+    ctx.closePath(); ctx.fill(); ctx.stroke();
+  }
+  function drawCube(t) {
+    var spin = (t % 1) * 3, n = Math.floor(spin), f = spin - n, glow = 0.5 - 0.5 * Math.cos(t * Math.PI * 4);
+    function side(i) { var p = HUE[(i + n) % 3], q = HUE[(i + n + 1) % 3]; return [mix(p[0], q[0], f), mix(p[1], q[1], f)]; }
+    var c0 = side(0), c1 = side(1), c2 = side(2);
+    ctx.clearRect(0, 0, SIZE, SIZE);
+    face([[32, 32], [5, 16.5], [32, 1], [59, 16.5]], c0[0], c0[1]);
+    face([[32, 32], [5, 16.5], [5, 47.5], [32, 63]], c1[0], c1[1]);
+    face([[32, 32], [59, 16.5], [59, 47.5], [32, 63]], c2[0], c2[1]);
+    face([[32, 50.6], [15.8, 41.3], [32, 32], [48.2, 41.3]], mix("#fff6b0", "#ffffff", glow), mix("#ffd400", "#fff08a", glow));
+    face([[15.8, 22.7], [32, 13.4], [32, 32], [15.8, 41.3]], mix("#ffc400", "#ffe45c", glow), mix("#ff9e00", "#ffc933", glow));
+    face([[48.2, 22.7], [32, 13.4], [32, 32], [48.2, 41.3]], mix("#ff9e00", "#ffc933", glow), mix("#ff6a00", "#ff9e1f", glow));
+  }
   function drawScanning() {
+    if (BV) { drawCube(turn); setLink(); return; }
     drawBase();
     // scan ring: dark track + bright rotating arc (cyan→green gradient feel)
     var cx = SIZE / 2, cy = SIZE / 2, r = SIZE / 2 - 3;
@@ -94,8 +128,10 @@
     if (state === "scanning") return;
     state = "scanning"; angle = 0;
     stopAnim();
+    turn = 0;
     animTimer = setInterval(function () {
       angle += 0.55; if (angle > Math.PI * 2) angle -= Math.PI * 2;
+      turn = (turn + 0.055) % 1; // one trip round the cube in about 1.6 s
       drawScanning();
     }, 90);
     drawScanning();

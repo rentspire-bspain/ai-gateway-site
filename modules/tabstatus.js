@@ -40,7 +40,7 @@
     }
     var l = link(); l.type = "image/png"; l.href = cv.toDataURL("image/png"); frame++;
   }
-  function start() { if (timer || document.hidden) return; var l0 = link(); if (!saved) saved = { href: l0.getAttribute("href"), type: l0.getAttribute("type") || "image/webp" }; BASE_HREF = null; loadBase(); timer = setInterval(draw, 80); }
+  function start() { if (document.documentElement.classList.contains("bvx")) return; /* BoundView: favicon-live animates the cube */ if (timer || document.hidden) return; var l0 = link(); if (!saved) saved = { href: l0.getAttribute("href"), type: l0.getAttribute("type") || "image/webp" }; BASE_HREF = null; loadBase(); timer = setInterval(draw, 80); }
   function stop() { if (!timer) return; clearInterval(timer); timer = null; restore(); }
   function restore() { if (!saved) return; var l = link(); l.href = saved.href; l.type = saved.type; saved = null; }
   function tick() {
