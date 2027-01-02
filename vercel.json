@@ -57,6 +57,11 @@
       "dest": "/api/bv-render?page=$1"
     },
     {
+      "src": "/favicon\\.(ico|png|webp)",
+      "has": [{ "type": "host", "value": "(www\\.)?boundview\\.com" }],
+      "dest": "/icons/boundview-favicon.$1"
+    },
+    {
       "src": "/",
       "dest": "/api/bv-render"
     },
