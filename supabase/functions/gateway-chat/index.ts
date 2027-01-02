@@ -1314,6 +1314,9 @@ function normalizeOpenAIMessages(msgs: any): any[] {
   }
   return out;
 }
+// Default writer for Auto. Promoted 2027-01-01 on the arena rounds through the live product (n=100 each):
+// FRAMES 89 and 85 against GLM-5.3's 84 and 79, SimpleQA 99 against 98.
+const DEFAULT_WRITER = "deepseek/deepseek-v4.1-flash-1214";
 // H2: pick a model by task when model === "auto". Env overrides: ROUTE_{REASONING,CODING,LONG,VISION,GENERAL}_MODEL.
 function routeModel(query: string, allText: string, hasImage: boolean): { model: string; task: string } {
   const e = (k: string, d: string) => Deno.env.get(k) || d;
@@ -1323,7 +1326,7 @@ function routeModel(query: string, allText: string, hasImage: boolean): { model:
   const q = query.toLowerCase();
   if (/```|\b(function|stack ?trace|traceback|regex|sql query|typescript|javascript|python|rust|golang|bug|refactor|unit test|compile|debug|api endpoint|code review)\b|\b(write|fix|implement) (a |an |the )?(script|function|class|query|program|component)\b/.test(q)) return { model: e("ROUTE_CODING_MODEL", "deepseek/deepseek-v4.1-flash-1017"), task: "coding" };
   if (/\b(prove|derive|step[- ]by[- ]step|logic puzzle|game theory|optimi[sz]e|trade-?offs?|first principles|reason through|why does|how many .* (if|when)|probability|expected value)\b/.test(q) || /\d\s*[-+*/^]\s*\d.*\b(solve|calculate|compute)\b/.test(q)) return { model: e("ROUTE_REASONING_MODEL", "moonshotai/kimi-k3.1-pro"), task: "reasoning" };
-  return { model: e("ROUTE_GENERAL_MODEL", GLM), task: "general" };
+  return { model: e("ROUTE_GENERAL_MODEL", DEFAULT_WRITER), task: "general" };
 }
 // OpenAI-style SSE: keep only chat.completion.chunk frames (+[DONE]); drop the gateway's phases/assets/revision events.
 // CYCLE 2 GAP 2 (API-key clients): OpenAI-format clients cannot receive a {"revision"} event, so their stream is scrubbed in-line instead.
@@ -2065,7 +2068,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
       }
     }
 
-    // DEFAULT MODEL: GLM 5.3 — premium quality on every prompt unless the client overrides
+    // DEFAULT MODEL: DEFAULT_WRITER on every prompt unless the client overrides
     let routed: { model: string; task: string } | null = null;
     if (model === "auto") {
       routed = routeModel(String(messages[messages.length - 1]?.content || ""), messages.map((m: any) => String(m?.content || "")).join("\n"), !!imageAttach);
@@ -2074,7 +2077,7 @@ async function chatHandler(req: Request, progress?: ProgressSink): Promise<Respo
     // The menu's two free choices arrive as a purpose with no model. They used to fall through to GLM-5.3 (uncharged).
     const FREE_LANE: Record<string, string> = { flint: "recursive/flint-v1.1:free", summary: "qwen/qwen3.8-27b" };
     const userModel = model && model !== "auto" ? String(model) : (!model && Object.hasOwn(FREE_LANE, String(purpose || "")) ? FREE_LANE[String(purpose)] : "");
-    let finalModel = routed ? routed.model : (userModel || "z-ai/glm-5.3");
+    let finalModel = routed ? routed.model : (userModel || DEFAULT_WRITER);
     if (userModel === "qwen/qwen3.8-27b") CM_HEADERS["x-exact-model"] = "1";
     const reqStart = Date.now();
     const timeOk = (ms = 100_000) => Date.now() - reqStart < ms; // keep QA retries inside the edge wall-clock
@@ -4332,7 +4335,7 @@ if (!apiKeyMode && !incognito && userId && digestOn) {
     if (councilRequested) {
       // v130: one named agent per council member ("COUNCIL · Draft N" — never a raw model id on the wire); old clients render them as plain rows.
       try {
-        const roster = [...new Set([finalModel, "deepseek/deepseek-v4.1-flash-1017", "moonshotai/kimi-k3.1-pro"])];
+        const roster = [...new Set([finalModel, finalModel.startsWith("deepseek/") ? "z-ai/glm-5.3" : "deepseek/deepseek-v4.1-flash-1017", "moonshotai/kimi-k3.1-pro"])];
         const drafts = await runCouncil(callModelUrl, capped, purpose, roster, autoCouncil ? 35_000 : 45_000, (i, ph, ok) => {
           if (ph === "start") progress?.beginAgent(`council-${i + 1}`, `COUNCIL · Draft ${i + 1}`, `Drafting an independent answer…`, "reason");
           else progress?.endAgent(`council-${i + 1}`, ok ? `Draft ${i + 1} ready` : `Draft ${i + 1} unavailable`, ok ? {} : { failed: true });

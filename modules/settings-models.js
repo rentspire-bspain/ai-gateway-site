@@ -5,7 +5,7 @@
   "use strict";
   var LANES = [
     { g: "Default", lanes: [
-      { n: "Auto (GLM-5.3)", d: "Best all-round quality for general questions; free Qwen fallback if the budget cap is hit.", t: "default" }
+      { n: "Auto (DeepSeek V4.1 Flash)", d: "Best all-round results in our tests; GLM-5.3 takes over if it is unavailable.", t: "default" }
     ]},
     { g: "Free lanes", lanes: [
       { n: "Flint v1.1", d: "Coding and agentic work.", t: "free" },
@@ -26,6 +26,7 @@
       { n: "Llama 4 Maverick", d: "General chat.", t: "" },
       { n: "Llama 4 Scout", d: "Fast chat.", t: "" },
       { n: "Gemma 4 31B", d: "All-round chat.", t: "" },
+      { n: "GLM-5.3", d: "All-round generalist; the previous default.", t: "" },
       { n: "GLM-5.3 Flash (fast)", d: "Speed over depth.", t: "" }
     ]},
     { g: "Uncensored", lanes: [

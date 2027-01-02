@@ -27,7 +27,7 @@
     {
       id: "models",
       title: "Model picker \u2014 pick the lane that fits the task",
-      body: "Start on Auto (GLM-5.3) for everyday research, switch to DeepSeek R1 or Kimi K3.1 Pro for hard reasoning and long context, Flint or Qwen3 Coder for engineering, or toggle Research and Council right inside the composer.",
+      body: "Start on Auto for everyday research, switch to DeepSeek R1 or Kimi K3.1 Pro for hard reasoning and long context, Flint or Qwen3 Coder for engineering, or toggle Research and Council right inside the composer.",
       pills: ["Auto \u00b7 R1 \u00b7 Kimi", "Deep Research", "Model Council"],
       icon: '<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>'
     },

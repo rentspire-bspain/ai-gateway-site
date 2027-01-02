@@ -4,6 +4,7 @@ export const PAID_MODEL_ALLOWLIST = new Set([
   "deepseek/deepseek-v4.1-flash-1017",
   "deepseek/deepseek-v4.1-flash",
   "z-ai/glm-5.3",
+  "deepseek/deepseek-v4.1-flash-1214", // default writer for Auto
   "moonshotai/kimi-k3.1-pro",        // long-context + reasoning auto-route, council, picker
   "meta-llama/llama-4-maverick",     // picker
   "openai/gpt-oss-120b",             // picker
